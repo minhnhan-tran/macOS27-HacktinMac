@@ -230,6 +230,9 @@ $(B)/test_native_callback: tests/host/native_callback.c src/native_callback.c sr
 $(B)/test_x86args: tests/host/x86args.c src/x86args.c include/m27/x86args.h $(MIN_STAMP)
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -o $@ tests/host/x86args.c src/x86args.c && codesign -s - -f $@
+$(B)/test_narrowret: tests/host/narrowret.c src/narrowret_gen.inc src/narrowret_extra.inc include/m27/gen_stamp.h $(MIN_STAMP)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -o $@ tests/host/narrowret.c && codesign -s - -f $@
 
 # Unit test of the type-encoding layout and classification in src/abi.c.
 $(B)/test_abi_layout: tests/abi/test_layout.m src/abi.c $(wildcard include/m27/*.h) $(MIN_STAMP)
@@ -282,7 +285,7 @@ $(B)/test_round16: tests/aot/round16.c $(B)/libm27core.a
 $(B)/test_ioreg: tests/host/ioreg.c src/ioreg.c $(MIN_STAMP)
 	$(CC) $(CFLAGS) -framework CoreFoundation -o $@ $< && codesign -s - -f $@
 
-unit: $(B)/test_round16 $(B)/test_helper_descriptor $(B)/test_jit_vector $(B)/test_imm_cond $(B)/opts_test $(B)/logd_test $(B)/test_abi_layout $(B)/test_macho $(B)/test_images $(B)/test_identity $(B)/test_ifunit $(B)/test_gmap $(B)/test_x86args $(B)/test_ioreg $(B)/test_native_callback
+unit: $(B)/test_round16 $(B)/test_helper_descriptor $(B)/test_jit_vector $(B)/test_imm_cond $(B)/opts_test $(B)/logd_test $(B)/test_abi_layout $(B)/test_macho $(B)/test_images $(B)/test_identity $(B)/test_ifunit $(B)/test_gmap $(B)/test_x86args $(B)/test_ioreg $(B)/test_native_callback $(B)/test_narrowret
 	timeout -s KILL 30 $(B)/test_ioreg
 	timeout -s KILL 120 $(B)/test_round16
 	timeout -s KILL 90 $(B)/test_helper_descriptor
@@ -291,6 +294,7 @@ unit: $(B)/test_round16 $(B)/test_helper_descriptor $(B)/test_jit_vector $(B)/te
 	timeout -s KILL 120 $(B)/test_gmap
 	timeout -s KILL 30 $(B)/test_native_callback
 	timeout -s KILL 60 $(B)/test_x86args
+	$(B)/test_narrowret
 	$(B)/test_abi_layout
 	$(B)/opts_test
 	$(B)/logd_test

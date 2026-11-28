@@ -1120,17 +1120,27 @@ typedef struct { const char *name; char kind; } narrowret_ent;
 static const narrowret_ent narrowrets[] = {
 #include "narrowret_gen.inc"
 };
+/* private functions the generator cannot see (hand-maintained; checked by tests/host/narrowret.c) */
+static const narrowret_ent narrowrets_extra[] = {
+#include "narrowret_extra.inc"
+};
 
-char m27_narrowret_kind_for_name(const char *name)
+static char narrowret_find(const narrowret_ent *t, size_t n, const char *name)
 {
-    size_t lo = 0, hi = sizeof narrowrets / sizeof *narrowrets;
+    size_t lo = 0, hi = n;
     while (lo < hi) {
         size_t mid = (lo + hi) / 2;
-        int r = strcmp(name, narrowrets[mid].name);
-        if (!r) return narrowrets[mid].kind;
+        int r = strcmp(name, t[mid].name);
+        if (!r) return t[mid].kind;
         if (r < 0) hi = mid; else lo = mid + 1;
     }
     return 0;
+}
+
+char m27_narrowret_kind_for_name(const char *name)
+{
+    char k = narrowret_find(narrowrets, sizeof narrowrets / sizeof *narrowrets, name);
+    return k ? k : narrowret_find(narrowrets_extra, sizeof narrowrets_extra / sizeof *narrowrets_extra, name);
 }
 
 char m27_narrowret_kind_for_enc(const char *enc)

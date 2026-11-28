@@ -5168,3 +5168,23 @@ The complete translator object is byte-identical before/after.
 | sshr_d | 0.65 | 0.59 |
 | zip1_16b | 0.41 | 0.38 |
 | sqdmulh_h | 32.82 | 30.43 |
+
+## Narrow results of private functions (`_ISProcessIsRoot`)
+
+Apple's arm64 ABI has the callee extend a 1- or 2-byte result to 32 bits. x86_64 code only defines `al` or `ax`.
+`narrowret_gen.inc` lists the imported functions whose result the bridge must extend, but its generator reads SDK
+prototypes, so private frameworks are invisible to it. IconServices' `_ISProcessIsRoot` (25G342 x86_64h
+0x7ff814ac9476) ends with `movl -0x14(%rbp),%eax; orb %cl,%al; andb $1,%al`, which leaves `SessionGetInfo`'s
+attribute bits in bits 8-31. `iconservicesagent` calls it at 0x100004BEC and 0x100004D00, then tests `cbz w0`.
+
+- Before the login session was initialized, the attribute bits were zero, so the answer was right. The first
+  agent accepted secinitd at 11:22:46 (PC log boot-0804).
+- From then on, every agent believed it was root and cancelled every peer: 7.7 M "Peer connection was rejected by
+  the listener". Clients got "Failed to generate image … Code=4097", the Dock had no icons, and Finder re-requested
+  the Trash icon about 640 times a second.
+
+Fix: `src/narrowret_extra.inc`, a hand-maintained table in the generated format, which
+`m27_narrowret_kind_for_name` consults after the generated one. `tests/host/narrowret.c` keeps both tables sorted
+and disjoint. Add an entry only with evidence from disassembly: a dirty x86_64 result and an arm64 caller that
+reads the full register.
+

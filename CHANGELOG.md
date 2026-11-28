@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.4.1] — 2026-11-28
+
+### Fixed
+- `tools/macos27tool-runtime`: a bool returned by `_ISProcessIsRoot` (IconServices) now has its upper bits cleared
+  before the arm64 caller sees it. The x86_64 build leaves `SessionGetInfo`'s session attribute bits in `eax`
+  above the result in `al`. `iconservicesagent` tests all of `w0`, so once the login session was initialized it
+  believed it ran as root and rejected every peer (7.7 M "Peer connection was rejected by the listener" on the
+  MSI B460M PC). That meant no icons anywhere, and Finder retried at about 170 % CPU. The function is private, so
+  the generated `narrowret_gen.inc` cannot list it. Added a hand-maintained `src/narrowret_extra.inc` that
+  `m27_narrowret_kind_for_name` checks after the generated table, plus `tests/host/narrowret.c` (both tables
+  strictly sorted, known kinds, no symbol in both) in `make unit`.
+
 ## [0.4.0] — 2026-11-27
 
 ### Added
