@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.0] — 2026-11-29
+
+### Added
+- `tools/macos27tool-runtime`: per-program native libraries. A native x86_64 library `NAME.dylib` in
+  `/usr/lib/m27/native` loads into the programs its `NAME.programs` file lists (one absolute path per line) and into
+  no other, at the same point as the thunk libraries (before library validation) and under the same trust rules. An
+  open-tier `M27_IF_DIR=DIR` moves the folder to `DIR/native`. Without the folder nothing changes. Test:
+  `tests/guest/nativepreload.sh`.
+- `patches/golden-gate-metal-framebuffer`: the system build (`libmetal-framebuffer.dylib`) also works when loaded
+  that way, with any GPU driver: it hooks the device the first time a shader is attached to a render pipeline
+  descriptor. On the PC's RX 580 (AMD's `BronzeMtlDevice`), shaders that read their colour attachments get 360 of 360
+  pixels wrong without it and 0 with it (`fb-check`), which is why every app icon was transparent.
+
+### Changed
+- `patches/golden-gate-metal-framebuffer`: in the system build nothing throws out of a hook any more. A shader that
+  cannot be rewritten and a refused rewritten pipeline fall back to the original shaders, an indirect draw is
+  drawn unchanged, a draw that cannot be prepared is skipped, and each problem is logged once (`metal-framebuffer:` in the program's log). Pipelines that do not read their
+  attachments go to the driver unchanged.
+
 ## [0.4.1] — 2026-11-28
 
 ### Fixed

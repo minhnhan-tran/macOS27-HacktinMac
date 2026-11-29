@@ -810,3 +810,4 @@ tests/host/jit-arena.c
 tests/host/jit-arena.sh
 tests/host/jit-arena-map.c
 tests/host/wx-cow.sh
+src/native_preload.c

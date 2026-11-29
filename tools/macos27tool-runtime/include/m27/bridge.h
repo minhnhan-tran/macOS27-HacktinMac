@@ -401,6 +401,10 @@ const char *m27_cxxstr_divergent(const char *name, const char *lib);
 void m27_thunks_init(void);
 bool m27_thunks_pair(const char *key, uint64_t *guest_half, uint64_t *native_half);
 void m27_thunks_stats(void);
+/* native_preload.c: native libraries NAME.dylib of M27_NATIVE_SYS_DIR (or DIR/native for an
+ * open-tier M27_IF_DIR=DIR) load into the programs their NAME.programs lists, at the same point
+ * as the thunk libraries and under the same trust rules. program: the main executable's path. */
+void m27_native_preload_init(const char *program);
 /* Resolve by symbol and library UUID, not the address-keyed forward plan:
  * the linker may fold distinct dispatch functions with different signatures. */
 const m27_swift_reverse *m27_bridge_swift_requirement(uint64_t requirement,
@@ -423,6 +427,7 @@ void m27_bridge_note_native_half(uint64_t nh);
 #define M27_IF_MAX_FILE (64ull << 20)
 #define M27_IF_MAX_RECS (1u << 20)
 #define M27_IF_SYS_DIR "/usr/lib/m27/if"
+#define M27_NATIVE_SYS_DIR "/usr/lib/m27/native"
 
 typedef struct {
     char magic[8];

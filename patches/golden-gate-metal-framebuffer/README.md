@@ -15,6 +15,18 @@ the dylib and adds a weak dependency on it to the legacy HD 4000 Metal driver fr
 OCLP's hardware overlay; the dylib hooks pipeline factories without creating a device
 from the driver's initializer.
 
+The same dylib also works without a driver edit, for any GPU driver: m27 0.5.0 loads it
+from `/usr/lib/m27/native` into the programs `libmetal-framebuffer.programs` lists
+(tools/macos27tool-runtime, `src/native_preload.c`). The driver is not loaded yet at that
+point, so the dylib hooks each device the first time a shader is attached to a render
+pipeline descriptor. This is how the macpro71 PC (RX 580, AMD's `BronzeMtlDevice`) gets it,
+for `iconservicesagent` only so far.
+
+In the system build nothing throws out of a hook: a shader that cannot be rewritten, a
+rewritten pipeline the driver refuses fall back to the original shaders, an indirect draw
+is drawn unchanged, a draw that cannot be prepared is skipped, and each problem is logged once (`metal-framebuffer:` in the program's
+log). Pipelines that do not read their attachments go to the driver unchanged.
+
 Before pipeline creation the adapter lowers specialized framebuffer inputs into
 attachment-texture reads and builds a new Metal library whose hash is derived from
 its content, so Metal produces fresh reflection and cache keys. Encoders bind the
@@ -51,9 +63,16 @@ Declared edit: `python3.14 -I -B -m unittest discover -s patches/golden-gate-met
 NEEDS VALIDATION. The adapter passes the HD 4000 probe matrix and renders the real
 Wi-Fi symbol correctly, and Setup renders with it installed. The full desktop
 (Control Center, login window) and shader-pack records for the transformed requests
-remain open. Nothing has been checked on 26B131.
+remain open. Nothing has been checked on 26B131 with the HD 4000.
+
+RX 580 (macpro71 PC, 26B131), probe only, loaded with `DYLD_INSERT_LIBRARIES`
+(`store/workspace/skip-setup/fb-check.command`, 2026-11-29): reading a colour attachment,
+1 sample: 360 of 360 wrong without the adapter, 0 with it; 4 samples: 30 of 360 still
+wrong, all cases that read a colour the pass cleared. Loaded by m27 into the icon service:
+not checked yet.
 
 ## Revisions
+- r14 2026-11-29 The system build also loads through m27's `/usr/lib/m27/native` and hooks any driver's device on first use (RX 580: `BronzeMtlDevice`); nothing in it throws any more (failures fall back to the original shaders or skip the draw). The Intel driver-edit route is unchanged.
 - r13 2026-11-17 Row `metal_framebuffer`: lowering always uses the stack's own libLLVM (no environment override). Same command at fe579412, same bytes.
 - r12 2026-11-17 `requires`: os 26A428/26B131, donor 25G332/25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces `applies`. status product: it ships in the release profiles (what it installs is unchanged; `validated` stays false until the re-cut's laptop boots prove it).
 - r11 2026-11-16 Declares its pack (intel-hd4000): recipe layout format pass; its pack decides the machines (applies.models dropped); nothing it installs changes.

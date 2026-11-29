@@ -264,10 +264,19 @@ program requires library validation`):
 | `M27_NO_LIBVAL=1` | turns library validation off | ignored; library validation is on |
 | `M27_CACHE=DIR` | reads AOT caches (native code) from DIR | ignored; the system cache directories only: the user's own is not read either (`-v` says so) |
 | `M27_GUEST_ROOT=DIR` | takes guest OS libraries and the arm64e shared cache from under DIR | ignored |
-| `M27_IF_DIR=DIR` | reads interface units and loads the `.thunks` libraries (native code, whose initializers run) from DIR | ignored; `/usr/lib/m27/if` |
+| `M27_IF_DIR=DIR` | reads interface units and loads the `.thunks` libraries (native code, whose initializers run) from DIR, and the per-program native libraries from DIR/native | ignored; `/usr/lib/m27/if` |
 | `M27_ASYNC_CONTRACT_LIBRARY=FILE` | loads FILE as the native async provider | ignored; the packaged provider |
 | `M27_TRUST_LIST=FILE` | takes the cdhashes in FILE as Apple's | ignored; `/usr/lib/m27/trusted-cdhashes` only |
 | `M27_NATIVE_APP_LIBS=1` | loads the app's own libraries natively first, outside library validation | ignored; they load as guest code |
+
+Per-program native libraries (src/native_preload.c): a native x86_64 library `NAME.dylib` in
+`/usr/lib/m27/native` loads only into the programs its `NAME.programs` file lists (one absolute
+path per line; a program matches by the path it was started with or its real path). Both files
+open under the interface-unit trust rules (`m27_aot_open_trusted`), so on a sealed System
+volume only what the volume itself holds can load. They load with the thunk libraries, before
+the main image binds and so before a hardened guest turns library validation on; their
+initializers run in that program. A library that is refused or fails to load is logged and
+skipped. The folder moves to `DIR/native` exactly when an open-tier `M27_IF_DIR=DIR` is honoured.
 
 The CLI route decides this on the slice its signature check takes, the
 embedded route on the slice the loader then builds the image from, so the

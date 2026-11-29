@@ -35,10 +35,24 @@ static char pipelineKey, encoderKey, hooksKey, parallelKey, parallelHooksKey, de
 static void fail(NSString *why) {
     @throw [NSException exceptionWithName:@"FramebufferEmulationUnsupported" reason:why userInfo:nil];
 }
-static void hook(Class c, SEL selector, id block) {
+#if FB_SYSTEM
+// The system build runs inside system programs (the icon service, WindowServer): nothing may throw out of a hook.
+// Each problem is logged once and the original shader or draw is used instead.
+static void note(id what) {
+    NSString *line = [what isKindOfClass:NSException.class] ? [NSString stringWithFormat:@"%@: %@", [what name], [what reason]] : [what description];
+    static NSMutableSet *seen; static dispatch_once_t once; dispatch_once(&once, ^{ seen = [NSMutableSet new]; });
+    @synchronized(seen) { if (seen.count >= 64 || [seen containsObject:line]) return; [seen addObject:line]; }
+    NSLog(@"metal-framebuffer: %@", line);
+}
+#endif
+static BOOL hook(Class c, SEL selector, id block) {
     Method method = class_getInstanceMethod(c, selector);
+#if FB_SYSTEM
+    if (!method) { note([NSString stringWithFormat:@"%s has no %@; left unhooked", class_getName(c), NSStringFromSelector(selector)]); return NO; }
+#endif
     if (!method) fail(NSStringFromSelector(selector));
     class_replaceMethod(c, selector, imp_implementationWithBlock(block), method_getTypeEncoding(method));
+    return YES;
 }
 static void record(id pipeline, MTLRenderPipelineReflection *reflection) {
     if (!pipeline) return;
@@ -182,28 +196,35 @@ static void encoderHooks(Class c) { @synchronized(FBState.class) {
         if (!state.bindings.count || state.busy) {
             ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger,NSUInteger,NSUInteger))directIMP)(e,direct,type,start,count,instances,base); return;
         }
-        NSUInteger size = width(type);
         state.busy = YES;
         @try {
+            NSUInteger size = width(type);
             for (NSUInteger instance=0;instance<instances;++instance)
                 for (NSUInteger primitive=0;primitive<primitiveCount(type,count);++primitive) {
                     prepare(e,state,start,base,primitive);
                     if(type==MTLPrimitiveTypeTriangleStrip)[e setFrontFacingWinding:state.winding^(primitive&1)];
                     ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger,NSUInteger,NSUInteger))directIMP)(e,direct,type,start+primitive*(strip(type)?1:size),size,1,base+instance);
                 }
-        } @finally { if(type==MTLPrimitiveTypeTriangleStrip)[e setFrontFacingWinding:state.winding];state.busy = NO; }
+        }
+#if FB_SYSTEM
+        // The rewritten pipeline stays bound, so drawing again without its attachment textures would read
+        // unbound resources: a draw that cannot be prepared is dropped (and logged) instead.
+        @catch (id x) { note(x); }
+#endif
+        @finally { if(type==MTLPrimitiveTypeTriangleStrip)[e setFrontFacingWinding:state.winding];state.busy = NO; }
     };
-    hook(c,direct,^(id e,NSUInteger a,NSUInteger b,NSUInteger n,NSUInteger i,NSUInteger base){drawDirect(e,a,b,n,i,base);});
+    // the shorter draws go through drawDirect only when the full one exists (system build: a missing method is skipped)
+    BOOL haveDirect = hook(c,direct,^(id e,NSUInteger a,NSUInteger b,NSUInteger n,NSUInteger i,NSUInteger base){drawDirect(e,a,b,n,i,base);});
     s=@selector(drawPrimitives:vertexStart:vertexCount:instanceCount:); p=class_getMethodImplementation(c,s);
     hook(c,s,^(id e,NSUInteger a,NSUInteger b,NSUInteger n,NSUInteger i){
         FBState *state=objc_getAssociatedObject(e,&encoderKey);
-        if (state.bindings.count && !state.busy) drawDirect(e,a,b,n,i,0);
+        if (haveDirect && state.bindings.count && !state.busy) drawDirect(e,a,b,n,i,0);
         else ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger,NSUInteger))p)(e,s,a,b,n,i);
     });
     s=@selector(drawPrimitives:vertexStart:vertexCount:); p=class_getMethodImplementation(c,s);
     hook(c,s,^(id e,NSUInteger a,NSUInteger b,NSUInteger n){
         FBState *state=objc_getAssociatedObject(e,&encoderKey);
-        if (state.bindings.count && !state.busy) drawDirect(e,a,b,n,1,0);
+        if (haveDirect && state.bindings.count && !state.busy) drawDirect(e,a,b,n,1,0);
         else ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger))p)(e,s,a,b,n);
     });
     SEL indexed=@selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:baseVertex:baseInstance:);
@@ -214,41 +235,55 @@ static void encoderHooks(Class c) { @synchronized(FBState.class) {
         if (!state.bindings.count || state.busy) {
             ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger,id,NSUInteger,NSUInteger,NSInteger,NSUInteger))indexedIMP)(e,indexed,type,count,it,buffer,offset,instances,vertex,base); return;
         }
-        NSUInteger size=width(type),stride=it==MTLIndexTypeUInt16?2:4;
         state.busy=YES;
         @try {
+            NSUInteger size=width(type),stride=it==MTLIndexTypeUInt16?2:4;
             for(NSUInteger instance=0;instance<instances;++instance)
                 for(NSUInteger primitive=0;primitive<primitiveCount(type,count);++primitive) {
                     prepare(e,state,vertex,base,primitive);
                     if(type==MTLPrimitiveTypeTriangleStrip)[e setFrontFacingWinding:state.winding^(primitive&1)];
                     ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger,id,NSUInteger,NSUInteger,NSInteger,NSUInteger))indexedIMP)(e,indexed,type,size,it,buffer,offset+primitive*(strip(type)?1:size)*stride,1,vertex,base+instance);
                 }
-        } @finally {if(type==MTLPrimitiveTypeTriangleStrip)[e setFrontFacingWinding:state.winding];state.busy=NO;}
+        }
+#if FB_SYSTEM
+        // The rewritten pipeline stays bound, so drawing again without its attachment textures would read
+        // unbound resources: a draw that cannot be prepared is dropped (and logged) instead.
+        @catch (id x) { note(x); }
+#endif
+        @finally {if(type==MTLPrimitiveTypeTriangleStrip)[e setFrontFacingWinding:state.winding];state.busy=NO;}
     };
-    hook(c,indexed,^(id e,NSUInteger a,NSUInteger n,NSUInteger t,id b,NSUInteger o,NSUInteger i,NSInteger v,NSUInteger base){drawIndexed(e,a,n,t,b,o,i,v,base);});
+    BOOL haveIndexed = hook(c,indexed,^(id e,NSUInteger a,NSUInteger n,NSUInteger t,id b,NSUInteger o,NSUInteger i,NSInteger v,NSUInteger base){drawIndexed(e,a,n,t,b,o,i,v,base);});
     s=@selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:instanceCount:);p=class_getMethodImplementation(c,s);
     hook(c,s,^(id e,NSUInteger a,NSUInteger n,NSUInteger t,id b,NSUInteger o,NSUInteger i){
         FBState *state=objc_getAssociatedObject(e,&encoderKey);
-        if(state.bindings.count && !state.busy)drawIndexed(e,a,n,t,b,o,i,0,0);
+        if(haveIndexed && state.bindings.count && !state.busy)drawIndexed(e,a,n,t,b,o,i,0,0);
         else ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger,id,NSUInteger,NSUInteger))p)(e,s,a,n,t,b,o,i);
     });
     s=@selector(drawIndexedPrimitives:indexCount:indexType:indexBuffer:indexBufferOffset:);p=class_getMethodImplementation(c,s);
     hook(c,s,^(id e,NSUInteger a,NSUInteger n,NSUInteger t,id b,NSUInteger o){
         FBState *state=objc_getAssociatedObject(e,&encoderKey);
-        if(state.bindings.count && !state.busy)drawIndexed(e,a,n,t,b,o,1,0,0);
+        if(haveIndexed && state.bindings.count && !state.busy)drawIndexed(e,a,n,t,b,o,1,0,0);
         else ((void(*)(id,SEL,NSUInteger,NSUInteger,NSUInteger,id,NSUInteger))p)(e,s,a,n,t,b,o);
     });
     // Do not silently execute a lowered shader with unbound attachments.
     s=@selector(drawPrimitives:indirectBuffer:indirectBufferOffset:);p=class_getMethodImplementation(c,s);
     hook(c,s,^(id e,NSUInteger a,id b,NSUInteger o){
         FBState *state=objc_getAssociatedObject(e,&encoderKey);
+#if FB_SYSTEM
+        if(state.bindings.count)note(@"Indirect draws need GPU-side primitive expansion; drawn unchanged");
+#else
         if(state.bindings.count)fail(@"Indirect draws need GPU-side primitive expansion");
+#endif
         ((void(*)(id,SEL,NSUInteger,id,NSUInteger))p)(e,s,a,b,o);
     });
     s=@selector(drawIndexedPrimitives:indexType:indexBuffer:indexBufferOffset:indirectBuffer:indirectBufferOffset:);p=class_getMethodImplementation(c,s);
     hook(c,s,^(id e,NSUInteger a,NSUInteger t,id b,NSUInteger o,id indirect,NSUInteger io){
         FBState *state=objc_getAssociatedObject(e,&encoderKey);
+#if FB_SYSTEM
+        if(state.bindings.count)note(@"Indirect indexed draws need GPU-side primitive expansion; drawn unchanged");
+#else
         if(state.bindings.count)fail(@"Indirect indexed draws need GPU-side primitive expansion");
+#endif
         ((void(*)(id,SEL,NSUInteger,NSUInteger,id,NSUInteger,id,NSUInteger))p)(e,s,a,t,b,o,indirect,io);
     });
 }}
@@ -309,6 +344,33 @@ static void deviceHooks(Class c) { @synchronized(FBState.class) {
     objc_setAssociatedObject(c,&deviceHooksKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     SEL options=@selector(newRenderPipelineStateWithDescriptor:options:reflection:error:);
     IMP optionsIMP=class_getMethodImplementation(c,options);
+#if FB_SYSTEM
+    id (^create)(id,id,NSUInteger,id *,NSError **)=^id(id d,id desc,NSUInteger flags,id *reflection,NSError **error){
+        @try {
+            id original=[desc fragmentFunction];NSError *why=nil;
+            id fragment=original?FBFramebufferFunction(original,[desc rasterSampleCount],&why):nil;
+            if(original && fragment!=original) {
+                id vertex=[desc vertexFunction];id loweredVertex=nil;
+                if(!fragment)note([NSString stringWithFormat:@"fragment rewrite failed (%@); original shader used",why.localizedDescription]);
+                else if(vertex && !(loweredVertex=FBFramebufferVertexFunction(vertex,&why)))
+                    note([NSString stringWithFormat:@"vertex rewrite failed (%@); original shaders used",why.localizedDescription]);
+                else {
+                    MTLRenderPipelineDescriptor *lowered=[desc copy];lowered.fragmentFunction=fragment;
+                    if(vertex)lowered.vertexFunction=loweredVertex;
+                    MTLRenderPipelineReflection *internal=nil;NSError *failed=nil;
+                    id ps=((FBNewPipeline)optionsIMP)(d,options,lowered,flags|MTLPipelineOptionArgumentInfo,&internal,&failed);
+                    if(ps) {
+                        record(ps,internal);if(reflection)*reflection=internal;
+                        note(@"rewrote a pipeline that reads its colour attachments");
+                        return ps;
+                    }
+                    note([NSString stringWithFormat:@"rewritten pipeline refused (%@); original shaders used",failed.localizedDescription]);
+                }
+            }
+        } @catch (id x) { note(x); }
+        return ((FBNewPipeline)optionsIMP)(d,options,desc,flags,reflection,error);
+    };
+#else
     id (^create)(id,id,NSUInteger,id *,NSError **)=^id(id d,id desc,NSUInteger flags,id *reflection,NSError **error){
         MTLRenderPipelineDescriptor *lowered=[desc copy];
         lowered.fragmentFunction=FBFramebufferFunction(lowered.fragmentFunction,lowered.rasterSampleCount,error);
@@ -321,6 +383,7 @@ static void deviceHooks(Class c) { @synchronized(FBState.class) {
         id ps=((FBNewPipeline)optionsIMP)(d,options,lowered,flags|MTLPipelineOptionArgumentInfo,&internal,error);
         record(ps,internal);if(reflection)*reflection=internal;return ps;
     };
+#endif
     hook(c,options,^id(id d,id desc,NSUInteger flags,id *reflection,NSError **error) __attribute__((ns_returns_retained)) {return create(d,desc,flags,reflection,error);});
     SEL s=@selector(newRenderPipelineStateWithDescriptor:error:);
     hook(c,s,^id(id d,id desc,NSError **error) __attribute__((ns_returns_retained)) {return create(d,desc,0,NULL,error);});
@@ -344,11 +407,45 @@ static void deviceHooks(Class c) { @synchronized(FBState.class) {
     s=@selector(newCommandQueueWithMaxCommandBufferCount:);p=class_getMethodImplementation(c,s);
     hook(c,s,^id(id device,NSUInteger count) __attribute__((ns_returns_retained)) {id queue=((FBNewQueueCount)p)(device,s,count);if(queue)queueHooks(object_getClass(queue));return queue;});
 }}
+#if FB_SYSTEM
+static char descriptorHooksKey;
+// A device whose class is not hooked yet: hook it, then hook its queue and command buffer classes through a
+// throwaway queue, since the program may have made its queues before this point.
+static void attachDevice(id<MTLDevice> device) {
+    if (!device) return;
+    for (Class k = object_getClass(device); k; k = class_getSuperclass(k))   // hooked already (Intel: as the driver loaded)
+        if (objc_getAssociatedObject(k, &deviceHooksKey)) return;
+    @try {
+        deviceHooks(object_getClass(device));
+        id<MTLCommandQueue> queue = [device newCommandQueue];
+        (void)[queue commandBuffer];
+        note([NSString stringWithFormat:@"hooked %s", object_getClassName(device)]);
+    } @catch (id x) { note(x); }
+}
+// The GPU driver (AMD's on the PC) loads after this library, when the program first makes a device: hook each
+// device when a shader is first attached to a render pipeline descriptor, before the pipeline is made.
+static void descriptorHooks(Class c) { @synchronized(FBState.class) {
+    if (!c || objc_getAssociatedObject(c, &descriptorHooksKey)) return;
+    objc_setAssociatedObject(c, &descriptorHooksKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    SEL s = @selector(setFragmentFunction:); IMP p = class_getMethodImplementation(c, s);
+    hook(c, s, ^(id desc, id<MTLFunction> function) {
+        if (function) attachDevice(function.device);
+        ((void(*)(id,SEL,id))p)(desc, s, function);
+    });
+}}
+#endif
 __attribute__((constructor)) static void install(void) { @autoreleasepool {
 #if FB_SYSTEM
-    // Loaded as a dependency of this legacy driver. Do not create a device from
-    // its loader: queues and command buffers are attached when clients make them.
-    deviceHooks(NSClassFromString(@"MTLIGAccelDevice"));
+    // Loaded as a dependency of the legacy Intel driver, or by m27 into the programs /usr/lib/m27/native lists.
+    // The Intel device class exists in the first case only; the descriptor hooks cover any driver loaded later.
+    @try {
+        Class intel = NSClassFromString(@"MTLIGAccelDevice");   // absent unless the Intel driver loaded this library
+        if (intel) deviceHooks(intel);
+        Class descriptor = objc_lookUpClass("MTLRenderPipelineDescriptor");
+        if (!descriptor) { note(@"Metal is not loaded; nothing hooked"); return; }
+        id probe = [descriptor new];
+        descriptorHooks(object_getClass(probe)); descriptorHooks(object_getClass([probe copy]));
+    } @catch (id x) { note(x); }
 #else
     if(!getenv("METAL_FRAMEBUFFER_PROBE"))return;
     id<MTLDevice> device=MTLCreateSystemDefaultDevice();if(device)deviceHooks(object_getClass(device));
