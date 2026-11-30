@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.1] — 2026-11-30
+
+### Fixed
+- `patches/golden-gate-metal-framebuffer` r15. On the PC, r14 loaded into the icon service, but every icon was still
+  drawn transparent, and its two log messages showed only as `<private>`:
+  - Its messages are now logged as public text (and to stderr). The first draws that read their attachments log the
+    attachment's size, format, sample count, usage, storage mode and load action.
+  - Render-target textures are made shader-readable. The rewritten shaders read the attachments as textures, and code
+    written for Apple GPUs, whose framebuffer reads need no usage flag, makes them render-target only. Memoryless
+    textures keep their usage.
+  - Without an Apple GPU, memoryless textures are made private. Memoryless storage is an Apple GPU feature, and AMD's
+    and Intel's drivers cannot make such textures.
+  - A device is also hooked as soon as one of its textures is attached to a render pass, not only when a pipeline is
+    made.
+
 ## [0.5.0] — 2026-11-29
 
 ### Added

@@ -68,10 +68,12 @@ remain open. Nothing has been checked on 26B131 with the HD 4000.
 RX 580 (macpro71 PC, 26B131), probe only, loaded with `DYLD_INSERT_LIBRARIES`
 (`store/workspace/skip-setup/fb-check.command`, 2026-11-29): reading a colour attachment,
 1 sample: 360 of 360 wrong without the adapter, 0 with it; 4 samples: 30 of 360 still
-wrong, all cases that read a colour the pass cleared. Loaded by m27 into the icon service:
-not checked yet.
+wrong, all cases that read a colour the pass cleared. r14 loaded by m27 into `iconservicesagent` (2026-11-29): the fix loaded, but after a
+cache reset the icon service still logged 30 fully transparent icons; its own two
+messages were `<private>`, so what it did is unknown. r15: not checked yet.
 
 ## Revisions
+- r15 2026-11-30 Logs as public text (r14's NSLog messages were `<private>`) and describes the first draws that read attachments; render-target textures get ShaderRead usage; without an Apple GPU, memoryless textures are made private; devices are also hooked when a texture is attached to a render pass.
 - r14 2026-11-29 The system build also loads through m27's `/usr/lib/m27/native` and hooks any driver's device on first use (RX 580: `BronzeMtlDevice`); nothing in it throws any more (failures fall back to the original shaders or skip the draw). The Intel driver-edit route is unchanged.
 - r13 2026-11-17 Row `metal_framebuffer`: lowering always uses the stack's own libLLVM (no environment override). Same command at fe579412, same bytes.
 - r12 2026-11-17 `requires`: os 26A428/26B131, donor 25G332/25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces `applies`. status product: it ships in the release profiles (what it installs is unchanged; `validated` stays false until the re-cut's laptop boots prove it).

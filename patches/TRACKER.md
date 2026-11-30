@@ -30,7 +30,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | golden-gate-live-text-service | r7 | post | product |  | x |  |  |  | **needs** | r7 2026-11-17 `requires`: os 26B131, donor 25G332/25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; r |
 | golden-gate-live-text-shared | r13 | oclp-hook | product |  | x |  |  |  | **needs** | r13 2026-11-17 Row `live_text_framework` (26B131) is the ec5fe76b build: before the first TextRecognition comp |
 | golden-gate-metal-argbuf | r12 | oclp-hook | product |  | x |  |  |  | **needs** | r12 2026-11-20 Ported tools/metal-argbuf C0 inline constant-pointer provenance fix (`5e2e4dc1`, `#26`: Reality |
-| golden-gate-metal-framebuffer | r14 | oclp-hook | product |  | x | x |  |  | **needs** | r14 2026-11-29 The system build also loads through m27's `/usr/lib/m27/native` and hooks any driver's device o |
+| golden-gate-metal-framebuffer | r15 | oclp-hook | product |  | x | x |  |  | **needs** | r15 2026-11-30 Logs as public text (r14's NSLog messages were `<private>`) and describes the first draws that  |
 | golden-gate-metal-gva | r2 | oclp-hook | product |  |  |  |  |  | **needs** | r2 2026-11-20 Current recipe format: kc-hook.sh, pack metal-3802-extras (opt-in), 26B131 requires; overlaps no |
 | golden-gate-metal-libraries | r23 | oclp-hook | product |  | x | x |  |  | **needs** | r23 2026-11-17 `requires`: os 26A428/26B131, donor 25G332/25G342, gpu intel-ivb (the HD 4000), cpu and firmwar |
 | golden-gate-metal27 | r6 | oclp-hook | dev |  |  |  |  |  | **needs** | r6 2026-11-17 `requires`: os 26B131, donor 25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces |

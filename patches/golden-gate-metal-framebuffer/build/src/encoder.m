@@ -3,6 +3,9 @@
 #import <Foundation/Foundation.h>
 #import <Metal/Metal.h>
 #import <objc/runtime.h>
+#import <os/log.h>
+#import <sys/sysctl.h>
+#import <stdatomic.h>
 #import "frontend.h"
 
 typedef id (*FBNewPipeline)(id,SEL,id,NSUInteger,id *,NSError **) __attribute__((ns_returns_retained));
@@ -42,7 +45,10 @@ static void note(id what) {
     NSString *line = [what isKindOfClass:NSException.class] ? [NSString stringWithFormat:@"%@: %@", [what name], [what reason]] : [what description];
     static NSMutableSet *seen; static dispatch_once_t once; dispatch_once(&once, ^{ seen = [NSMutableSet new]; });
     @synchronized(seen) { if (seen.count >= 64 || [seen containsObject:line]) return; [seen addObject:line]; }
-    NSLog(@"metal-framebuffer: %@", line);
+    // NSLog's arguments show as <private> in the system log: log the text as public, and to stderr for the probes
+    const char *text = line.UTF8String ?: "?";
+    os_log(OS_LOG_DEFAULT, "metal-framebuffer: %{public}s", text);
+    fprintf(stderr, "metal-framebuffer: %s\n", text);
 }
 #endif
 static BOOL hook(Class c, SEL selector, id block) {
@@ -87,6 +93,9 @@ static NSUInteger primitiveCount(MTLPrimitiveType type,NSUInteger count) {
 static void prepare(id<MTLRenderCommandEncoder> encoder, FBState *state,NSInteger vertex,NSUInteger instance,NSUInteger primitive) {
     if (!state.pass) fail(@"Framebuffer pipeline has no tracked render pass");
     if (state.pass.renderTargetArrayLength > 1) fail(@"Layered framebuffer input requires layer-aware lowering");
+#if FB_SYSTEM
+    id<MTLTexture> first = nil; MTLLoadAction firstLoad = MTLLoadActionDontCare;
+#endif
     for (NSDictionary *binding in state.bindings) {
         NSUInteger slot = [binding[@"slot"] unsignedIntegerValue];
         MTLRenderPassColorAttachmentDescriptor *attachment = state.pass.colorAttachments[[binding[@"attachment"] unsignedIntegerValue]];
@@ -101,6 +110,12 @@ static void prepare(id<MTLRenderCommandEncoder> encoder, FBState *state,NSIntege
         }
         if (texture.textureType != [binding[@"type"] unsignedIntegerValue]) fail(@"Framebuffer texture type differs from shader lowering");
         if (!state.views[@(slot)]) {state.views[@(slot)]=texture;[state.resources addObject:texture];}
+#if FB_SYSTEM
+        if (!(texture.usage & MTLTextureUsageShaderRead))
+            note([NSString stringWithFormat:@"attachment %@ is not shader-readable (usage %lu, storage %lu): its reads may come back empty",
+                  binding[@"attachment"], (unsigned long)texture.usage, (unsigned long)texture.storageMode]);
+        if (!first) { first = texture; firstLoad = attachment.loadAction; }
+#endif
         [encoder setFragmentTexture:texture atIndex:slot];
         [state.overridden addObject:@(slot)];
     }
@@ -108,6 +123,13 @@ static void prepare(id<MTLRenderCommandEncoder> encoder, FBState *state,NSIntege
     if(state.vertexDrawSlot>=0)[encoder setVertexBytes:draw length:sizeof(draw) atIndex:state.vertexDrawSlot];
     if(state.fragmentDrawSlot>=0)[encoder setFragmentBytes:draw length:sizeof(draw) atIndex:state.fragmentDrawSlot];
     [encoder textureBarrier];
+#if FB_SYSTEM
+    static atomic_int shown;   // the first draws only: shows that the reads were redirected, and from what
+    if (first && atomic_fetch_add(&shown, 1) < 3)
+        note([NSString stringWithFormat:@"drew with framebuffer reads: %lu attachment(s); first %lux%lu, format %lu, %lu sample(s), usage %lu, storage %lu, load action %lu",
+              (unsigned long)state.bindings.count, (unsigned long)first.width, (unsigned long)first.height, (unsigned long)first.pixelFormat,
+              (unsigned long)first.sampleCount, (unsigned long)first.usage, (unsigned long)first.storageMode, (unsigned long)firstLoad]);
+#endif
 }
 static NSMutableDictionary *bufferState(FBState *state,BOOL vertex) {return vertex?state.vertexBuffers:state.fragmentBuffers;}
 static void restoreBuffer(id<MTLRenderCommandEncoder> e,FBState *state,BOOL vertex,NSInteger slot) {
@@ -433,6 +455,67 @@ static void descriptorHooks(Class c) { @synchronized(FBState.class) {
         ((void(*)(id,SEL,id))p)(desc, s, function);
     });
 }}
+static char attachmentHooksKey, usageHooksKey, addedReadKey;
+// A render pass gets its attachments before an encoder is made for it: hooking the device there also covers a
+// program that encodes passes before it makes its first pipeline that reads its attachments.
+static void attachmentHooks(Class c) { @synchronized(FBState.class) {
+    if (!c || objc_getAssociatedObject(c, &attachmentHooksKey)) return;
+    objc_setAssociatedObject(c, &attachmentHooksKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    SEL s = @selector(setTexture:); IMP p = class_getMethodImplementation(c, s);
+    hook(c, s, ^(id attachment, id<MTLTexture> texture) {
+        if (texture) attachDevice(texture.device);
+        ((void(*)(id,SEL,id))p)(attachment, s, texture);
+    });
+}}
+// The rewritten shaders read the attachments as textures, which needs ShaderRead usage (AMD's driver reads
+// garbage or nothing without it); programs written for Apple GPUs, whose framebuffer fetch needs no usage, make
+// render targets without it. Memoryless textures cannot have it.
+// Memoryless storage is an Apple GPU feature: other GPUs (AMD's, Intel's) cannot make such textures at all, so
+// without an Apple GPU they are made private instead (and can then be read as textures too). Apple GPUs exist only
+// on Apple silicon, where this x86_64 library runs translated. METAL_FRAMEBUFFER_NO_MEMORYLESS=1 forces it (tests).
+static BOOL noMemoryless(void) {
+    static BOOL none; static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        int translated = 0; size_t size = sizeof translated;
+        if (sysctlbyname("sysctl.proc_translated", &translated, &size, NULL, 0) != 0) translated = 0;
+        const char *force = getenv("METAL_FRAMEBUFFER_NO_MEMORYLESS");
+        none = (force && *force == '1') || !translated;
+    });
+    return none;
+}
+static void usageHooks(Class c) { @synchronized(FBState.class) {
+    if (!c || objc_getAssociatedObject(c, &usageHooksKey)) return;
+    objc_setAssociatedObject(c, &usageHooksKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    SEL s = @selector(setUsage:); IMP p = class_getMethodImplementation(c, s);
+    hook(c, s, ^(MTLTextureDescriptor *desc, MTLTextureUsage usage) {
+        BOOL add = (usage & MTLTextureUsageRenderTarget) && !(usage & MTLTextureUsageShaderRead) && desc.storageMode != MTLStorageModeMemoryless;
+        objc_setAssociatedObject(desc, &addedReadKey, add ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (add) { static dispatch_once_t once; dispatch_once(&once, ^{ note(@"render target textures are made shader-readable"); }); }
+        ((void(*)(id,SEL,MTLTextureUsage))p)(desc, s, add ? usage | MTLTextureUsageShaderRead : usage);
+    });
+    SEL m = @selector(setStorageMode:); IMP q = class_getMethodImplementation(c, m);
+    hook(c, m, ^(MTLTextureDescriptor *desc, MTLStorageMode mode) {
+        if (mode == MTLStorageModeMemoryless && noMemoryless()) {
+            static dispatch_once_t once; dispatch_once(&once, ^{ note(@"memoryless textures are made private: the GPU here cannot make them"); });
+            mode = MTLStorageModePrivate;
+        }
+        ((void(*)(id,SEL,MTLStorageMode))q)(desc, m, mode);
+        if (mode == MTLStorageModeMemoryless && objc_getAssociatedObject(desc, &addedReadKey)) {   // undo the addition
+            objc_setAssociatedObject(desc, &addedReadKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            ((void(*)(id,SEL,MTLTextureUsage))p)(desc, s, desc.usage & ~MTLTextureUsageShaderRead);
+        }
+    });
+    SEL o = @selector(setResourceOptions:); IMP r = class_getMethodImplementation(c, o);   // storage can come this way too
+    hook(c, o, ^(MTLTextureDescriptor *desc, MTLResourceOptions options) {
+        BOOL memoryless = (options & MTLResourceStorageModeMask) == MTLResourceStorageModeMemoryless;
+        if (memoryless && noMemoryless()) { options = (options & ~MTLResourceStorageModeMask) | MTLResourceStorageModePrivate; memoryless = NO; }
+        ((void(*)(id,SEL,MTLResourceOptions))r)(desc, o, options);
+        if (memoryless && objc_getAssociatedObject(desc, &addedReadKey)) {
+            objc_setAssociatedObject(desc, &addedReadKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            ((void(*)(id,SEL,MTLTextureUsage))p)(desc, s, desc.usage & ~MTLTextureUsageShaderRead);
+        }
+    });
+}}
 #endif
 __attribute__((constructor)) static void install(void) { @autoreleasepool {
 #if FB_SYSTEM
@@ -445,6 +528,11 @@ __attribute__((constructor)) static void install(void) { @autoreleasepool {
         if (!descriptor) { note(@"Metal is not loaded; nothing hooked"); return; }
         id probe = [descriptor new];
         descriptorHooks(object_getClass(probe)); descriptorHooks(object_getClass([probe copy]));
+        MTLRenderPassDescriptor *pass = [objc_lookUpClass("MTLRenderPassDescriptor") new];
+        id colour = pass.colorAttachments[0];
+        attachmentHooks(object_getClass(colour)); attachmentHooks(object_getClass([colour copy]));
+        id texture = [objc_lookUpClass("MTLTextureDescriptor") new];
+        usageHooks(object_getClass(texture)); usageHooks(object_getClass([texture copy]));
     } @catch (id x) { note(x); }
 #else
     if(!getenv("METAL_FRAMEBUFFER_PROBE"))return;
