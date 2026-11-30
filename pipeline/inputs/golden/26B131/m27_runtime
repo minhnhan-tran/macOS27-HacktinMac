@@ -1,6 +1,7 @@
-# m27 runtime payload for the unfolded 26B131 x86_64 cache (A family, 262FA161), from macos27tool-runtime 256dd30
-# (C5 4b021c3 plus the MenuBarAgent, sandboxd and Control Center fixes proven live): libm27 3801EEFA (f3072c3c),
-# units-input (1896), AOT format 8, cpu baseline.
+# m27 runtime payload for the unfolded 26B131 x86_64 cache (A family, 262FA161), from macos27tool-runtime b4e39799
+# (m27 0.5.x: the iconservicesagent _ISProcessIsRoot fix and the native preload of usr/lib/m27/native, proven on
+# the MSI B460M PC with an RX 580): libm27 2CE6BA7B (1c18579f); no embed, no AOT; dyld fixed. Built by m27-image-payload
+# --no-embed --require-dyld-fix from golden-gate-userspace's filesystem.dmg (owners off, so setuid programs are read).
 # hash: without root/usr/lib/m27/aot  # made on the user's Mac after the first boot (made_on_mac_files)
-# check: payload os_build=26B131 layout_version=1 manifest_sha256=697ef4ee3500357c45d0a100f685f1a24abf8f2fd15f6f4559647cc2756db699
-72da811804c5cc73d5b36b69339b33265114a4de4deda3b7922102e2f09adb72 store/artifacts/m27-runtime-26B131-20261118-256dd30-cb1cc/payload
+# check: payload os_build=26B131 layout_version=1 manifest_sha256=f3d846a861f17308369dfdac2dd8d774e121ee97381562970a7385f24f24fec1
+a5b5961fe9fd499560d66ac8c31a788ff9d77cd6b88719a8b2328e02f4fca053 store/artifacts/m27-runtime-26B131-20261130-b4e3979/payload

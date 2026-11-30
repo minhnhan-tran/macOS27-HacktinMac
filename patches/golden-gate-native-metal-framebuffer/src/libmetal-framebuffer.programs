@@ -1,0 +1,2 @@
+# m27 loads libmetal-framebuffer.dylib into these programs only (runtime-update.sh, m27 0.5.0)
+/System/Library/CoreServices/iconservicesagent

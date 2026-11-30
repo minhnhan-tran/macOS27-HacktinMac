@@ -1,0 +1,50 @@
+{
+ "revision": 1,
+ "pack": "macpro71",
+ "stage": "oclp-hook",
+ "inputs": [
+  "native_metal_framebuffer"
+ ],
+ "status": "product",
+ "validated": false,
+ "requires": {
+  "os": [
+   "26B131"
+  ],
+  "donor": [
+   "25G342"
+  ],
+  "cpu": "any",
+  "gpu": [
+   "amd-polaris"
+  ],
+  "firmware": "any"
+ },
+ "proven_on": [],
+ "files": [
+  {
+   "path": "usr/lib/m27/native/libmetal-framebuffer.dylib",
+   "origin": {
+    "kind": "m27",
+    "row": "native_metal_framebuffer",
+    "note": "the metal-framebuffer fix (patches/golden-gate-metal-framebuffer r18, FB_SYSTEM build) as an m27 native library, signed ad hoc"
+   },
+   "install": {
+    "mode": "0644",
+    "owner": "root:wheel"
+   }
+  },
+  {
+   "path": "usr/lib/m27/native/libmetal-framebuffer.programs",
+   "origin": {
+    "kind": "m27",
+    "row": "native_metal_framebuffer",
+    "note": "the programs m27's native preload loads the library into: /System/Library/CoreServices/iconservicesagent only"
+   },
+   "install": {
+    "mode": "0644",
+    "owner": "root:wheel"
+   }
+  }
+ ]
+}

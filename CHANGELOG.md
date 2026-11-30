@@ -5,6 +5,26 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.5] — 2026-11-30
+
+### Added
+- New patch `patches/golden-gate-native-metal-framebuffer` (macpro71 pack, `requires.gpu: ["amd-polaris"]`).
+  - It installs the metal-framebuffer icon fix (r18) and its program list (iconservicesagent only) as m27 native
+    libraries in `/usr/lib/m27/native/`.
+  - With it, a fresh macpro71 install draws Dock and app icons on the RX 580, where they were blank squares.
+  - Both files come from the new row `golden/26B131/native_metal_framebuffer` (made by the patch's `make`). They are
+    byte-identical to the ones proven on the MSI B460M PC.
+  - It comes after `golden-gate-amd-metal-polaris` in `pipeline/order.txt`, so after `macos27tool-runtime`.
+
+### Changed
+- Row `golden/26B131/m27_runtime` is rebuilt from the current runtime source (b4e39799; m27 0.5.x with the
+  iconservicesagent `_ISProcessIsRoot` fix and the native preload of `usr/lib/m27/native`).
+  - It was built by `m27-image-payload --no-embed --require-dyld-fix` from golden-gate-userspace's
+    `filesystem.dmg`, the same settings as the 18 Nov payload.
+  - Its files match the old payload's except `libm27.dylib`. The patched `dyld` and the 1131 trusted cdhashes are
+    unchanged. The image was mounted with owners off, so setuid `security_authtrampoline` stays in the trusted list.
+  - The patches that use the row record the new payload (`pipeline/latest`).
+
 ## [0.5.4] — 2026-11-30
 
 ### Fixed

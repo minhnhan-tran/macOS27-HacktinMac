@@ -9,7 +9,7 @@ A file made on the target lists what it is made *after* there. A *seed* file is 
 changes after install (`"content": "seed"` with a `"reason"`): `macOS27Tool verify` checks it is there with its
 attributes, not its bytes.
 
-62 of 65 patches declare their files so far.
+63 of 66 patches declare their files so far.
 
 ## darwin27-kernel
 
@@ -316,6 +316,13 @@ Revision r13, status product. [Recipe](../patches/golden-gate-native-identities/
 - `usr/lib/m27/originals/System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstoreagent`: whole file from Apple. Copy of Golden Gate's own Apple-signed appstoreagent (with golden-gate-store); path computed at build time by native_identities.py scan; root:wheel 0644. Made after every overlay file installed first.
 - `usr/lib/m27/originals/System/Library/PrivateFrameworks/AppStoreDaemon.framework/Support/appstored`: whole file from Apple. Copy of Golden Gate's own Apple-signed appstored (with golden-gate-store); path computed at build time by native_identities.py scan; root:wheel 0644. Made after every overlay file installed first.
 
+## golden-gate-native-metal-framebuffer
+
+Revision r1, status product. [Recipe](../patches/golden-gate-native-metal-framebuffer/README.md)
+
+- `usr/lib/m27/native/libmetal-framebuffer.dylib`: whole file from m27 (row native_metal_framebuffer). The metal-framebuffer fix (patches/golden-gate-metal-framebuffer r18, FB_SYSTEM build) as an m27 native library, signed ad hoc. Installed mode 0644, owner root:wheel.
+- `usr/lib/m27/native/libmetal-framebuffer.programs`: whole file from m27 (row native_metal_framebuffer). The programs m27's native preload loads the library into: /System/Library/CoreServices/iconservicesagent only. Installed mode 0644, owner root:wheel.
+
 ## golden-gate-root-launchservices
 
 Revision r5, status experiment. [Recipe](../patches/golden-gate-root-launchservices/README.md)
@@ -412,7 +419,7 @@ Revision r11, status product. [Recipe](../patches/golden-gate-user-template/READ
 
 ## golden-gate-userspace
 
-Revision r95, status product. [Recipe](../patches/golden-gate-userspace/README.md)
+Revision r96, status product. [Recipe](../patches/golden-gate-userspace/README.md)
 
 - `usr/lib/dss_shim.dylib`: whole file from m27 (row display_state_shim). New file: the display-state shim (tools/display-state-shim), installed by the display installer helper; WindowServer loads it. Installed mode 0755, owner root:wheel.
 - `System/Library/PrivateFrameworks/CoreWiFi.framework/Versions/A/CoreWiFi`: whole file from m27 (row corewifi_compat). The CoreWiFi compatibility library (src/corewifi), installed under the framework's own name in front of Tahoe's CoreWiFi from the native donors; it re-exports Tahoe's, kept as CoreWiFiTahoe.dylib. Installed mode 0755, owner root:wheel, flags restricted.
@@ -606,7 +613,7 @@ Revision r13, status product. [Recipe](../patches/macos27tool-command/README.md)
 
 ## macos27tool-opencore
 
-Revision r86, status product. [Recipe](../patches/macos27tool-opencore/README.md)
+Revision r87, status product. [Recipe](../patches/macos27tool-opencore/README.md)
 
 - `EFI/OC/config.plist`: from OCLP · OCLP's OpenCore config.plist for the target's model, as pipeline/stages/build-efi.py generates it; 5 edits, applied by the installer. Made after `System/Library/KernelCollections/BootKernelExtensions.kc` (kc.bind reads it).
   1. `kernel-repairs`: kc.bind (applied by tools/kc-binder, against the target's linked BootKC).
@@ -633,7 +640,7 @@ Revision r86, status product. [Recipe](../patches/macos27tool-opencore/README.md
 
 ## macos27tool-runtime
 
-Revision r93, status product. [Recipe](../patches/macos27tool-runtime/README.md)
+Revision r94, status product. [Recipe](../patches/macos27tool-runtime/README.md)
 
 - `usr/libexec/m27`: whole file from m27 (row m27_runtime). The m27 launcher that runs ARM64 programs on Intel (payload root/usr/libexec/m27, copied by m27-install.py). Installed mode 0755, owner root:wheel, flags restricted.
 - `usr/lib/m27/libm27.dylib`: whole file from m27 (row m27_runtime). M27 runtime library (payload root). Installed mode 0755, owner root:wheel.

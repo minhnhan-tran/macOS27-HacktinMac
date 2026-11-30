@@ -1,0 +1,29 @@
+#!/bin/sh
+# Makes row native_metal_framebuffer: the metal-framebuffer fix (patches/golden-gate-metal-framebuffer, FB_SYSTEM
+# build) as an m27 native library plus its program list, under OUT/root/usr/lib/m27/native.
+# Usage: patches/golden-gate-native-metal-framebuffer/make OUT   (OUT under store/artifacts; prints the row hash)
+set -eu
+OUT=${1:?output folder, e.g. store/artifacts/native-metal-framebuffer-26B131-r18}
+TOP=$(cd "$(dirname "$0")/../.." && pwd); cd "$TOP"
+[ ! -e "$OUT" ] || { echo "make: $OUT exists" >&2; exit 1; }
+W=$(mktemp -d /private/tmp/native-metal-framebuffer.XXXXXX)
+python3.14 -I -B patches/golden-gate-metal-framebuffer/build/metal-framebuffer build "$W/fb" >"$W/build.log" 2>&1 || { tail -5 "$W/build.log" >&2; exit 1; }
+mkdir -p "$OUT/root/usr/lib/m27/native"
+cp "$W/fb/libmetal-framebuffer.dylib" "$OUT/root/usr/lib/m27/native/libmetal-framebuffer.dylib"
+codesign -f -s - "$OUT/root/usr/lib/m27/native/libmetal-framebuffer.dylib" 2>/dev/null
+cp patches/golden-gate-native-metal-framebuffer/src/libmetal-framebuffer.programs "$OUT/root/usr/lib/m27/native/libmetal-framebuffer.programs"
+chmod 644 "$OUT"/root/usr/lib/m27/native/*
+python3.14 -I - "$OUT" <<'PY'
+import hashlib, json, pathlib, re, subprocess, sys
+out = pathlib.Path(sys.argv[1])
+files = {str(p.relative_to(out / 'root')): hashlib.sha256(p.read_bytes()).hexdigest()
+         for p in sorted((out / 'root').rglob('*')) if p.is_file()}
+rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+src = pathlib.Path('patches/golden-gate-metal-framebuffer/build/src/encoder.m').read_text()
+fb = re.search(r'#define FB_REVISION "(\d+)"', src).group(1)
+json.dump({'producer': 'patches/golden-gate-native-metal-framebuffer/make (metal-framebuffer build, FB_SYSTEM)',
+           'metal_framebuffer_revision': int(fb), 'repo_commit': rev, 'files': files},
+          open(out / 'build.json', 'w'), indent=1, sort_keys=True)
+sys.path.insert(0, 'pipeline'); import lock
+print(lock.content_sha256(str(out), without=('build.json',)), out)
+PY

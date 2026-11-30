@@ -1,0 +1,53 @@
+# golden-gate-native-metal-framebuffer
+
+The metal-framebuffer icon fix for AMD Polaris (RX 580) on macOS 27 (26B131), shipped as an
+m27 native library.
+
+## Problem
+
+macOS 27's icon renderer (RenderBox, in `iconservicesagent`) draws icons with shaders that read
+the framebuffer. That works only on Apple GPUs. On the RX 580, every Dock and app icon came out
+as a blank, transparent square.
+
+## What it installs
+
+The patch installs two files into `/usr/lib/m27/native/`. Both are made from the `native_metal_framebuffer`
+row by `make`, and are root:wheel 0644 in a 0755 folder:
+
+- **`libmetal-framebuffer.dylib`:** `patches/golden-gate-metal-framebuffer` r18, the FB_SYSTEM build.
+  - It rewrites each pipeline that reads the framebuffer so that it reads textures instead, at
+    pipeline compile time.
+  - The compile has a time limit, and the original shader is used on any failure.
+- **`libmetal-framebuffer.programs`:** the programs to load the library into. Only
+  `/System/Library/CoreServices/iconservicesagent` is listed.
+
+The m27 runtime's native preload (m27 0.5.0 and later, from `macos27tool-runtime`) loads the library
+into the programs listed in its `.programs` file. The hook therefore runs after `macos27tool-runtime`.
+
+## Proof
+
+The MSI B460M PC (i5-10400, RX 580) ran the same two files. They were installed by hand with
+`runtime-update.sh`, on 2026-11-30:
+
+- `shader-check` showed that AMD's compiler service compiled the rewritten icon shader once
+  texture reads had Apple's AIR 2.8+ form.
+- The icon service then logged no blank icons, where r16 had logged 94 and 50.
+- After a Dock cache reset, the Dock showed its icons.
+- A fresh install has no stale Dock cache, so it needs no reset.
+
+## Verify
+
+On the PC after install:
+- `/usr/lib/m27/native/libmetal-framebuffer.dylib` and `libmetal-framebuffer.programs` exist, root:wheel 0644.
+- `log show --last 10m --predicate 'eventMessage CONTAINS "metal-framebuffer"'` shows `metal-framebuffer:` lines
+  from iconservicesagent.
+- The Dock and Finder show app icons, not transparent squares.
+
+## Validation
+
+NEEDS VALIDATION: the image built with this patch has not booted yet. The same two files are validated on the MSI B460M PC (RX 580, 26B131), installed by hand on 2026-11-30: the Dock
+and app icons are drawn.
+
+## Revisions
+- r1 2026-11-30 First version: metal-framebuffer r18 plus iconservicesagent's program list. Both files are
+  byte-identical to the ones running on the PC.
