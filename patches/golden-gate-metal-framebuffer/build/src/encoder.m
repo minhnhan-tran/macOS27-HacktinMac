@@ -396,7 +396,8 @@ static double compileLimit(void) { const char *s = getenv("METAL_FRAMEBUFFER_TIM
 static BOOL rewritesOff(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        NSString *why = [NSString stringWithContentsOfFile:markerPath() encoding:NSUTF8StringEncoding error:nil];
+        NSString *path = markerPath(); if (!path) return;
+        NSString *why = [NSString stringWithContentsOfFile:path encoding:NSUTF8StringEncoding error:nil];
         if (!why) return;
         atomic_store(&fbOff, true);
         note([NSString stringWithFormat:@"rewrites are off (%@): %@; original shaders used", markerPath(), why]);
@@ -404,15 +405,17 @@ static BOOL rewritesOff(void) {
     return atomic_load(&fbOff);
 }
 static NSInteger compiling;   // under @synchronized(FBState.class)
+// Also runs on the compile's own queue, where nothing catches an exception: no nil paths reach Foundation.
 static void markCompiling(BOOL start) { @synchronized(FBState.class) {
-    if (start && compiling++ == 0)
-        [@"a rewritten pipeline was being compiled when the program stopped" writeToFile:markerPath() atomically:YES encoding:NSUTF8StringEncoding error:nil];
-    if (!start && --compiling == 0 && !atomic_load(&fbOff)) [NSFileManager.defaultManager removeItemAtPath:markerPath() error:nil];
+    NSString *path = markerPath();
+    if (start && compiling++ == 0 && path)
+        [@"a rewritten pipeline was being compiled when the program stopped" writeToFile:path atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    if (!start && --compiling == 0 && !atomic_load(&fbOff) && path) [NSFileManager.defaultManager removeItemAtPath:path error:nil];
 }}
 static void saveShader(id<MTLFunction> function, NSString *kind) {
     NSData *data = FBFramebufferLibraryData(function); if (!data) return;
     NSString *path = statePath([NSString stringWithFormat:@"metal-framebuffer-r" FB_REVISION "-%@-%@.metallib", kind, function.name]);
-    if ([data writeToFile:path atomically:YES]) note([NSString stringWithFormat:@"saved the %@ shader %@ to %@", kind, function.name, path]);
+    if (path && [data writeToFile:path atomically:YES]) note([NSString stringWithFormat:@"saved the %@ shader %@ to %@", kind, function.name, path]);
 }
 static void giveUp(NSString *why, MTLRenderPipelineDescriptor *lowered) {
     if (atomic_exchange(&fbOff, true)) return;
@@ -422,7 +425,7 @@ static void giveUp(NSString *why, MTLRenderPipelineDescriptor *lowered) {
         for (NSUInteger i = 0; i < 8; i++) if (lowered.colorAttachments[i].pixelFormat) [text appendFormat:@" [%lu]=%lu", (unsigned long)i, (unsigned long)lowered.colorAttachments[i].pixelFormat];
         [text appendFormat:@"; depth %lu, stencil %lu\n", (unsigned long)lowered.depthAttachmentPixelFormat, (unsigned long)lowered.stencilAttachmentPixelFormat];
         NSError *e = nil;
-        if (![text writeToFile:markerPath() atomically:YES encoding:NSUTF8StringEncoding error:&e])
+        if (!markerPath() || ![text writeToFile:markerPath() atomically:YES encoding:NSUTF8StringEncoding error:&e])
             note([NSString stringWithFormat:@"cannot write the marker %@ (%@): later runs try again", markerPath(), e.localizedDescription]);
     }
     note([NSString stringWithFormat:@"%@; rewrites turned off in this program and its later runs (%@); original shaders used", why, markerPath()]);
