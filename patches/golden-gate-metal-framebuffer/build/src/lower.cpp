@@ -103,6 +103,10 @@ FBLowered fbLower(const S &source,bool ms) {
         for(unsigned i=0;i<types.size();++i) {
             const V &md=metadata.at(i);if(has(md,"!\"air.render_target\""))continue;
             unsigned n=newTypes.size();newTypes.push_back(types[i]);V copy=md;copy[0]="i32 "+std::to_string(n);
+            // The wrapper reads the position (and, multisampled, the sample ID) itself: an air.arg_unused left on it
+            // lets a compiler drop the input that the framebuffer reads now use (AMD's compiler service crashed).
+            if(has(md,"!\"air.position\"") || (ms && has(md,"!\"air.sample_id\"")))
+                copy.erase(std::remove(copy.begin(),copy.end(),S("!\"air.arg_unused\"")),copy.end());
             newMD.push_back(node(join(copy)));S arg="%fb_arg"+std::to_string(n);callArgs[i]=types[i]+" "+arg;
             if(has(md,"!\"air.position\"")) {need(types[i]=="<4 x float>","Unexpected position type");position=arg;}
             if(has(md,"!\"air.sample_id\"")) {need(types[i]=="i32","Unexpected sample ID type");sample=arg;}
@@ -160,6 +164,12 @@ FBLowered fbLower(const S &source,bool ms) {
         out.plans.push_back(plan);
     }
     if(out.plans.empty())return out;
+    // Every fragment that read its attachments now reads textures (a fragment that cannot be lowered fails above), so
+    // the module no longer asks for framebuffer fetch, which GPUs without it (AMD's) cannot compile.
+    for(auto &line:lines)if(line.rfind("!air.compile_options = !{",0)==0) {
+        V keep;for(const S &r:fbSplit(line.substr(25,line.size()-26)))if(!nodes.count(r) || nodes.at(r)!="!\"air.compile.framebuffer_fetch_enable\"")keep.push_back(r);
+        line="!air.compile_options = !{"+join(keep)+"}";break;
+    }
     for(const auto &d:declarations) {
         bool exists=false;
         if(d.rfind("declare ",0)==0) {

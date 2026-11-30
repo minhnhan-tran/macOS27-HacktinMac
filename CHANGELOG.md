@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.3] — 2026-11-30
+
+### Fixed
+- `patches/golden-gate-metal-framebuffer` r17: two errors in the rewritten shaders. With r16 on the PC (RX 580),
+  AMD's shader compiler service crashed on the rewritten icon shader, and r16 saved that shader:
+  - The rewritten module still carried `air.compile.framebuffer_fetch_enable`, although it no longer reads the
+    framebuffer. GPUs without framebuffer fetch, such as AMD's, cannot compile that.
+  - The position input kept `air.arg_unused`, although the rewritten shader now reads it to find its pixel. A
+    compiler may drop an input marked unused. The multisampled sample ID input is treated the same way.
+- The marker file is now `metal-framebuffer-r17.off`, so r17 tries again on a system where r16 turned rewrites off.
+- New stick tool `shader-check`. On the desktop, it compiles the saved icon shader as saved, with each fix alone and
+  with both fixes. Each compile runs in its own process with a time limit.
+
 ## [0.5.2] — 2026-11-30
 
 ### Fixed

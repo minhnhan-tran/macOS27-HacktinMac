@@ -71,9 +71,10 @@ RX 580 (macpro71 PC, 26B131), probe only, loaded with `DYLD_INSERT_LIBRARIES`
 wrong, all cases that read a colour the pass cleared. r14 loaded by m27 into `iconservicesagent` (2026-11-29): the fix loaded, but after a
 cache reset the icon service still logged 30 fully transparent icons; its own two
 messages were `<private>`, so what it did is unknown. r15 (2026-11-30): the compiler service crashed on the rewritten icon shader, and
-after an icon cache reset froze on it, leaving the icon service stuck. r16: not checked yet.
+after an icon cache reset froze on it, leaving the icon service stuck. r16 (2026-11-30): no hang; the compiler service crashed once on the rewritten icon shader, r16 turned rewrites off and saved it. r17: not checked yet.
 
 ## Revisions
+- r17 2026-11-30 Rewritten modules drop `air.compile.framebuffer_fetch_enable`, and the position (and multisampled sample ID) input loses `air.arg_unused` once the rewrite reads it; marker renamed to `metal-framebuffer-r17.off`. r16 on the RX 580 saved the icon shader the compiler service crashed on, which carried both.
 - r16 2026-11-30 A rewritten pipeline is compiled with a time limit (6 s); the first failure or timeout turns rewrites off in the program and, through a marker file in its user cache folder, in its later runs; the failing shader is saved next to the marker. r15 hung the icon service on the RX 580: the compiler service crashed on the rewritten icon shader, then froze on it.
 - r15 2026-11-30 Logs as public text (r14's NSLog messages were `<private>`) and describes the first draws that read attachments; render-target textures get ShaderRead usage; without an Apple GPU, memoryless textures are made private; devices are also hooked when a texture is attached to a render pass.
 - r14 2026-11-29 The system build also loads through m27's `/usr/lib/m27/native` and hooks any driver's device on first use (RX 580: `BronzeMtlDevice`); nothing in it throws any more (failures fall back to the original shaders or skip the draw). The Intel driver-edit route is unchanged.
