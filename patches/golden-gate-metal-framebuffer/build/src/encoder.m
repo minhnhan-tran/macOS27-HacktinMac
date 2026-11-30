@@ -361,6 +361,91 @@ static void queueHooks(Class c) { @synchronized(FBState.class) {
         hook(c,selector,^id(id queue,id desc){id cb=((id(*)(id,SEL,id))original)(queue,selector,desc);if(cb)commandHooks(object_getClass(cb));return cb;});
     }
 }}
+#if FB_SYSTEM
+// A rewritten pipeline that the GPU's compiler cannot take must cost the program little, once: on the RX 580 the
+// compiler service crashed on one, and when Metal restarted it, froze on it, which left the icon service (and every
+// app waiting for icons) stuck for good. So it is compiled with a time limit, and the first failure or timeout turns
+// rewrites off in this program and, through a marker file, in its later runs too: a marker written before a compile
+// and removed after it also covers a program that is stopped while it waits. The failing pipeline's shaders are
+// saved next to the marker, for a look at why the compiler fails on them. Removing the marker turns rewrites on again.
+#define FB_REVISION "16"
+static atomic_bool fbOff;
+// The program's own user cache folder (a sandboxed program's is the one its sandbox lets it write to), else its
+// temporary folder: the first of them a file can be made in.
+static NSString *stateDir(void) {
+    static NSString *dir; static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        const char *forced = getenv("METAL_FRAMEBUFFER_STATE_DIR");   // tests
+        NSMutableArray *candidates = [NSMutableArray new];
+        if (forced) [candidates addObject:@(forced)];
+        char path[PATH_MAX]; size_t n = confstr(_CS_DARWIN_USER_CACHE_DIR, path, sizeof path);
+        if (n > 0 && n <= sizeof path) [candidates addObject:@(path)];
+        n = confstr(_CS_DARWIN_USER_TEMP_DIR, path, sizeof path);
+        if (n > 0 && n <= sizeof path) [candidates addObject:@(path)];
+        for (NSString *c in candidates) {
+            NSString *probe = [c stringByAppendingPathComponent:[NSString stringWithFormat:@".metal-framebuffer-%d", getpid()]];
+            if ([NSData.data writeToFile:probe atomically:NO]) { unlink(probe.fileSystemRepresentation); dir = c; break; }
+        }
+        note(dir ? [NSString stringWithFormat:@"state folder: %@", dir] : @"no writable state folder: rewrites cannot stay off between runs");
+    });
+    return dir;
+}
+static NSString *statePath(NSString *name) { NSString *d = stateDir(); return d ? [d stringByAppendingPathComponent:name] : nil; }
+static NSString *markerPath(void) { return statePath(@"metal-framebuffer-r" FB_REVISION ".off"); }
+static double compileLimit(void) { const char *s = getenv("METAL_FRAMEBUFFER_TIMEOUT"); double v = s ? atof(s) : 0; return v > 0 ? v : 6; }
+static BOOL rewritesOff(void) {
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{
+        NSString *why = [NSString stringWithContentsOfFile:markerPath() encoding:NSUTF8StringEncoding error:nil];
+        if (!why) return;
+        atomic_store(&fbOff, true);
+        note([NSString stringWithFormat:@"rewrites are off (%@): %@; original shaders used", markerPath(), why]);
+    });
+    return atomic_load(&fbOff);
+}
+static NSInteger compiling;   // under @synchronized(FBState.class)
+static void markCompiling(BOOL start) { @synchronized(FBState.class) {
+    if (start && compiling++ == 0)
+        [@"a rewritten pipeline was being compiled when the program stopped" writeToFile:markerPath() atomically:YES encoding:NSUTF8StringEncoding error:nil];
+    if (!start && --compiling == 0 && !atomic_load(&fbOff)) [NSFileManager.defaultManager removeItemAtPath:markerPath() error:nil];
+}}
+static void saveShader(id<MTLFunction> function, NSString *kind) {
+    NSData *data = FBFramebufferLibraryData(function); if (!data) return;
+    NSString *path = statePath([NSString stringWithFormat:@"metal-framebuffer-r" FB_REVISION "-%@-%@.metallib", kind, function.name]);
+    if ([data writeToFile:path atomically:YES]) note([NSString stringWithFormat:@"saved the %@ shader %@ to %@", kind, function.name, path]);
+}
+static void giveUp(NSString *why, MTLRenderPipelineDescriptor *lowered) {
+    if (atomic_exchange(&fbOff, true)) return;
+    @synchronized(FBState.class) {
+        NSMutableString *text = [NSMutableString stringWithFormat:@"%@ (metal-framebuffer r" FB_REVISION ", %@, pid %d)\n", why, NSDate.date, getpid()];
+        [text appendFormat:@"device %@; raster samples %lu; colour formats:", lowered.vertexFunction.device.name ?: lowered.fragmentFunction.device.name, (unsigned long)lowered.rasterSampleCount];
+        for (NSUInteger i = 0; i < 8; i++) if (lowered.colorAttachments[i].pixelFormat) [text appendFormat:@" [%lu]=%lu", (unsigned long)i, (unsigned long)lowered.colorAttachments[i].pixelFormat];
+        [text appendFormat:@"; depth %lu, stencil %lu\n", (unsigned long)lowered.depthAttachmentPixelFormat, (unsigned long)lowered.stencilAttachmentPixelFormat];
+        NSError *e = nil;
+        if (![text writeToFile:markerPath() atomically:YES encoding:NSUTF8StringEncoding error:&e])
+            note([NSString stringWithFormat:@"cannot write the marker %@ (%@): later runs try again", markerPath(), e.localizedDescription]);
+    }
+    note([NSString stringWithFormat:@"%@; rewrites turned off in this program and its later runs (%@); original shaders used", why, markerPath()]);
+    saveShader(lowered.fragmentFunction, @"fragment"); saveShader(lowered.vertexFunction, @"vertex");
+}
+// The compile runs on its own queue and may outlive the wait: everything it touches is its own.
+static id compileRewritten(FBNewPipeline create, id device, SEL selector, MTLRenderPipelineDescriptor *lowered, NSUInteger flags,
+                           MTLRenderPipelineReflection **reflection, NSError **error, BOOL *late) {
+    NSMutableDictionary *box = [NSMutableDictionary new]; dispatch_semaphore_t done = dispatch_semaphore_create(0);
+    const char *stall = getenv("METAL_FRAMEBUFFER_TEST_STALL"); double stallFor = stall ? atof(stall) : 0;   // tests: a compile that hangs
+    markCompiling(YES);
+    dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
+        if (stallFor > 0) usleep((useconds_t)(stallFor * 1e6));
+        MTLRenderPipelineReflection *r = nil; NSError *e = nil;
+        id ps = create(device, selector, lowered, flags, &r, &e);
+        @synchronized(box) { if (ps) box[@"ps"] = ps; if (r) box[@"r"] = r; if (e) box[@"e"] = e; }
+        markCompiling(NO);
+        dispatch_semaphore_signal(done);
+    });
+    if (dispatch_semaphore_wait(done, dispatch_time(DISPATCH_TIME_NOW, (int64_t)(compileLimit() * NSEC_PER_SEC))) != 0) { *late = YES; return nil; }
+    @synchronized(box) { *reflection = box[@"r"]; *error = box[@"e"]; return box[@"ps"]; }
+}
+#endif
 static void deviceHooks(Class c) { @synchronized(FBState.class) {
     if(!c || objc_getAssociatedObject(c,&deviceHooksKey))return;
     objc_setAssociatedObject(c,&deviceHooksKey,@YES,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -370,6 +455,7 @@ static void deviceHooks(Class c) { @synchronized(FBState.class) {
     id (^create)(id,id,NSUInteger,id *,NSError **)=^id(id d,id desc,NSUInteger flags,id *reflection,NSError **error){
         @try {
             id original=[desc fragmentFunction];NSError *why=nil;
+            if(rewritesOff())return ((FBNewPipeline)optionsIMP)(d,options,desc,flags,reflection,error);
             id fragment=original?FBFramebufferFunction(original,[desc rasterSampleCount],&why):nil;
             if(original && fragment!=original) {
                 id vertex=[desc vertexFunction];id loweredVertex=nil;
@@ -379,14 +465,15 @@ static void deviceHooks(Class c) { @synchronized(FBState.class) {
                 else {
                     MTLRenderPipelineDescriptor *lowered=[desc copy];lowered.fragmentFunction=fragment;
                     if(vertex)lowered.vertexFunction=loweredVertex;
-                    MTLRenderPipelineReflection *internal=nil;NSError *failed=nil;
-                    id ps=((FBNewPipeline)optionsIMP)(d,options,lowered,flags|MTLPipelineOptionArgumentInfo,&internal,&failed);
+                    MTLRenderPipelineReflection *internal=nil;NSError *failed=nil;BOOL late=NO;
+                    id ps=compileRewritten((FBNewPipeline)optionsIMP,d,options,lowered,flags|MTLPipelineOptionArgumentInfo,&internal,&failed,&late);
                     if(ps) {
                         record(ps,internal);if(reflection)*reflection=internal;
                         note(@"rewrote a pipeline that reads its colour attachments");
                         return ps;
                     }
-                    note([NSString stringWithFormat:@"rewritten pipeline refused (%@); original shaders used",failed.localizedDescription]);
+                    giveUp(late?[NSString stringWithFormat:@"the rewritten pipeline was not compiled within %.0f seconds",compileLimit()]
+                               :[NSString stringWithFormat:@"rewritten pipeline refused (%@)",failed.localizedDescription],lowered);
                 }
             }
         } @catch (id x) { note(x); }

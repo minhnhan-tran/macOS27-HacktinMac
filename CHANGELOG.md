@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.2] — 2026-11-30
+
+### Fixed
+- `patches/golden-gate-metal-framebuffer` r16: a rewritten pipeline can no longer hang the program that makes it. On
+  the PC (RX 580), r15 left the icon service, and every app waiting for icons, stuck after an icon cache reset.
+  AMD's shader compiler service crashed on the rewritten icon shader, and the copy that Metal restarted froze on it.
+  - Rewritten pipelines are compiled with a time limit, 6 seconds by default (`METAL_FRAMEBUFFER_TIMEOUT`). If the
+    limit passes, the original shaders are used.
+  - The first failure or timeout turns rewrites off in that program. It also writes a marker file in the program's
+    user cache or temporary folder (`metal-framebuffer-r16.off`), so the program's later runs leave rewrites off too. The marker
+    is also written while a compile is under way, so a program stopped during a compile is covered. Removing the
+    marker turns rewrites on again.
+  - The shader that failed is saved next to the marker, so it can be examined.
+
 ## [0.5.1] — 2026-11-30
 
 ### Fixed

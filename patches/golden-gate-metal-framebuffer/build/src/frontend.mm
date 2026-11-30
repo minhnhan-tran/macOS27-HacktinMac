@@ -75,6 +75,7 @@ static NSData *library(NSData *air,NSString *name,const std::string &ir,bool ver
     for(uint64_t n: {bitcodeOffset+air.length,uint64_t(88),uint64_t(entry.length+4),publicOffset,uint64_t(8),privateOffset,uint64_t(8),bitcodeOffset,uint64_t(air.length)})u64(data,n);
     [data appendData:functions];u32(data,4);[data appendBytes:"ENDT" length:4];u32(data,4);[data appendBytes:"ENDT" length:4];[data appendData:air];return data;
 }
+static char libraryKey;
 static id<MTLFunction> transform(id<MTLFunction> function,NSUInteger samples,bool vertex,NSError **error) {
     if(!function)return function;
     SEL selector=sel_registerName("bitcodeData");
@@ -106,6 +107,7 @@ static id<MTLFunction> transform(id<MTLFunction> function,NSUInteger samples,boo
                 id<MTLLibrary> lib=[function.device newLibraryWithData:bytes error:error];if(!lib)return nil;
                 result=[lib newFunctionWithName:function.name];
                 if(!result)throw std::runtime_error("Lowered fragment missing from new library");
+                objc_setAssociatedObject(result,&libraryKey,container,OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
             if(!variants) {variants=[NSMutableDictionary new];objc_setAssociatedObject(function,&variantsKey,variants,OBJC_ASSOCIATION_RETAIN_NONATOMIC);}
             // Do not retain the original function through its own associated dictionary.
@@ -116,6 +118,7 @@ static id<MTLFunction> transform(id<MTLFunction> function,NSUInteger samples,boo
         }
     }
 }
+NSData *FBFramebufferLibraryData(id<MTLFunction> function) {return function?objc_getAssociatedObject(function,&libraryKey):nil;}
 id<MTLFunction> FBFramebufferFunction(id<MTLFunction> function,NSUInteger samples,NSError **error) {
     return function.functionType==MTLFunctionTypeFragment?transform(function,samples,false,error):function;
 }
