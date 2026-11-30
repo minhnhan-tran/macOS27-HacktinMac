@@ -119,6 +119,16 @@ FBLowered fbLower(const S &source,bool ms) {
         declarations.insert("declare <2 x i32> @air.convert.u.v2i32.f.v2f32(<2 x float>)");
         V instructions={"  %fb_xy = shufflevector <4 x float> "+position+", <4 x float> undef, <2 x i32> <i32 0, i32 1>",
                         "  %fb_coord = call <2 x i32> @air.convert.u.v2i32.f.v2f32(<2 x float> %fb_xy)"};
+        // From AIR 2.8 (macOS 26) texture reads take a read sampler and an offset, as Apple's compiler writes them; the
+        // older form in such a module crashed AMD's compiler service (RX 580, the macOS 27 icon shader, AIR 2.9).
+        std::smatch air;
+        bool samplerForm=std::regex_search(source,air,std::regex("target triple = \"air64_v([0-9]+)-")) && std::stoi(air[1].str())>=28;
+        S samplerType="%struct._sampler_t addrspace(2)*";
+        if(samplerForm) {
+            if(source.find("%struct._sampler_t = type opaque")==S::npos)declarations.insert("%struct._sampler_t = type opaque");
+            declarations.insert("declare "+samplerType+" @air.get_read_sampler()");
+            instructions.push_back("  %fb_sampler = call "+samplerType+" @air.get_read_sampler()");
+        }
         S kind=ms?"_texture_2d_ms_t":"_texture_2d_t",pointer="%struct."+kind+" addrspace(1)*";
         S declaration="%struct."+kind+" = type opaque";
         if(source.find(declaration)==S::npos)declarations.insert(declaration);
@@ -138,8 +148,10 @@ FBLowered fbLower(const S &source,bool ms) {
             newMD.push_back(node("i32 "+std::to_string(n)+", !\"air.texture\", !\"air.location_index\", i32 "+std::to_string(slot)+", i32 1, !\"air.read\", !\"air.arg_type_name\", !\""+(ms?"texture2d_ms":"texture2d")+"<"+msl+", read>\", !\"air.arg_name\", !\""+label+"\""));
             S id=std::to_string(i),v4="<4 x "+scalar+">",aggregate="{ "+v4+", i8 }";
             S intrinsic="@air.read_texture_2d"+S(ms?"_ms":"")+".v4"+suffix;
-            declarations.insert("declare "+aggregate+" "+intrinsic+"("+pointer+", <2 x i32>, i32, i32)");
-            instructions.push_back("  %fb_read"+id+" = call "+aggregate+" "+intrinsic+"("+pointer+" %fb_arg"+std::to_string(n)+", <2 x i32> %fb_coord, i32 "+(ms?sample:"0")+", i32 1)");
+            S params=samplerForm?", "+samplerType+", <2 x i32>"+S(ms?"":", <2 x i32>")+", i32, i32":S(", <2 x i32>, i32, i32");
+            S operands=samplerForm?", "+samplerType+" %fb_sampler, <2 x i32> %fb_coord"+S(ms?"":", <2 x i32> zeroinitializer"):S(", <2 x i32> %fb_coord");
+            declarations.insert("declare "+aggregate+" "+intrinsic+"("+pointer+params+")");
+            instructions.push_back("  %fb_read"+id+" = call "+aggregate+" "+intrinsic+"("+pointer+" %fb_arg"+std::to_string(n)+operands+", i32 "+(ms?sample:"0")+", i32 1)");
             instructions.push_back("  %fb_v4_"+id+" = extractvalue "+aggregate+" %fb_read"+id+", 0");S value="%fb_v4_"+id;
             if(width==1) {instructions.push_back("  %fb_value"+id+" = extractelement "+v4+" "+value+", i32 0");value="%fb_value"+id;}
             else if(width!=4) {

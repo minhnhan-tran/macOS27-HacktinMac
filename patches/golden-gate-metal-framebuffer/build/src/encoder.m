@@ -368,7 +368,7 @@ static void queueHooks(Class c) { @synchronized(FBState.class) {
 // rewrites off in this program and, through a marker file, in its later runs too: a marker written before a compile
 // and removed after it also covers a program that is stopped while it waits. The failing pipeline's shaders are
 // saved next to the marker, for a look at why the compiler fails on them. Removing the marker turns rewrites on again.
-#define FB_REVISION "17"
+#define FB_REVISION "18"
 static atomic_bool fbOff;
 // The program's own user cache folder (a sandboxed program's is the one its sandbox lets it write to), else its
 // temporary folder: the first of them a file can be made in.

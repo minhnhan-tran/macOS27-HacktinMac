@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.4] — 2026-11-30
+
+### Fixed
+- `patches/golden-gate-metal-framebuffer` r18: AMD's shader compiler service crashed on the rewritten icon shader on
+  the PC (RX 580). The cause was the form of the texture reads the rewrite writes.
+  - Since AIR 2.8 (macOS 26), texture reads take a read sampler (`air.get_read_sampler()`) and, for non-multisampled
+    textures, an offset. Apple's compiler writes them that way.
+  - The rewrite still wrote the older, shorter form, including in macOS 27 shaders (AIR 2.9).
+  - Shaders in AIR 2.8 or later now get Apple's form. Older shaders keep the old one.
+  - A PC run of `shader-check` pinned it down: Apple's form of the read and the icon shader with reads in that form
+    compiled, while the short form crashed the compiler, alone and in the icon shader.
+- The marker file is now `metal-framebuffer-r18.off`, so r18 tries again on systems where r16 turned rewrites off.
+
 ## [0.5.3] — 2026-11-30
 
 ### Fixed
