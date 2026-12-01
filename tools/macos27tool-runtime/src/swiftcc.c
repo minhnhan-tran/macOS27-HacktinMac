@@ -2688,7 +2688,9 @@ void m27_swift_body_result(uint64_t target, const uint64_t *a, uint64_t value)
     if (!bp || !a[k - 1] || (a[k - 1] & 7)) return;
     assoc_response r = body_assoc(0, (const void *)(uintptr_t)a[k], (const void *)(uintptr_t)a[k - 1],
                                   (const void *)(uintptr_t)bp->reqbase, (const void *)(uintptr_t)bp->type);
-    if (r.m) m27_swift_value_closures(r.m, value);
+    if (!r.m) return;
+    m27_swift_value_closures(r.m, value);
+    m27_swift_body_value((const void *)(uintptr_t)r.m, (void *)(uintptr_t)value, 0, target);
 }
 
 static uint64_t viewself_word(const m27_cpu *c, int k)

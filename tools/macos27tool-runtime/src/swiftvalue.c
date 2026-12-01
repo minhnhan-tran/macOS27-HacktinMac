@@ -625,6 +625,27 @@ void m27_swift_call_value(const void *type, void *value, uint64_t bytes, bool to
     }
 }
 
+/* A guest View's body result (VALUE, of TYPE, which the guest's body getter
+ * built in guest encoding) as native SwiftUI is about to read it: rewritten
+ * in place to native encoding with the walk's certified patches, as a guest
+ * call argument is (m27_swift_call_value). A ViewBuilder `if` nested in an
+ * `if` stores the outer nil as the inner Optional's second pointer extra
+ * inhabitant, 1 on arm64 and 2 on x86_64: unconverted, native code reads it
+ * as present and unwraps zeros. A value the walk cannot certify is refused. */
+void m27_swift_body_value(const void *type, void *value, uint64_t lr, uint64_t pc)
+{
+    if (m27_opt.no_swift_values || !type || !value) return;
+    empty_patch p[64];
+    int n = certified_patches(type,value,p,64,M27_SV_SOURCE_GUEST,NULL,
+                              "Swift view body result has unresolved active representation",type,lr,pc);
+    for (int i = 0; i < n; ++i) memcpy((char *)value + p[i].offset,&p[i].receiver_bits,8);
+    if (m27_opt.bridge_check)
+    {
+        type_name tn = name_of(type);
+        fprintf(M27_DIAG,"m27: Swift view body result %.*s: %d patches\n",(int)tn.length,tn.text,n);
+    }
+}
+
 /* Under M27_BRIDGE_CHECK, the pass classes by which a certified value of
  * TYPE goes on with parts as found, once per (type, class) in a process. */
 static void pass_note(const void *type, unsigned passes)

@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.8] — 2026-12-01
+
+### Fixed
+- `macos27tool-runtime`: Control Center crashed (`EXC_BAD_ACCESS` at 0 in `swift_setAtWritableKeyPath`) as soon as its menu bar module rendered. A ViewBuilder `if` that nests two `if`s, the second a `Text` with a `Bool` environment, makes the guest view body return `Optional<TupleContent<Pack{Optional<…>, Optional<ModifiedContent<Text, _EnvironmentKeyWritingModifier<Bool>>>}>>`, whose outer nil is the inner Optional's second pointer extra inhabitant: 1 on arm64 but 2 on x86_64. The guest's view body result reached native SwiftUI unconverted, so SwiftUI read the outer nil as present, unwrapped the inner Optional's zeros and handed a NULL key path to `ChildEnvironment<Bool>`. Guest view body results (`m27_swift_body_result`) now get the same certified value walk as guest call arguments (`m27_swift_body_value`), rewriting such nils to native encoding in place; a value the walk cannot certify is refused, not passed on.
+
+### Added
+- `tests/guest/nestedif`: regression test with Control Center's nested-`if` shape, toggled through every combination in an `NSHostingView`; must match native under JIT, `--interp` and AOT (it segfaulted under all three before the fix).
+- Survey builds only (`SURVEY=1`): on a host fault in `swift_setAtWritableKeyPath`, the fault report adds AttributeGraph's view-graph stack (the rule being updated, its inputs and their types), the words behind the registers, and for each `UnwrapConditional` in the stack its source attribute, the Optional's bytes and native SwiftUI's reading of them. The normal build is unchanged by this.
+
 ## [0.5.7] — 2026-12-01
 
 ### Changed

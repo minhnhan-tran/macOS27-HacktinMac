@@ -2693,6 +2693,183 @@ static bool diag_stack_word(m27_thread *t, uint64_t a, uint64_t n)
     return false;
 }
 
+#ifdef M27_SURVEY_BUILD
+/* Survey only. A NULL key path in swift_setAtWritableKeyPath faults inside a
+ * SwiftUI view-graph update: report which rule was running and its inputs
+ * (AttributeGraph's own "stack/text" description, as the debugger prints it)
+ * and the words behind the registers, so the value that carried the NULL can
+ * be traced to the rule that made it. Not async-signal-safe; the process is
+ * about to die and this runs once. */
+static bool survey_read(uint64_t a, void *out, size_t n)
+{
+    mach_vm_size_t got = 0;
+    return a && mach_vm_read_overwrite(mach_task_self(), a, n, (mach_vm_address_t)(uintptr_t)out, &got) == KERN_SUCCESS && got == n;
+}
+
+/* AttributeGraph's AGAttributeInfo and AGValue, and swift_getTypeName's result. */
+typedef struct { const void *type; const void *body; } survey_aginfo;
+typedef struct { const void *value; bool changed; } survey_agvalue;
+typedef struct { const char *p; size_t n; } survey_tname;
+
+static void survey_typename(char *o, size_t cap, uint64_t md)
+{
+    static survey_tname (*tn)(const void *, bool);
+    uint64_t probe;
+    if (!tn) tn = (survey_tname (*)(const void *, bool))dlsym(RTLD_DEFAULT, "swift_getTypeName");
+    if (!tn || !survey_read(md, &probe, sizeof probe)) { snprintf(o, cap, "?"); return; }
+    survey_tname r = tn((const void *)(uintptr_t)md, true);
+    snprintf(o, cap, "%.*s", (int)(r.n > 400 ? 400 : r.n), r.p);
+}
+
+static void survey_hex(dline *l, const char *what, uint64_t a, size_t n)
+{
+    unsigned char b[96];
+    if (n > sizeof b) n = sizeof b;
+    dl_prefix(l);
+    if (!survey_read(a, b, n)) { dl_add(l, "survey ub: %s @%#llx unreadable\n", what, (unsigned long long)a); dl_flush(l); return; }
+    dl_add(l, "survey ub: %s @%#llx:", what, (unsigned long long)a);
+    for (size_t i = 0; i < n; i++) dl_add(l, "%s%02x", i % 8 ? "" : " ", b[i]);
+    dl_add(l, "\n");
+    dl_flush(l);
+}
+
+/* The Optional an UnwrapConditional<Provider, Source, Value> rule unwraps:
+ * its source attribute (the rule body's first word), that attribute's type,
+ * the Optional's bytes and how native SwiftUI's value witnesses read them,
+ * next to native's own encoding of nil. Calls only native witnesses on the
+ * live value (getEnumTag) and on scratch storage (inject the empty case). */
+static void survey_unwrap(dline *l, uint32_t attr)
+{
+    survey_aginfo (*info)(uint32_t) = (survey_aginfo (*)(uint32_t))dlsym(RTLD_DEFAULT, "AGGraphGetAttributeInfo");
+    survey_agvalue (*get)(uint32_t, uint32_t, const void *) =
+        (survey_agvalue (*)(uint32_t, uint32_t, const void *))dlsym(RTLD_DEFAULT, "AGGraphGetValue");
+    uint32_t (*indirect)(uint32_t) = (uint32_t (*)(uint32_t))dlsym(RTLD_DEFAULT, "AGGraphGetIndirectAttribute");
+    char n1[420], n2[420];
+    if (!info || !get || !indirect || (attr & 3)) return;
+    survey_aginfo in = info(attr);
+    uint64_t ty[2], md[5];
+    uint32_t bw[4];
+    if (!survey_read((uint64_t)(uintptr_t)in.type, ty, sizeof ty) || !survey_read(ty[0], md, sizeof md) ||
+        !survey_read((uint64_t)(uintptr_t)in.body, bw, sizeof bw)) {
+        dl_prefix(l); dl_add(l, "survey ub: attr %u: no rule info\n", attr); dl_flush(l); return;
+    }
+    /* a stack line can mention UnwrapConditional<...> inside another rule's type */
+    survey_typename(n1, sizeof n1, ty[0]);
+    const char *uc = strstr(n1, "UnwrapConditional<"), *lt = strchr(n1, '<');
+    if (!uc || uc + 17 != lt || (uc > n1 && uc[-1] != '.')) {
+        dl_prefix(l); dl_add(l, "survey ub: attr %u is %.120s, not UnwrapConditional\n", attr, n1); dl_flush(l); return;
+    }
+    survey_typename(n1, sizeof n1, md[3]);
+    dl_prefix(l);
+    dl_add(l, "survey ub: attr %u body %08x %08x %08x %08x source type %s\n", attr, bw[0], bw[1], bw[2], bw[3], n1);
+    dl_flush(l);
+    uint32_t src = bw[0];
+    if (src == 2 || (src & 3) > 1) return;
+    uint32_t base = (src & 3) ? indirect(src) : src;
+    if (base != 2 && !(base & 3)) {
+        survey_aginfo si = info(base);
+        uint64_t st[2] = {0, 0};
+        survey_read((uint64_t)(uintptr_t)si.type, st, sizeof st);
+        survey_typename(n1, sizeof n1, st[0]);
+        survey_typename(n2, sizeof n2, st[1]);
+        dl_prefix(l);
+        dl_add(l, "survey ub: source %u%s base %u: %s -> %s\n", src, (src & 3) ? " (indirect)" : "", base, n1, n2);
+        dl_flush(l);
+    }
+    uint64_t vwt, w[14], payload[3], pw[11];
+    if (!survey_read(md[3] - 8, &vwt, sizeof vwt) || !survey_read(vwt, w, sizeof w) ||
+        !survey_read(md[3], payload, sizeof payload) || !survey_read(payload[2] - 8, &pw[0], 8) ||
+        !survey_read(pw[0], pw, sizeof pw)) return;
+    uint64_t size = w[8];
+    uint32_t flags = (uint32_t)w[10], xi = (uint32_t)(w[10] >> 32);
+    survey_typename(n1, sizeof n1, payload[2]);
+    dl_prefix(l);
+    dl_add(l, "survey ub: Optional size %llu flags %#x xi %u; payload %s size %llu xi %u\n", (unsigned long long)size,
+           flags, xi, n1, (unsigned long long)pw[8], (uint32_t)(pw[10] >> 32));
+    dl_flush(l);
+    if (size > 64 || !(flags & 0x00200000)) return;   /* HasEnumWitnesses: getEnumTag/destructiveInjectEnumTag exist */
+    unsigned (*get_tag)(const void *, const void *) = (unsigned (*)(const void *, const void *))(uintptr_t)w[11];
+    void (*inject)(void *, unsigned, const void *) = (void (*)(void *, unsigned, const void *))(uintptr_t)w[13];
+    const void *type = (const void *)(uintptr_t)md[3];
+    survey_agvalue v = get(src, 0, type);
+    survey_hex(l, "source value", (uint64_t)(uintptr_t)v.value, (size_t)size);
+    _Alignas(16) unsigned char copy[64];
+    if (!survey_read((uint64_t)(uintptr_t)v.value, copy, (size_t)size)) return;
+    unsigned live = get_tag(copy, type);   /* on a bitwise copy: getEnumTag only reads */
+    _Alignas(16) unsigned char scratch[64], zero[64];
+    memset(scratch, 0, sizeof scratch);
+    memset(zero, 0, sizeof zero);
+    inject(scratch, 1, type);
+    unsigned zero_tag = get_tag(zero, type), nil_tag = get_tag(scratch, type);
+    dl_prefix(l);
+    dl_add(l, "survey ub: native reads the source as %s (tag %u); all-zero bytes read as tag %u; native nil reads back as tag %u\n",
+           live == 0 ? "SOME" : "nil", live, zero_tag, nil_tag);
+    dl_flush(l);
+    survey_hex(l, "native nil", (uint64_t)(uintptr_t)scratch, (size_t)size);
+}
+
+typedef struct { long loc, len; } survey_cfrange;
+
+static void survey_viewgraph(dline *l, ucontext_t *uc)
+{
+    static int once;
+    if (__atomic_exchange_n(&once, 1, __ATOMIC_SEQ_CST)) return;
+    const _STRUCT_X86_THREAD_STATE64 *r = &uc->uc_mcontext->__ss;
+    const struct { const char *n; uint64_t v; } regs[] = {
+        {"rdi", r->__rdi}, {"rsi", r->__rsi}, {"rdx", r->__rdx}, {"rcx", r->__rcx}, {"rbx", r->__rbx},
+        {"r12", r->__r12}, {"r13", r->__r13}, {"r14", r->__r14}, {"r15", r->__r15}, {"rbp", r->__rbp}};
+    for (size_t i = 0; i < sizeof regs / sizeof *regs; i++) {
+        uint64_t w[8];
+        if (!survey_read(regs[i].v, w, sizeof w)) continue;
+        dl_prefix(l);
+        dl_add(l, "survey vg: [%s=%#llx]", regs[i].n, (unsigned long long)regs[i].v);
+        for (int k = 0; k < 8; k++) dl_add(l, " %016llx", (unsigned long long)w[k]);
+        dl_add(l, "\n");
+        dl_flush(l);
+    }
+    void *(*cstr)(void *, const char *, uint32_t) = dlsym(RTLD_DEFAULT, "CFStringCreateWithCString");
+    void *(*dict)(void *, const void **, const void **, long, const void *, const void *) = dlsym(RTLD_DEFAULT, "CFDictionaryCreate");
+    long (*len)(void *) = dlsym(RTLD_DEFAULT, "CFStringGetLength");
+    long (*bytes)(void *, survey_cfrange, uint32_t, uint8_t, bool, uint8_t *, long, long *) = dlsym(RTLD_DEFAULT, "CFStringGetBytes");
+    void *(*desc)(void *, void *) = dlsym(RTLD_DEFAULT, "AGGraphDescription");
+    void **kfmt = dlsym(RTLD_DEFAULT, "AGDescriptionFormat"), **kvals = dlsym(RTLD_DEFAULT, "AGDescriptionIncludeValues");
+    void **yes = dlsym(RTLD_DEFAULT, "kCFBooleanTrue");
+    const void *kcb = dlsym(RTLD_DEFAULT, "kCFTypeDictionaryKeyCallBacks"), *vcb = dlsym(RTLD_DEFAULT, "kCFTypeDictionaryValueCallBacks");
+    if (!cstr || !dict || !len || !bytes || !desc || !kfmt || !kvals || !yes || !kcb || !vcb) {
+        dl_prefix(l); dl_add(l, "survey vg: no AttributeGraph/CF\n"); dl_flush(l); return;
+    }
+    const void *k[2] = {*kfmt, *kvals}, *v[2] = {cstr(NULL, "stack/text", 0x08000100), *yes};
+    void *str = desc(NULL, dict(NULL, k, v, 2, kcb, vcb));
+    static uint8_t buf[48 << 10];
+    long got = 0;
+    if (str) bytes(str, (survey_cfrange){0, len(str)}, 0x08000100, '?', false, buf, sizeof buf - 1, &got);
+    buf[got] = 0;
+    /* the description's input lines start with the attribute's number */
+    uint32_t unwrap[3];
+    unsigned nunwrap = 0;
+    for (const char *p = (const char *)buf; nunwrap < 3 && (p = strstr(p, "UnwrapConditional<")); p++) {
+        const char *ls = p;
+        while (ls > (const char *)buf && ls[-1] != '\n') ls--;
+        while (*ls == ' ' || *ls == '\t') ls++;
+        if (*ls < '0' || *ls > '9') continue;
+        unsigned long id = strtoul(ls, NULL, 10);
+        bool seen = false;
+        for (unsigned i = 0; i < nunwrap; i++) seen |= unwrap[i] == id;
+        if (!seen && id && id <= UINT32_MAX) unwrap[nunwrap++] = (uint32_t)id;
+    }
+    dl_prefix(l); dl_add(l, "survey vg: view-graph stack (%ld bytes)%s\n", got, str ? "" : " NULL"); dl_flush(l);
+    for (char *line = (char *)buf, *nl; line && *line; line = nl) {
+        nl = strchr(line, '\n');
+        if (nl) *nl++ = 0;
+        for (size_t off = 0, n = strlen(line); off < n || !n; off += 900) {
+            dl_prefix(l); dl_add(l, "survey vg| %.900s\n", line + off); dl_flush(l);
+            if (!n) break;
+        }
+    }
+    for (unsigned i = 0; i < nunwrap; i++) survey_unwrap(l, unwrap[i]);
+}
+#endif
+
 /* dladdr reads dyld's image list; the rest reads only registers, m27's
  * own tables, the faulting image's load commands and stack words inside
  * this thread's stacks. The report: the first line (sig, addr, rip, guest
@@ -2783,6 +2960,9 @@ static void fault_diag(int sig, uint64_t addr, ucontext_t *uc, int crit)
         if (f[0] <= fp) break;
         fp = f[0];
     }
+#ifdef M27_SURVEY_BUILD
+    if (named && !strcmp(d1.dli_sname, "swift_setAtWritableKeyPath")) survey_viewgraph(&l, uc);
+#endif
     diag_sync();
 }
 

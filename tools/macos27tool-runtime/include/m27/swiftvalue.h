@@ -66,6 +66,7 @@ void m27_swift_value_fork_child(void);
  * per the boundary policy; SYMBOL names the call. */
 void m27_swift_call_value(const void *type, void *value, uint64_t bytes, bool to_guest, const char *symbol,
                           uint64_t lr, uint64_t pc);
+void m27_swift_body_value(const void *type, void *value, uint64_t lr, uint64_t pc);
 void m27_swift_call_refused(const void *type, const char *key, const char *why, const char *symbol, uint64_t lr, uint64_t pc);
 void m27_swift_result_prepare(const m27_swift_result_context *, const uint64_t *, uint64_t, m27_swift_value_scope *);
 #endif
