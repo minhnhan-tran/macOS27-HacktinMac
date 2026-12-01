@@ -39,6 +39,7 @@
 #define holds_archdiff_remember m27_sv_holds_archdiff_remember
 #define native_frozen_type m27_sv_native_frozen_type
 #define native_resilient_type m27_sv_native_resilient_type
+#define runtime_common_witness m27_sv_runtime_common_witness
 #define native_type_place m27_sv_native_type_place
 #define walk_fact_of m27_sv_walk_fact_of
 #define walk_fact_mangled m27_sv_walk_fact_mangled

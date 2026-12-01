@@ -127,6 +127,12 @@ typedef struct m27_thread {
      * x0), a ring the abort report prints (how guest code reached the failing call) */
     struct { uint64_t pc, lr, x0; } step_ring[M27_STEP_RING];
     uint32_t step_n;
+    /* runtime.c native_step: the native function the guest is calling (0: none), for the Swift value
+     * audit's records (swiftvalue.c); a nested call's is restored when it returns */
+    uint64_t native_target;
+    /* runtime.c callback_plain / callback_swift_run: the guest function native code is calling (0: none),
+     * for the same records; a nested callback's is restored when it returns */
+    uint64_t callback_guest;
 } m27_thread;
 
 /* Frames at segment depth `depth` and deeper were abandoned (a nonlocal jump or an exception): a cache
@@ -157,11 +163,18 @@ typedef struct {
 /* r10 of an island entry (swiftmeta.c), whose guest function is a Swift function: swiftcc passes an indirect
  * result's buffer in rax, which m27_callback hands the guest as x8 (a plain C entry's rax is no buffer) */
 #define M27_CB_SWIFTCC 4
+/* r10 of a guest witness's signature thunk whose requirement has a Swift call map row (swiftcall.c): the row | 5 */
+#define M27_CB_SWIFTCALL_TAG 5ull
 
 typedef void (*m27_trap_fn)(m27_thread *t, uint64_t arg);
 
 /* bridge_x86_64.S */
 void m27_native_call(uint64_t fn, m27_cpu *cpu, uint64_t nstack);
+/* upstream's native-call entry; it adds a ThreadSanitizer path m27 does not port */
+static inline __attribute__((always_inline)) void m27_native_invoke(uint64_t fn, m27_cpu *cpu, uint64_t nstack)
+{
+    m27_native_call(fn, cpu, nstack);
+}
 void m27_callback_entry(void);
 /* Call fn(seg) in a frame whose personality is m27_eh_personality; returns
  * 1 when an exception stopped unwinding there, else 0. */
@@ -544,25 +557,86 @@ void m27_swiftcc_fork_child(void);
  * converted when its callee resumes the guest); result: that conversion. */
 bool m27_swift_genres_bind(uint64_t native, const char *sym, bool is_async);
 bool m27_swift_genres_demangled(const char *d, char *context, size_t n, int *param, bool *throwing);
-uint64_t m27_swift_genres_call(const m27_cpu *c, uint64_t native, const void **type);
-void m27_swift_genres_result(const void *type, uint64_t result);
+/* a protocol requirement's dispatch thunk whose result is A.Assoc? (Self's associated type): its protocol, Assoc */
+bool m27_swift_genres_thunk_demangled(const char *d, char *proto, size_t n, char *assoc, size_t an, bool *throwing);
+/* One synchronous call's conversions (swiftcc.c genres): the result's type and address; a tuple's element
+ * addresses and the formal arguments lent as converted copies in MORE (heap, NULL none: kept off the
+ * native stack, which every guest->native->guest level repeats). */
+typedef struct { const void *type; uint64_t result; void *more; } m27_genres_call;
+bool m27_swift_genres_free_demangled(const char *d, unsigned *ngen, unsigned *nformal, unsigned *nres, uint8_t *params);
+/* A native generic function's call shape from its demangled entity (swiftcc.c gencall): the argument
+ * registers its formal parameters take (x0.. after NRES indirect tuple results), the formal arguments to lend
+ * as native-encoded copies (register, generic parameter, how: GENRES_* order, 0 plain, 2 Optional, 3 inout),
+ * the generic result's element(s), and whether self may take registers between the formal arguments and the
+ * generic parameters' metadata (an instance method). False when any part's registers are not certain. */
+typedef struct {
+    uint8_t ngen, nres, ngpr, nlend, has_self, throwing;
+    uint8_t result;                                       /* 0 none, 1 one in x8 (res[0]), 2 NRES in x0..,
+                                                             3 an associated type of the context's first parameter
+                                                             (assoc, assoc_opt) in x8 */
+    /* generic parameters: GC_OWN | index for the function's own, else the context's index (a method of a generic
+     * type or a protocol extension, ctx_generic); flattened at binding to the call's metadata order */
+    struct { uint8_t reg, letter, how; } lend[8];
+    uint8_t res[8], res_how[8];                           /* each result element: generic parameter, how */
+    uint8_t nmeta;                                        /* formal metatype parameters A.Type: */
+    struct { uint8_t reg, letter; } meta[4];              /* each must hold A's metadata */
+    uint8_t ctx_generic, nown, fnvalue, assoc_opt;
+    char assoc[32];
+} m27_gencall_shape;
+#define M27_GC_OWN 0x80
+bool m27_swift_gencall_demangled(const char *d, m27_gencall_shape *s);
+/* Whether constraints preserve the opaque generic metadata/witness model. */
+bool m27_swift_gencall_opaque_requirements(const char *d);
+/* A guest call of swift_dynamicCast(dest, src, srcType, targetType, flags) (swiftvalue.c): before, the source is
+ * lent native-encoded (a copy in x1); after, a successful cast's destination gets the guest's encoding. NATIVE
+ * the call's address: false when it is not swift_dynamicCast. */
+typedef struct { void *copy; uint64_t dest; const void *target; } m27_dyncast_call;
+bool m27_swift_dyncast_before(m27_cpu *c, uint64_t native, m27_dyncast_call *k);
+void m27_swift_dyncast_after(m27_cpu *c, m27_dyncast_call *k);
+bool m27_swift_genres_call(m27_cpu *c, uint64_t native, m27_genres_call *call);
+void m27_swift_genres_result(m27_cpu *c, m27_genres_call *call);
 /* Native View modifiers (swiftcc.c): a native protocol extension method of
  * SwiftUI.View lends self (x20) to native witnesses with Self's nils in the
  * native encoding. bind: at binding (true: the plan gets M27_PLAN_VIEWSELF);
  * call: at each guest call, NULL or a converted copy of self to pass in x20
  * for the call (then freed). */
 bool m27_swift_viewself_bind(uint64_t native, const char *sym);
+/* The Swift call map (swiftcall.c): bind, at binding, the row of the native
+ * function at NATIVE (its symbol, or the implementation of a dispatch thunk's
+ * or method descriptor's row), NULL none; before and after, around each
+ * guest call of it, its arguments to the native encoding and its results to
+ * the guest's. symbol_at: the row's symbol for NATIVE (audit records). */
+struct m27_swiftcall;
+const struct m27_swiftcall *m27_swiftcall_bind(uint64_t native);
+void m27_swiftcall_before(m27_cpu *c, const struct m27_swiftcall *s, uint64_t native);
+void m27_swiftcall_after(m27_cpu *c, const struct m27_swiftcall *s, uint64_t native);
+const char *m27_swiftcall_symbol_at(uint64_t native);
+/* The callback direction: the row of a protocol requirement (its descriptor
+ * at REQ) for native calls of a guest witness, and around such a call its
+ * arguments to the guest's encoding (RESULTS false) and its results to the
+ * native one. */
+const struct m27_swiftcall *m27_swiftcall_requirement(uint64_t req);
+/* For the Swift value audit: the native descriptor the guest function at GUEST implements (swiftmeta.c: a
+ * requirement's, or with *OVERRIDE the overridden method's), 0 none; the guest image's own symbol at
+ * exactly PC (runtime.c), NULL none. */
+uint64_t m27_swiftmeta_callee_descriptor(uint64_t guest, bool *override);
+const char *m27_guest_symbol_at(uint64_t pc);
+void m27_swiftcall_callback(m27_cpu *c, m27_cb_frame *f, const struct m27_swiftcall *s, bool results);
+void m27_swiftcall_fork_child(void);
 void *m27_swift_viewself_call(const m27_cpu *c, uint64_t native);
 /* Packed stack arguments of a native Swift function without a layout record
  * (swiftcc.c; plan kind M27_KIND_SITEPACK): the layout the guest call site
  * returning to c->x[30] stored for its call of native, as m27_ifunit_stackpack
- * gives one (at most M27_IF_MAX_PACK entries), or 0 when the word copy is
- * right or unproven. */
-int m27_swift_sitepack(const m27_cpu *c, uint64_t native, uint8_t *off, uint8_t *width);
+ * gives one (at most M27_SITEPACK_MAX entries, offsets past 255), or 0 when the
+ * word copy is right or unproven. */
+#define M27_SITEPACK_MAX 64
+int m27_swift_sitepack(const m27_cpu *c, uint64_t native, uint16_t *off, uint8_t *width);
+uint64_t m27_swift_float16_description(const char *name, void *constructor);
+void *m27_swift_float16_array(void);
 void m27_swift_note_dispatch_thunk(const char *gname, uint64_t native);
 int m27_swift_callee_stack_slots(uint64_t native);   /* SysV stack arguments past x6, x7 its code reads; -1 not shown */
-/* interpose.c: a page the guest mapped or made executable itself (mmap,
- * mprotect): arm64 code generated at run time, which m27 does not run */
+/* interpose.c: a page the guest mapped or made executable itself (POSIX
+ * or Mach VM calls): arm64 code generated at run time, which m27 does not run */
 bool m27_guest_exec_mapped(uint64_t a);
 void m27_guest_vm_note(uint64_t a, uint64_t n, bool exec);   /* the guest mapped [a, a+n): executable or not */
 void m27_interpose_fork_child(void);

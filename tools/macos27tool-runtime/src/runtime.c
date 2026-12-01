@@ -259,6 +259,7 @@ static void fork_child(void)
     m27_swiftcc_fork_child();
     m27_interpose_fork_child();
     m27_swift_value_fork_child();
+    m27_swiftcall_fork_child();
     m27_async_contract_fork_child();
     m27_varsniff_fork_child();
     m27_signals_fork_child();
@@ -407,10 +408,14 @@ __attribute__((noinline)) static bool native_call_stackpack(m27_cpu *c, uint64_t
      * arguments zero-extended, the rest 0) and let it copy them from there. Native code
      * calling back into guest code runs below them (m27_callback's red-zone margin); the
      * guest sp is restored after the call. false: no layout, nothing called. */
-    uint8_t off[M27_IF_MAX_PACK], w[M27_IF_MAX_PACK];
-    int n = p->kind == M27_KIND_SITEPACK ? m27_swift_sitepack(c, pc, off, w) : m27_ifunit_stackpack(p->enc, off, w);
+    uint16_t off[M27_SITEPACK_MAX];
+    uint8_t w[M27_SITEPACK_MAX], uo[M27_IF_MAX_PACK];
+    _Static_assert(M27_IF_MAX_PACK <= M27_SITEPACK_MAX, "a unit's layout fits");
+    int n;
+    if (p->kind == M27_KIND_SITEPACK) n = m27_swift_sitepack(c, pc, off, w);
+    else if ((n = m27_ifunit_stackpack(p->enc, uo, w)) > 0) for (int i = 0; i < n; i++) off[i] = uo[i];
     if (n <= 0) return false;
-    uint64_t sp = c->x[31], words[M27_IF_MAX_PACK] = {0};
+    uint64_t sp = c->x[31], words[M27_SITEPACK_MAX] = {0};
     for (int i = 0; i < n; i++) {
         const uint8_t *a = (const uint8_t *)(uintptr_t)(sp + off[i]);
         words[i] = w[i] == 1 ? *a : w[i] == 2 ? *(const uint16_t *)a : w[i] == 4 ? *(const uint32_t *)a : *(const uint64_t *)a;
@@ -418,7 +423,7 @@ __attribute__((noinline)) static bool native_call_stackpack(m27_cpu *c, uint64_t
     uint64_t nsp = (sp - 256 - sizeof words) & ~15ull;
     memcpy((void *)(uintptr_t)nsp, words, sizeof words);
     c->x[31] = nsp;
-    m27_native_call(pc, c, (uint64_t)n);
+    m27_native_invoke(pc, c, (uint64_t)n);
     c->x[31] = sp;
     return true;
 }
@@ -513,6 +518,37 @@ static bool native_swift_image(uint64_t pc)
     return sw;
 }
 
+
+/* The guest image's own symbol at exactly PC (its symbol table as mapped), NULL none. Cold: audit records. */
+const char *m27_guest_symbol_at(uint64_t pc)
+{
+    m27_image *im = m27_image_for_code(pc);
+    const struct mach_header_64 *mh = im && !im->dsc ? (const void *)(uintptr_t)im->base : NULL;
+    const struct symtab_command *st = NULL;
+    const struct segment_command_64 *le = NULL;
+    if (!mh || mh->magic != MH_MAGIC_64 || mh->sizeofcmds >= (1u << 20)) return NULL;
+    const uint8_t *p = (const uint8_t *)(mh + 1), *end = p + mh->sizeofcmds;
+    for (uint32_t k = 0; k < mh->ncmds && p + sizeof(struct load_command) <= end; k++) {
+        const struct load_command *lc = (const void *)p;
+        if (lc->cmdsize < sizeof *lc || lc->cmdsize > (size_t)(end - p)) break;
+        if (lc->cmd == LC_SYMTAB && lc->cmdsize >= sizeof *st) st = (const void *)lc;
+        if (lc->cmd == LC_SEGMENT_64 && lc->cmdsize >= sizeof *le && !strncmp(((const struct segment_command_64 *)lc)->segname, "__LINKEDIT", 16))
+            le = (const void *)lc;
+        p += lc->cmdsize;
+    }
+    if (!st || !le || st->symoff < le->fileoff || st->stroff < le->fileoff) return NULL;
+    uint64_t lo = le->vmaddr + im->slide, n = le->filesize, so = st->symoff - le->fileoff, to = st->stroff - le->fileoff;
+    if (so > n || (uint64_t)st->nsyms * sizeof(struct nlist_64) > n - so || to > n || st->strsize > n - to) return NULL;
+    const struct nlist_64 *sym = (const void *)(uintptr_t)(lo + so);
+    const char *str = (const char *)(uintptr_t)(lo + to);
+    for (uint32_t k = 0; k < st->nsyms; k++) {
+        if ((sym[k].n_type & (N_STAB | N_TYPE)) != N_SECT || sym[k].n_value + im->slide != pc) continue;
+        uint32_t x = sym[k].n_un.n_strx;
+        if (x < st->strsize && memchr(str + x, 0, st->strsize - x)) return str + x;
+    }
+    return NULL;
+}
+
 /* Is the native function at pc a Swift function by its own symbol (an exported Swift mangled name at
  * exactly pc)? Guest functions passed to it are Swift function values: their entries are marked
  * (m27_swift_thunk_for). Also asked when the plan's names are not Swift ones (m27_plan swiftfn, which
@@ -535,15 +571,19 @@ static bool native_swift_symbol(uint64_t pc)
  * (m27_thunk_native_stack_swift): the 8-byte ones of a packed layout (an interface unit's or the call
  * site's, as native_call_stackpack places them), else the words the word copy passes, as many as the
  * callee's code reads. A callee whose code does not show its stack arguments has none rewritten. */
-static void swift_stack_args(m27_thread *t, uint64_t pc, const m27_plan *p, unsigned mask)
+__attribute__((noinline)) static void swift_stack_args(m27_thread *t, uint64_t pc, const m27_plan *p, unsigned mask)
 {
     m27_cpu *c = &t->cpu;
-    uint8_t o[M27_IF_MAX_PACK], w[M27_IF_MAX_PACK];
-    uint16_t off[M27_IF_MAX_PACK];
+    uint8_t o[M27_IF_MAX_PACK], w[M27_SITEPACK_MAX];
+    uint16_t off[M27_SITEPACK_MAX];
+    _Static_assert(M27_IF_MAX_PACK <= M27_SITEPACK_MAX, "a unit's layout fits");
     char kind = p ? p->kind : 0;
-    int n = kind == M27_IF_KIND_STACKPACK ? m27_ifunit_stackpack(p->enc, o, w) : kind == M27_KIND_SITEPACK ? m27_swift_sitepack(c, pc, o, w) : 0;
+    int n = 0;
+    if (kind == M27_KIND_SITEPACK) n = m27_swift_sitepack(c, pc, off, w);
+    else if (kind == M27_IF_KIND_STACKPACK && (n = m27_ifunit_stackpack(p->enc, o, w)) > 0)
+        for (int k = 0; k < n; k++) off[k] = o[k];
     if (n > 0) {
-        for (int k = 0; k < n; k++) off[k] = w[k] == 8 ? o[k] : 1;   /* 1: not a word, skipped */
+        for (int k = 0; k < n; k++) if (w[k] != 8) off[k] = 1;   /* 1: not a word, skipped */
     } else {
         n = m27_swift_callee_stack_slots(pc);
         if (n > M27_IF_MAX_PACK) n = M27_IF_MAX_PACK;
@@ -567,7 +607,7 @@ static inline void native_call(m27_cpu *c, uint64_t pc, const m27_plan *p)
     if (kind == 'Z') { m27_cxxstr_call(c, pc, p->enc); return; }   /* std::string arguments (cxxstr.c) */
     if (kind == 'P') {   /* a C++ constructor or destructor: arm64 returns this, x86_64 nothing */
         uint64_t self = c->x[0];
-        m27_native_call(pc, c, 16);
+        m27_native_invoke(pc, c, 16);
         c->x[0] = self;
         return;
     }
@@ -580,18 +620,31 @@ static inline void native_call(m27_cpu *c, uint64_t pc, const m27_plan *p)
         m27_async_contract_prepare(c,pc,p->name);
     }
     /* a native generic result G? (swiftcc.c): async ones are converted at their resume */
-    const void *genres_type = NULL;
-    uint64_t genres_at = p && (p->flags & M27_PLAN_GENRESULT) ? m27_swift_genres_call(c, p->native, &genres_type) : 0;
+    m27_genres_call genres;
+    bool genres_on = p && (p->flags & M27_PLAN_GENRESULT) && m27_swift_genres_call(c, p->native, &genres);
+    /* swift_dynamicCast: the source lent native-encoded, the destination to the guest's (swiftvalue.c) */
+    m27_dyncast_call dyncast;
+    bool dyncast_on = p && p->swiftfn == 0 && m27_swift_dyncast_before(c, p->native, &dyncast);
     /* async function values for a native Swift function's async parameters (swiftmeta.c) */
     if (p && (p->flags & M27_PLAN_ASYNCARG)) m27_swiftmeta_async_args(c);
-    if (kind == M27_IF_KIND_STACKPACK) { native_call_stackpack(c, pc, p); return; }
+    /* the Swift call map's row (swiftcall.c): arguments to the native encoding, results after the call
+     * to the guest's */
+    const m27_swiftcall *mapped = p ? p->swiftcall : NULL;
+    if (mapped) m27_swiftcall_before(c, mapped, pc);
+    if (kind == M27_IF_KIND_STACKPACK) {
+        native_call_stackpack(c, pc, p);
+        if (mapped) m27_swiftcall_after(c, mapped, pc);
+        return;
+    }
     /* a native View modifier borrows self (x20): a copy with native nils (swiftcc.c) */
     void *lent = p && (p->flags & M27_PLAN_VIEWSELF) ? m27_swift_viewself_call(c, p->native) : NULL;
     uint64_t self = c->x[20];
     if (lent) c->x[20] = (uint64_t)(uintptr_t)lent;
-    if (kind != M27_KIND_SITEPACK || !native_call_stackpack(c, pc, p)) m27_native_call(pc, c, 16);
+    if (kind != M27_KIND_SITEPACK || !native_call_stackpack(c, pc, p)) m27_native_invoke(pc, c, 16);
     if (lent) { c->x[20] = self; free(lent); }
-    if (genres_at) m27_swift_genres_result(genres_type, genres_at);
+    if (mapped) m27_swiftcall_after(c, mapped, pc);
+    if (genres_on) m27_swift_genres_result(c, &genres);
+    if (dyncast_on) m27_swift_dyncast_after(c, &dyncast);
     if (optdata && optdata[0] == 'R' && c->x[0] == 0 && c->x[1] == M27_OPTDATA_NIL_X86) c->x[1] = M27_OPTDATA_NIL_ARM;
     if (kind && kind != 'A' && kind != M27_KIND_SITEPACK) c->x[0] = m27_narrowret_extend(c->x[0], kind);   /* bool/char/short result */
 }
@@ -728,10 +781,16 @@ static void native_step(void *arg)
         m27_bridge_count(t, p, pc);
         if (m27_opt.bridge_check && p && (p->flags & M27_PLAN_MASKED)) m27_bridge_check_mask(t, p);
     }
-    if (t->swift_values && m27_swift_value_native(t,pc)) return;
-    if (pc >= __atomic_load_n(&m27_swift_witness_lo,__ATOMIC_ACQUIRE) && pc <= __atomic_load_n(&m27_swift_witness_hi,__ATOMIC_RELAXED) &&
-        m27_swift_witness_native(t,pc)) return;
+    uint64_t outer_target = t->native_target;   /* a callback's own native calls nest inside this one */
+    t->native_target = pc;
+    if ((t->swift_values && m27_swift_value_native(t,pc)) ||
+        (pc >= __atomic_load_n(&m27_swift_witness_lo,__ATOMIC_ACQUIRE) && pc <= __atomic_load_n(&m27_swift_witness_hi,__ATOMIC_RELAXED) &&
+         m27_swift_witness_native(t,pc))) {
+        t->native_target = outer_target;
+        return;
+    }
     if (p && p->thunk_guest) {
+        t->native_target = outer_target;
         m27_swift_objects_args(t);   /* swiftself need not appear in the pair's code-argument mask */
         /* a generated thunk pair (m27/bridge.h): the guest half runs with
          * the guest's own registers, stack and lr; x18 = &p->tp */
@@ -767,6 +826,7 @@ static void native_step(void *arg)
         fprintf(stderr, "m27: <- %s = %#llx [isa %#llx]\n", sn, (unsigned long long)r0, (unsigned long long)w0);
     } else
     native_call(c, pc, p);
+    t->native_target = outer_target;
     if (objc_enum_result) m27_objc_enum_result(c, objc_enum_result);
     if (swift_enum & M27_SWIFT_ENUM_RESULT) c->x[0] = m27_swift_textalign_value(c->x[0]);
     c->pc = c->x[30];
@@ -1159,7 +1219,10 @@ static void callback_swift_run(m27_cb_frame *f, const m27_swift_reverse *s, cons
     c->pc = f->target;
     c->native_pop = 0;
     t->callbacks++;
+    uint64_t outer_guest = t->callback_guest;
+    t->callback_guest = f->target;
     m27_run(t, saved);
+    t->callback_guest = outer_guest;
     m27_swift_objects_result(t, f->target, indirect);
     m27_swift_witness_result(t, made, indirect);
     m27_swift_value_end(t, &values);
@@ -1188,8 +1251,9 @@ static void callback_swift(m27_cb_frame *f, const m27_swift_reverse *s, const m2
     t->cpu_saves_n = mark;
 }
 
-static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, bool swiftcc);
-static uint64_t callback_plain_local(m27_cb_frame *f, m27_thread *t, bool swiftcc);
+static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, bool swiftcc, const struct m27_swiftcall *row);
+static uint64_t callback_plain_local(m27_cb_frame *f, m27_thread *t, bool swiftcc, const struct m27_swiftcall *row);
+
 
 uint64_t m27_callback(m27_cb_frame *f)
 {
@@ -1214,6 +1278,9 @@ uint64_t m27_callback(m27_cb_frame *f)
         callback_swift(f, contract, NULL);
         return 0;
     }
+    /* a guest witness of a requirement with a Swift call map row (swiftcall.c): a Swift function */
+    const struct m27_swiftcall *row = NULL;
+    if ((in & 7) == M27_CB_SWIFTCALL_TAG) { row = (const void *)(uintptr_t)(in & ~7ull); in = M27_CB_SWIFTCC; }
     /* arrived by an NX fault: a block whose helper this is gets thunks for next time */
     if (in == M27_CB_FAULT) m27_blocks_heal(f->gpr[0], f->target);
     bool marked = in == M27_CB_SWIFTCC;
@@ -1225,16 +1292,18 @@ uint64_t m27_callback(m27_cb_frame *f)
     /* rax is an indirect result's buffer only for a Swift callee: its entry says so (an island entry, or
      * the entry m27 gave it where guest code handed it to native Swift code), its own symbol does, a
      * native function the guest called jumped on to it (a dispatch thunk's tail call returns to
-     * m27_native_call, which put the guest's own x8 in rax), or its own code takes x8 as an input and
-     * its caller is in an image with Swift metadata (a closure no hand-off site marked) */
+     * m27_native_call, which put the guest's own x8 in rax), or its own code takes x8 as an input (it
+     * reads x8 before writing it, or passes it unwritten to a direct callee that does: a64_x8_live_in)
+     * and its caller is in an image with Swift metadata (a closure no hand-off site marked) */
     bool swiftcc = marked || f->ret == m27_native_call_ret || guest_swift_symbol(f->target) ||
                    (guest_reads_x8(f->target) && native_swift_image(f->ret));
     m27_thread *t = m27_current();
+    /* a call map row converts the witness's values around a run of its own */
     unsigned mark;
     m27_cpu *saved = cpu_save_push(t, &mark);
-    if (!saved) return callback_plain_local(f, t, swiftcc);
+    if (!saved) return callback_plain_local(f, t, swiftcc, row);
     *saved = t->cpu;
-    uint64_t pop = callback_plain(f, t, saved, swiftcc);
+    uint64_t pop = callback_plain(f, t, saved, swiftcc, row);
     t->cpu_saves_n = mark;
     return pop;
 }
@@ -1284,29 +1353,31 @@ static uint64_t noret_area(m27_thread *t)
     return (uint64_t)(uintptr_t)(m + (size_t)(NORET_LEVEL + NORET_GUARD) * level);
 }
 
-/* A native-to-guest call without a signature (NX fault, plain thunk, a Swift function's entry). */
-static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, bool swiftcc)
+/* A plain callback has no arity: an argument slot the caller did not fill
+ * holds whatever was there. Words that are m27's own are passed as 0. */
+static uint64_t plain_arg(const m27_thread *t, uint64_t word)
+{
+    return word - (uintptr_t)t < sizeof(*t) ? 0 : word;
+}
+
+static uint64_t plain_callback_sp(const m27_cpu *outer)
+{
+    /* Leave a gap below suspended guest frames, including a signal handler's. */
+    return (((outer->x[31] - 256) & ~15ull) - 1024 - CB_STACK_AREA) & ~15ull;
+}
+
+static bool plain_callback_args(const m27_cb_frame *f, m27_thread *t, bool swiftcc, uint64_t sp)
 {
     m27_cpu *c = &t->cpu;
-    c->host_scratch[M27_SCRATCH_IN_GUEST] = c->host_scratch[M27_SCRATCH_HELPER] = 0;
-    t->callbacks++;
-    if (m27_verbose > 1) { callback_trace_entry(f, t); if (swiftcc) fprintf(stderr, "m27:   (a Swift entry: rax %#llx)\n", (unsigned long long)f->swift[3]); }
-    for (int k = 0; k < 6; k++) c->x[k] = f->gpr[k];
+    for (int k = 0; k < 6; k++) c->x[k] = plain_arg(t, f->gpr[k]);
     /* SysV stack args 0,1 -> x6,x7; the rest are copied to the guest stack */
-    c->x[6] = f->stack_args[0];
-    c->x[7] = f->stack_args[1];
+    c->x[6] = plain_arg(t, f->stack_args[0]);
+    c->x[7] = plain_arg(t, f->stack_args[1]);
     for (int k = 0; k < 8; k++) memcpy(&c->v[k], f->xmm[k], 16);
     c->x[21] = f->swift[0];
     c->x[20] = f->swift[1];
     c->x[22] = f->swift[2];
     c->x[0] = m27_swift_async_extend_result(f->target, c->x[0]);
-    /* Guest stack: the SysV stack arguments from slot 2 at sp, 1 KB below
-     * the caller's frames (the room x8 used to point at). Kept: without it
-     * tests/guest/uresume's alarm cases see stack arguments overwritten
-     * while signals arrive during the call. */
-    enum { GAP = 1024 };
-    uint64_t top = (saved->x[31] - 256) & ~15ull;
-    uint64_t sp = (top - GAP - CB_STACK_AREA) & ~15ull;
     memcpy((void *)(uintptr_t)sp, &f->stack_args[2], 8 * CB_STACK_COPY);
     /* x8 is the indirect-result register: native swiftcc passes it in rax.
      * A C caller leaves anything there, often the function pointer it just
@@ -1315,7 +1386,7 @@ static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, b
      * passed through only to a Swift function (its entry or its own symbol
      * says so: m27_callback), and then only a value that can be a data
      * pointer; otherwise x8 is noret_area's. */
-    uint64_t r = f->swift[3];
+    uint64_t r = plain_arg(t, f->swift[3]);
     bool data = swiftcc && r >= 0x10000 && r < 0x800000000000ull && r != f->target && !m27_in_code_cache(r) &&
                 !m27_swiftmeta_is_island(r) && !m27_image_for_code(r) && !m27_is_trap(r);
     c->x[8] = data ? r : noret_area(t);
@@ -1323,6 +1394,22 @@ static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, b
     c->x[30] = M27_RETURN_MAGIC;
     c->pc = f->target;
     c->native_pop = 0;       /* per activation; nested callbacks restore it */
+    return data;
+}
+
+/* A native-to-guest call without a signature (NX fault, plain thunk, a Swift function's entry), or a guest
+ * witness whose requirement has a Swift call map row (ROW: its values converted around the guest's run). */
+static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, bool swiftcc, const struct m27_swiftcall *row)
+{
+    m27_cpu *c = &t->cpu;
+    c->host_scratch[M27_SCRATCH_IN_GUEST] = c->host_scratch[M27_SCRATCH_HELPER] = 0;
+    t->callbacks++;
+    if (m27_verbose > 1) { callback_trace_entry(f, t); if (swiftcc) fprintf(stderr, "m27:   (a Swift entry: rax %#llx)\n", (unsigned long long)f->swift[3]); }
+    uint64_t r = plain_arg(t, f->swift[3]);
+    bool data = plain_callback_args(f, t, swiftcc, plain_callback_sp(saved));
+    uint64_t outer_guest = t->callback_guest;
+    t->callback_guest = f->target;
+    if (row) m27_swiftcall_callback(c, f, row, false);
     unsigned objc_enum_result = m27_objc_enum_args(c, f->target, true);
     unsigned made = t->swift_made_n;
     uint64_t a[6];
@@ -1333,7 +1420,9 @@ static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, b
     m27_swift_witness_result(t, made, data ? r : 0);
     for (int k = 0; k < 4; k++) { f->gpr[k] = c->x[k]; memcpy(f->xmm[k], &c->v[k], 16); }
     f->swift[0] = c->x[21];
+    if (row) m27_swiftcall_callback(c, f, row, true);
     if (data) m27_swift_body_result(f->target, a, r);   /* may run guest code: after the results are taken */
+    t->callback_guest = outer_guest;
     const char *why;
     uint64_t pop = callee_pop(f, saved, (int64_t)c->native_pop, &why);
     if (pop && m27_verbose > 1) callback_trace_pop(f, pop, why, c->native_pop);
@@ -1341,10 +1430,11 @@ static uint64_t callback_plain(m27_cb_frame *f, m27_thread *t, m27_cpu *saved, b
     return pop;
 }
 
-__attribute__((noinline)) static uint64_t callback_plain_local(m27_cb_frame *f, m27_thread *t, bool swiftcc)
+__attribute__((noinline)) static uint64_t callback_plain_local(m27_cb_frame *f, m27_thread *t, bool swiftcc,
+                                                               const struct m27_swiftcall *row)
 {
     m27_cpu saved = t->cpu;
-    return callback_plain(f, t, &saved, swiftcc);
+    return callback_plain(f, t, &saved, swiftcc, row);
 }
 
 /* ---------------------------------------------------- fault handler */

@@ -11,12 +11,104 @@
 #include <mach/mach.h>
 #include <mach/mach_vm.h>
 #include <stdint.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <sys/mman.h>
 #include <unistd.h>
+#include <limits.h>
 
 typedef void (*reg_fn)(const void *begin, const void *end);
+
+/* A finite binary16 magnitude in units of 2^-24 (one subnormal step). */
+static uint64_t half_units(unsigned magnitude)
+{
+    unsigned exponent = magnitude >> 10, fraction = magnitude & 1023;
+    return exponent ? (uint64_t)(1024 + fraction) << (exponent - 1) : fraction;
+}
+
+static void half_description(uint16_t bits, char out[32])
+{
+    unsigned magnitude = bits & 0x7fff;
+    const char *sign = bits & 0x8000 ? "-" : "";
+    if (magnitude >= 0x7c00) {
+        strcpy(out, magnitude > 0x7c00 ? "nan" : bits & 0x8000 ? "-inf" : "inf");
+        return;
+    }
+    const uint64_t unit = 1u << 24;
+    uint64_t value = half_units(magnitude);
+    if (value % unit == 0) {
+        snprintf(out, 32, "%s%llu.0", sign, value / unit);
+        return;
+    }
+    /* Shortest decimal inside the half's rounding interval. The midpoints
+     * belong to this value when its significand is even. By eight decimal
+     * places the grid is finer than the smallest binary16 gap. Nonintegral
+     * halves are below 2048, so even doubled scaled values fit uint64_t. */
+    uint64_t low = value + half_units(magnitude - 1);
+    uint64_t high = value + half_units(magnitude + 1);
+    uint64_t scale = 1, decimal = 0;
+    unsigned places;
+    for (places = 0; places <= 8; places++, scale *= 10) {
+        uint64_t scaled = value * scale;
+        uint64_t floor = scaled / unit, remainder = scaled % unit;
+        bool up = 2 * remainder > unit || (2 * remainder == unit && (floor & 1));
+        decimal = floor + up;
+        for (unsigned attempt = 0; attempt < 2; attempt++) {
+            uint64_t twice = 2 * decimal * unit;
+            if ((twice > low * scale && twice < high * scale) ||
+                (!(magnitude & 1) && (twice == low * scale || twice == high * scale))) goto found;
+            decimal = floor + !up;
+        }
+    }
+    abort();   /* eight decimal places always separate adjacent half values */
+found:
+    if (value * 10000 < unit) {
+        char digits[24];
+        int count = snprintf(digits, sizeof digits, "%llu", decimal);
+        snprintf(out, 32, "%s%c%s%se-%02u", sign, digits[0], count > 1 ? "." : "", digits + 1,
+                 places + 1 - (unsigned)count);
+    } else if (places) {
+        snprintf(out, 32, "%s%llu.%0*llu", sign, decimal / scale, (int)places, decimal % scale);
+    } else {
+        snprintf(out, 32, "%s%llu.0", sign, decimal);
+    }
+}
+
+typedef struct { uint64_t word[2]; } swift_string;
+typedef swift_string __attribute__((swiftcall)) make_string_fn(const char *);
+
+static void float16_description_trap(m27_thread *t, uint64_t constructor)
+{
+    char text[32];
+    half_description(t->cpu.v[0].h[0], text);
+    swift_string result = ((make_string_fn *)(uintptr_t)constructor)(text);
+    t->cpu.x[0] = result.word[0];
+    t->cpu.x[1] = result.word[1];
+}
+
+uint64_t m27_swift_float16_description(const char *name, void *constructor)
+{
+    return m27_trap_address(name, float16_description_trap, (uint64_t)(uintptr_t)constructor);
+}
+
+/* Resolution holds the runtime loader lock. Locate the optional native Swift
+ * helper beside this runtime, and let dyld apply its ordinary loading policy. */
+void *m27_swift_float16_array(void)
+{
+    static void *helper;
+    if (!helper) {
+        Dl_info info;
+        if (!dladdr((void *)m27_swift_float16_array, &info) || !info.dli_fname) return NULL;
+        const char *slash = strrchr(info.dli_fname, '/');
+        if (!slash) return NULL;
+        char path[PATH_MAX];
+        int n = snprintf(path, sizeof path, "%.*s/libm27_swift_compat.dylib", (int)(slash - info.dli_fname), info.dli_fname);
+        if (n < 0 || (size_t)n >= sizeof path) return NULL;
+        helper = dlopen(path, RTLD_NOW | RTLD_LOCAL);
+    }
+    return helper ? dlsym(helper, "m27_swift_float16_to_float") : NULL;
+}
 
 /* Swift.Float16's metadata once its 2-byte POD witnesses are installed and
  * read back (float16_layout); NULL before, or if that failed. */

@@ -307,7 +307,7 @@ static void trap_observe(m27_thread *t, uint64_t unused)
     note_factory(t->cpu.x[2]);
     m27_thunk_native_args(t);
     t->native_calls++;
-    m27_native_call((uint64_t)(uintptr_t)native_observe, &t->cpu, 16);
+    m27_native_invoke((uint64_t)(uintptr_t)native_observe, &t->cpu, 16);
 }
 
 static void trap_alloc(m27_thread *t, uint64_t unused)
@@ -316,7 +316,7 @@ static void trap_alloc(m27_thread *t, uint64_t unused)
     uint64_t metadata = t->cpu.x[0], size = t->cpu.x[1];
     m27_swift_storage_alloc((const void *)(uintptr_t)metadata, t->cpu.x[30]);   /* array storage (swiftvalue.c) */
     t->native_calls++;
-    m27_native_call((uint64_t)(uintptr_t)native_alloc, &t->cpu, 16);
+    m27_native_invoke((uint64_t)(uintptr_t)native_alloc, &t->cpu, 16);
     m27_swift_storage_made((void *)(uintptr_t)t->cpu.x[0]);
     if (!t->sig_nest) note_object(t->cpu.x[0], metadata, size);
 }
