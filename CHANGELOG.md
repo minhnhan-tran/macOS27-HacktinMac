@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - `macos27tool-runtime`: selective port of upstream hao-runtime's Swift-value and generic-call fixes (`89546b4` and neighbours): `swiftcc.c`, `swiftvalue*`, `swiftmeta.c`, `swiftobjects.c`, `swift.c`, the new `swiftcall.c` (protocol-requirement calls and the per-function Swift call schema) and the matching hunks of `runtime.h`, `bridge.h` and `runtime.c`. Upstream's startup/exec/loader/kext changes are deliberately left out (the full merge hung the PC at boot: `xpcproxy` could no longer exec any daemon), as are its ThreadSanitizer, async-continuation and Float16-symbol pieces; `m27_native_invoke` is a thin wrapper over `m27_native_call`. Verified on the MSI B460M PC: boots to the desktop; the ControlCenter `swift_setAtWritableKeyPath` NULL-keypath crash is not affected by this port.
 
+## [0.5.6] — 2026-11-30
+
+### Changed
+- `README.md`: updated with current Mac Pro 7,1 (`macpro71`) hardware profile, boot/Metal/IconServices/framebuffer progress, and remaining validation items while preserving the original Credits and License sections.
+
 ## [0.5.5] — 2026-11-30
 
 ### Added
