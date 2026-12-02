@@ -47,7 +47,7 @@ The driver's `PerformanceStatistics` reports an implausible "Total Power" (344â€
 
 - **Release promotion:** `pipeline/profiles/macpro71.json` is still marked `"release": false` while end-to-end validation continues.
 - **Hardware validation on PC:** Full verification across fresh installs for `golden-gate-amd-metal-polaris`, `golden-gate-native-metal-framebuffer`, peripherals (Ethernet, AX210 Wi-Fi/HeliPort, Bluetooth, ALC892 audio, USB port map), and desktop/Metal apps beyond `iconservicesagent`.
-- **RX 580 media and OpenGL acceleration:** recipe `golden-gate-amd-media-gl` (macpro71 pack) gives hardware H.264/HEVC encode and decode, and the accelerated OpenGL renderer; booted on the PC on 2026-12-02 it works, except that the first hardware encode of each boot stalls about 3 minutes (GPU stamp timeouts), so it is not validated yet (see its README).
+- **RX 580 media and OpenGL acceleration:** recipe `golden-gate-amd-media-gl` (macpro71 pack) gives hardware H.264/HEVC encode and decode, and the accelerated OpenGL renderer; booted on the PC on 2026-12-02 it works. The first hardware encode of each boot stalled about 3 minutes because AMDSupport skipped rewriting the VCE interrupt enable that is lost at boot; r2 fixes that in the System kernel collection, proven on the PC with the same edit made by hand. It is not validated from a built image yet (see its README).
 - **Release provenance:** Record the source commit in `native_metal_framebuffer`'s `build.json` for `pipeline/release-cut`.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full revision history.

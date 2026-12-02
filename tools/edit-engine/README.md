@@ -110,6 +110,8 @@ many matches there must be, no more and no fewer. Give exactly one anchor:
 
 - `base` + `limit`: search the `limit` bytes from a defined symbol (preferred: survives relinks)
 - `section`: search one section, `"__TEXT,__text"`
+- `member` (with `base` or `section`): resolve them inside one fileset entry of a kernel collection, e.g.
+  `"com.apple.kext.AMDSupport"`; a collection's top level has no symbol table and one `__text` per kext
 - `at`: one file offset (`"0x…"`)
 
 If `find` is not there but `replace` is, the error says the file was edited before.

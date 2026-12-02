@@ -69,12 +69,14 @@ def _literal(e, data):
         lo = S.offset(e['at'])
         hi, label = lo + len(find), None
     elif 'base' in e:
-        lo = macho.Image(data).symbol_offset(e['base'])
+        lo = macho.Image(data, e.get('member')).symbol_offset(e['base'])
         hi, label = lo + e['limit'], e['base']
     else:
         seg, sect = e['section'].split(',')
-        lo, size = macho.Image(data).section(seg, sect)
+        lo, size = macho.Image(data, e.get('member')).section(seg, sect)
         hi, label = lo + size, e['section']
+    if 'member' in e:
+        label = '%s %s' % (e['member'], label)
     hits = search(data, lo, hi, find, mask)
     if len(hits) != count:
         hint = ''

@@ -34,7 +34,7 @@ SIGN_KEYS = {'mode', 'identifier', 'preserve', 'entitlements_from'}
 TOP_KEYS = {'format', 'path', 'arch', 'origin', 'applied_by', 'when_target', 'edits', 'sign', 'expect'}
 COMMON_KEYS = {'id', 'kind', 'reason', 'evidence', 'asm'}
 KIND_KEYS = {
-    'literal': {'find', 'replace', 'mask', 'replace_mask', 'count', 'at', 'base', 'limit', 'section'},
+    'literal': {'find', 'replace', 'mask', 'replace_mask', 'count', 'at', 'base', 'limit', 'section', 'member'},
     'matcher': {'fn', 'resolved'},
     'op': {'op', 'args', 'arg_reasons'},
 }
@@ -258,6 +258,12 @@ def _literal_problems(e):
             bad.append('section must be "SEGMENT,section"')
     if 'limit' in e and 'base' not in e:
         bad.append('limit only goes with base')
+    if 'member' in e:
+        # A kernel collection's kexts are fileset entries; base/section resolve inside the named one.
+        if not (isinstance(e['member'], str) and e['member']):
+            bad.append('member must be a fileset entry id')
+        if 'at' in e:
+            bad.append('member goes with base or section, not at')
     return bad
 
 
@@ -361,9 +367,10 @@ def origin_text(origin):
 def where_text(e):
     if 'at' in e:
         return 'at %#x' % offset(e['at'])
+    within = ' of %s' % e['member'] if 'member' in e else ''
     if 'base' in e:
-        return 'near %s (within %d bytes)' % (e['base'], e['limit'])
-    return 'in %s' % e['section']
+        return 'near %s%s (within %d bytes)' % (e['base'], within, e['limit'])
+    return 'in %s%s' % (e['section'], within)
 
 
 def edit_summary(e):

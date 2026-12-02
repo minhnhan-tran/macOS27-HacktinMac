@@ -1,5 +1,5 @@
 {
- "revision": 1,
+ "revision": 2,
  "pack": "macpro71",
  "stage": "oclp-hook",
  "inputs": ["amd_media_gl"],
@@ -9,7 +9,8 @@
   {"path": "System/Library/Extensions/AMDRadeonVADriver2.bundle/Contents/MacOS/AMDRadeonVADriver2", "origin": {"kind": "tahoe", "row": "amd_media_gl", "note": "new file over a Tahoe 25G342 dyld cache image: the RX 580's VideoToolbox (AppleGVA) H.264/HEVC encode and decode driver, cut by tools/cache-dylib; the extensions layer's bundle has no code"}, "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}},
   {"path": "System/Library/Extensions/AMDRadeonVADriver.bundle/Contents/MacOS/AMDRadeonVADriver", "origin": {"kind": "tahoe", "row": "amd_media_gl", "note": "new file over a Tahoe 25G342 dyld cache image: AMD's first VA driver, next to AMDRadeonVADriver2, cut by tools/cache-dylib; the extensions layer's bundle has no code"}, "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}},
   {"path": "System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver", "origin": {"kind": "tahoe", "row": "amd_media_gl", "note": "replaces the extensions layer's Tahoe 25G342 file with the same code, its CPU subtype relabelled x86_64h -> x86_64 (27's dyld refuses an x86_64h-only image; the code still needs Haswell): the RX 580's OpenGL driver"}, "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}},
-  {"path": "System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib", "origin": {"kind": "tahoe", "row": "amd_media_gl", "note": "new file over a Tahoe 25G342 dyld cache image: AMD's GL shader compiler, linked by AMDRadeonX4000GLDriver, cut by tools/cache-dylib"}, "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}}
+  {"path": "System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib", "origin": {"kind": "tahoe", "row": "amd_media_gl", "note": "new file over a Tahoe 25G342 dyld cache image: AMD's GL shader compiler, linked by AMDRadeonX4000GLDriver, cut by tools/cache-dylib"}, "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}},
+  {"path": "System/Library/KernelCollections/SystemKernelExtensions.kc", "edits": "edits/system-kc.json", "install": {"mode": "0644", "owner": "root:wheel"}}
  ],
  "requires": {"os": ["26B131"], "donor": ["25G342"], "cpu": "any", "gpu": ["amd-polaris"], "firmware": "any"},
  "proven_on": []

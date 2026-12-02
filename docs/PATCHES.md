@@ -102,12 +102,15 @@ Revision r2, status dev. [Recipe](../patches/dev-session/README.md)
 
 ## golden-gate-amd-media-gl
 
-Revision r1, status product. [Recipe](../patches/golden-gate-amd-media-gl/README.md)
+Revision r2, status product. [Recipe](../patches/golden-gate-amd-media-gl/README.md)
 
 - `System/Library/Extensions/AMDRadeonVADriver2.bundle/Contents/MacOS/AMDRadeonVADriver2`: whole file from Tahoe donor (row amd_media_gl). New file over a Tahoe 25G342 dyld cache image: the RX 580's VideoToolbox (AppleGVA) H.264/HEVC encode and decode driver, cut by tools/cache-dylib; the extensions layer's bundle has no code. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDRadeonVADriver.bundle/Contents/MacOS/AMDRadeonVADriver`: whole file from Tahoe donor (row amd_media_gl). New file over a Tahoe 25G342 dyld cache image: AMD's first VA driver, next to AMDRadeonVADriver2, cut by tools/cache-dylib; the extensions layer's bundle has no code. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver`: whole file from Tahoe donor (row amd_media_gl). Replaces the extensions layer's Tahoe 25G342 file with the same code, its CPU subtype relabelled x86_64h -> x86_64 (27's dyld refuses an x86_64h-only image; the code still needs Haswell): the RX 580's OpenGL driver. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib`: whole file from Tahoe donor (row amd_media_gl). New file over a Tahoe 25G342 dyld cache image: AMD's GL shader compiler, linked by AMDRadeonX4000GLDriver, cut by tools/cache-dylib. Installed mode 0755, owner root:wheel, flags restricted.
+- `System/Library/KernelCollections/SystemKernelExtensions.kc`: from m27 · darwin27-kernel's System kernel collection (linked on the target by its kc-hook, or its prelinked copy); 1 edit, applied by the installer. Installed mode 0644, owner root:wheel.
+  1. `vce-interrupt-enable-always-written`: literal near __ZN14AtiFbInterrupt6enableEPv of com.apple.kext.AMDSupport (within 256 bytes), 26 bytes, `48 8B 45 D0 8A 80 84 00 00 00 24 01 0F B6 C8 31 C0 39 C8 75 0B 48 8B 7D D0 E8` → `48 8B 45 D0 8A 80 84 00 00 00 24 01 0F B6 C8 31 C0 39 C8 90 90 48 8B 7D D0 E8` (`mov al,[rax+0x84]; and al,1; ...; cmp eax,ecx; jne +0xb (skip doEnable when the source is flagged enabled); call AtiFbInterrupt::doEnable()` → `mov al,[rax+0x84]; and al,1; ...; cmp eax,ecx; nop; nop; call AtiFbInterrupt::doEnable()`).
+     When WindowServer first opens the framebuffer the VCE encoder engine is powered down, so the write of 8 to VCE_SYS_INT_EN (0x21500) for interrupt source 167 is lost (it reads back 0) while the source's enabled flag (+0x84) stays set. The first hardware encode session's enable() then skipped doEnable() on that flag, the encoder's timestamp interrupt never fired, and every waitForStamp ended at its 5 s timeout: minutes for the first encode after a cold boot. Always calling doEnable() rewrites the register; it is a read-modify-write that sets the flag itself, and source 11 already takes this path with the flag set in normal use.
 
 ## golden-gate-amd-metal-polaris
 

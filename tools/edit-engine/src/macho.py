@@ -10,6 +10,7 @@ X86_64 = 0x1000007
 MH_MAGIC_64 = 0xfeedfacf
 LC_SEGMENT_64, LC_SYMTAB, LC_ID_DYLIB = 0x19, 0x2, 0xd
 LC_LOAD_DYLIB, LC_LOAD_WEAK_DYLIB = 0xc, 0x80000018
+MH_FILESET, LC_FILESET_ENTRY = 12, 0x80000035
 DEPENDENCY_COMMANDS = {0xc, 0x80000018, 0x8000001f, 0x80000023, 0x20}
 ZEROFILL = {0x1, 0xc, 0x12}
 
@@ -51,18 +52,52 @@ def x86_slice(data):
     return found[0]
 
 
-class Image:
-    """The x86_64 image in a file: load commands, segments, sections and defined symbols."""
+def fileset_entries(data):
+    """{entry id: header offset in the file} of an x86_64 MH_FILESET (a kernel collection). A member's segment, section
+    and symbol-table offsets are offsets in the whole collection, not in the member."""
+    top = Image(data)
+    if top.filetype != MH_FILESET:
+        raise MachOError('not a fileset (kernel collection)')
+    out = {}
+    for cmd, at, size in top.commands:
+        if cmd != LC_FILESET_ENTRY:
+            continue
+        if size < 32:
+            raise MachOError('truncated fileset entry command')
+        fileoff, name_at = struct.unpack_from('<QI', data, top.start + at + 16)
+        raw = data[top.start + at + name_at:top.start + at + size]
+        if not 32 <= name_at < size or b'\0' not in raw:
+            raise MachOError('invalid fileset entry id')
+        name = raw.split(b'\0', 1)[0].decode('utf8')
+        if name in out:
+            raise MachOError('fileset entry %s is listed twice' % name)
+        if fileoff + 32 > top.length:
+            raise MachOError('fileset entry %s starts past the collection' % name)
+        out[name] = top.start + fileoff
+    return out
 
-    def __init__(self, data):
+
+class Image:
+    """The x86_64 image in a file: load commands, segments, sections and defined symbols. With MEMBER (an entry id
+    of a fileset, e.g. com.apple.kext.AMDSupport in a kernel collection) the image is that member: its own header
+    and load commands, with file offsets that are offsets in the whole collection."""
+
+    def __init__(self, data, member=None):
         self.data = data
         self.start, self.length = x86_slice(data)
-        s = self.start
+        if member is None:
+            s = self.start
+        else:
+            entries = fileset_entries(data)
+            if member not in entries:
+                raise MachOError('fileset has no entry %s' % member)
+            s = entries[member]
+        self.header = s                  # where the header and load commands are; self.start is where offsets count from
         magic, cpu, _, self.filetype, ncmds, sizeofcmds, _, _ = struct.unpack_from('<8I', data, s)
         if magic != MH_MAGIC_64 or cpu != X86_64:
             raise MachOError('expected a 64-bit x86_64 Mach-O slice')
         self.header_end = 32 + sizeofcmds
-        if self.header_end > self.length or ncmds > sizeofcmds // 8:
+        if s - self.start + self.header_end > self.length or ncmds > sizeofcmds // 8:
             raise MachOError('invalid load command bounds')
         self.commands, at = [], 32
         for _ in range(ncmds):
@@ -132,7 +167,7 @@ class Image:
         if len(tables) != 1:
             raise MachOError('expected one LC_SYMTAB')
         s, at = self.start, tables[0][0]
-        symoff, nsyms, stroff, strsize = struct.unpack_from('<4I', self.data, s + at + 8)
+        symoff, nsyms, stroff, strsize = struct.unpack_from('<4I', self.data, self.header + at + 8)
         if symoff + nsyms * 16 > self.length or stroff + strsize > self.length:
             raise MachOError('symbol table extends past the image')
         out = {}
@@ -162,8 +197,8 @@ class Image:
             if cmd in DEPENDENCY_COMMANDS or (include_id and cmd == LC_ID_DYLIB):
                 if size < 24:
                     raise MachOError('truncated dylib command')
-                noff = struct.unpack_from('<I', self.data, self.start + at + 8)[0]
-                raw = self.data[self.start + at + noff:self.start + at + size]
+                noff = struct.unpack_from('<I', self.data, self.header + at + 8)[0]
+                raw = self.data[self.header + at + noff:self.header + at + size]
                 if not 24 <= noff < size or b'\0' not in raw:
                     raise MachOError('invalid dylib name')
                 out.append((cmd, raw.split(b'\0', 1)[0].decode('utf8')))
@@ -176,7 +211,7 @@ def add_dylib(data, path, weak=False, timestamp=2, current_version=0, compat_ver
     replace: re-sign afterwards."""
     if not path.startswith('/') or '\0' in path:
         raise MachOError('dylib path must be absolute')
-    img = Image(data)
+    img = Image(data)                    # the top-level image: self.header == self.start
     if path in [n for _, n in img.dylib_names(include_id=True)]:
         raise MachOError('%s is already referenced' % path)
     before = img.dylib_names()

@@ -1,0 +1,28 @@
+{
+ "format": 1,
+ "path": "System/Library/KernelCollections/SystemKernelExtensions.kc",
+ "arch": "x86_64",
+ "origin": {
+  "kind": "m27",
+  "name": "darwin27-kernel's System kernel collection (linked on the target by its kc-hook, or its prelinked copy)",
+  "note": "written after darwin27-kernel links it (set order); only AMDSupport's member is touched"
+ },
+ "applied_by": "installer",
+ "edits": [
+  {
+   "id": "vce-interrupt-enable-always-written",
+   "kind": "literal",
+   "member": "com.apple.kext.AMDSupport",
+   "base": "__ZN14AtiFbInterrupt6enableEPv",
+   "limit": 256,
+   "find": "48 8B 45 D0 8A 80 84 00 00 00 24 01 0F B6 C8 31 C0 39 C8 75 0B 48 8B 7D D0 E8",
+   "replace": "48 8B 45 D0 8A 80 84 00 00 00 24 01 0F B6 C8 31 C0 39 C8 90 90 48 8B 7D D0 E8",
+   "asm": {
+    "before": "mov al,[rax+0x84]; and al,1; ...; cmp eax,ecx; jne +0xb (skip doEnable when the source is flagged enabled); call AtiFbInterrupt::doEnable()",
+    "after": "mov al,[rax+0x84]; and al,1; ...; cmp eax,ecx; nop; nop; call AtiFbInterrupt::doEnable()"
+   },
+   "reason": "When WindowServer first opens the framebuffer the VCE encoder engine is powered down, so the write of 8 to VCE_SYS_INT_EN (0x21500) for interrupt source 167 is lost (it reads back 0) while the source's enabled flag (+0x84) stays set. The first hardware encode session's enable() then skipped doEnable() on that flag, the encoder's timestamp interrupt never fired, and every waitForStamp ended at its 5 s timeout: minutes for the first encode after a cold boot. Always calling doEnable() rewrites the register; it is a read-modify-write that sets the flag itself, and source 11 already takes this path with the flag set in normal use",
+   "evidence": "MSI B460M / RX 580, 26B131, cold boot (run dt7-172552): VCE_SYS_INT_EN read 0, written 8, read back 8; gpudiag rc 0 in 16 s, 4 hardware encoder sessions, all 484 encoder waits released by the interrupt (slowest 7 ms), no waitForStamp timeouts. tests/test_amd_media_gl.py proves src/edit_vce_irq.py and this spec write the same bytes"
+  }
+ ]
+}

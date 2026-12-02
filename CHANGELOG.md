@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.13] — 2026-12-02
+
+### Fixed
+- `golden-gate-amd-media-gl` r2: the first hardware video encode after a cold boot on the PC's RX 580 no longer stalls
+  for minutes. At WindowServer's first framebuffer open the VCE engine is powered down, so the write enabling its
+  timestamp interrupt (`VCE_SYS_INT_EN`) is lost while AMDSupport's `AtiFbInterrupt` keeps its enabled flag set; the
+  first encode session's `AtiFbInterrupt::enable(void*)` then skipped `doEnable()` on that flag and every
+  `waitForStamp` ran to its 5 s timeout. The recipe's kc-hook now edits AMDSupport in the System kernel collection
+  darwin27-kernel links (new `src/edit_vce_irq.py`, `edits/system-kc.json`): the `jne` that skips `doEnable()` becomes
+  two `nop`s, so the register is always rewritten. Proven on the PC with the same 2-byte edit made by hand: after a
+  cold boot, 4 hardware encoder sessions and all 484 encoder waits released by the interrupt (slowest 7 ms), no
+  timeouts. Still not validated from a built image.
+
+### Added
+- Edit engine: literal edits take `member`, a fileset entry id (e.g. `com.apple.kext.AMDSupport`), within which `base`
+  and `section` resolve, so a kext inside a kernel collection can be edited by symbol. `macho.Image(data, member)`
+  reads that member's load commands; offsets stay offsets in the whole collection. Tests in `test_engine.py`
+  (`FilesetMember`) and the recipe's `tests/test_amd_media_gl.py` (script and spec write the same bytes).
+
 ## [0.5.12] — 2026-12-02
 
 ### Changed

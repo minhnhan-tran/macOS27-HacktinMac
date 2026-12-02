@@ -58,6 +58,9 @@ class Validation(unittest.TestCase):
             (spec(literal(replace='B0 01 0F BE')), 'find and replace are the same'),
             (spec(literal(at='0x10')), 'exactly one of at'),
             (spec(literal(limit=2)), 'base needs limit'),
+            (spec(literal(member='')), 'member must be a fileset entry id'),
+            (spec(dict({k: v for k, v in literal(member='com.x').items() if k not in ('base', 'limit')}, at='0x10')),
+             'member goes with base or section, not at'),
             (spec(literal(find='ZZ', replace='00')), 'hex bytes'),
             (spec(literal(mask='FF')), 'mask must be as long'),
             (spec({'id': 'm', 'kind': 'matcher', 'reason': 'x'}), 'a matcher needs fn'),
@@ -151,6 +154,40 @@ class Literal(unittest.TestCase):
         self.assertEqual(engine.search(data, 0, len(data), b'AB', b'\xff\xff'), [2, 6, 10])
         self.assertEqual(engine.search(data, 3, 9, b'AB', b'\xff\xff'), [6])
         self.assertEqual(engine.search(data, 0, len(data), b'\x00B', b'\x00\xff'), [2, 6, 10])
+
+
+class FilesetMember(unittest.TestCase):
+    """A kernel collection's kexts are fileset entries; base and section resolve inside the named member."""
+    CODE = bytes.fromhex('554889e5b0010fbe')
+
+    def collection(self):
+        # two members carry the same bytes and the same symbol name: only the member anchor tells them apart
+        return fixture.fileset([
+            ('com.example.first', 0x1000, 0x2000, 0x100, {'_answer': 0x2000}, {0x2000: self.CODE}),
+            ('com.example.second', 0x1800, 0x4000, 0x100, {'_answer': 0x4000}, {0x4000: self.CODE})])
+
+    def test_base_in_a_member(self):
+        e = literal(member='com.example.second')
+        out, rec = engine.apply(spec(e), self.collection())
+        self.assertEqual((out[0x2004:0x2006], out[0x4004:0x4006]), (b'\xb0\x01', b'\xb0\x00'))
+        self.assertEqual(rec['edits'][0]['where'], ['0x4004 (com.example.second _answer +0x4)'])
+        self.assertIn('of com.example.second', S.where_text(e))
+
+    def test_section_in_a_member(self):
+        e = {k: v for k, v in literal(member='com.example.first', section='__TEXT_EXEC,__text').items()
+             if k not in ('base', 'limit')}
+        out, _ = engine.apply(spec(e), self.collection())
+        self.assertEqual((out[0x2004:0x2006], out[0x4004:0x4006]), (b'\xb0\x00', b'\xb0\x01'))
+
+    def test_unknown_member_and_not_a_fileset(self):
+        with self.assertRaisesRegex(engine.EditError, 'fileset has no entry com.example.third'):
+            engine.apply(spec(literal(member='com.example.third')), self.collection())
+        with self.assertRaisesRegex(engine.EditError, 'not a fileset'):
+            engine.apply(spec(literal(member='com.example.first')), image())
+
+    def test_top_level_symbols_still_refused(self):
+        with self.assertRaisesRegex(engine.EditError, 'LC_SYMTAB'):
+            engine.apply(spec(literal()), self.collection())
 
 
 class Matcher(unittest.TestCase):

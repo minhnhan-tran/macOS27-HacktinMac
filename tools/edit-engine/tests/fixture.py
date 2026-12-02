@@ -49,3 +49,37 @@ def universal(x86, arm=b'\xcf\xfa\xed\xfe' + bytes(0x1ffc), align=12):
     out[arm_at:arm_at + len(arm)] = arm
     out[x86_at:] = x86
     return bytes(out), x86_at
+
+
+def fileset(members, size=0x8000):
+    """A thin MH_FILESET (a kernel collection): MEMBERS [(entry id, header at, text at, text size, {symbol: offset},
+    {offset: bytes})], each an MH_KEXT_BUNDLE whose __TEXT_EXEC,__text and symbol table offsets count from the start
+    of the collection, as kmutil writes them."""
+    out = bytearray(size)
+    top = struct.pack('<II16sQQQQIIII', 0x19, 72, b'__TEXT', 0, 0x1000, 0, 0x1000, 1, 1, 0, 0)
+    for name, at, _, _, _, _ in members:
+        ident = name.encode() + b'\0'
+        n = (32 + len(ident) + 7) & ~7
+        top += (struct.pack('<IIQQII', 0x80000035, n, at, at, 32, 0) + ident).ljust(n, b'\0')
+    struct.pack_into('<8I', out, 0, 0xfeedfacf, X86_64, 3, 12, 1 + len(members), len(top), 0x80000000, 0)
+    out[32:32 + len(top)] = top
+    for name, at, text_at, text_size, symbols, code in members:
+        seg = struct.pack('<II16sQQQQIIII', 0x19, 72 + 80, b'__TEXT_EXEC', text_at, text_size, text_at, text_size,
+                          5, 5, 1, 0)
+        sect = struct.pack('<16s16sQQIIIIIIII', b'__text', b'__TEXT_EXEC', text_at, text_size, text_at, 4, 0, 0,
+                           0x80000400, 0, 0, 0)
+        strtab = b'\0' + b''.join(n.encode() + b'\0' for n in symbols)
+        symoff = text_at + text_size
+        stroff = symoff + 16 * len(symbols)
+        symtab = struct.pack('<6I', 0x2, 24, symoff, len(symbols), stroff, len(strtab))
+        cmds = seg + sect + symtab
+        struct.pack_into('<8I', out, at, 0xfeedfacf, X86_64, 3, 11, 2, len(cmds), 0, 0)
+        out[at + 32:at + 32 + len(cmds)] = cmds
+        strx = 1
+        for i, (n, off) in enumerate(symbols.items()):
+            struct.pack_into('<IBBHQ', out, symoff + 16 * i, strx, 0x0f, 1, 0, off)
+            strx += len(n) + 1
+        out[stroff:stroff + len(strtab)] = strtab
+        for off, data in code.items():
+            out[off:off + len(data)] = data
+    return bytes(out)

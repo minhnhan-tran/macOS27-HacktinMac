@@ -40,6 +40,7 @@ Copy the shape of `patches/golden-gate-hello/edits/metal.json`. The format is in
   (`count` 1); include the unchanged bytes around the change. Use `section` when no symbol is near, and `at` only
   when neither works. Fill `asm` before/after from a disassembly of the copy (`otool -tV` or
   `llvm-objdump -d --start-address`), not from memory.
+  In a kernel collection add `member` (the kext's fileset entry id) so `base` / `section` resolve inside that kext.
 - **Sites computed by code** (plans of `(offset, before, after, reason)`) → `matcher`. If the code exposes a
   function that takes the file's bytes, name it in `fn`. Always add `resolved` sites for the real input's sha256,
   copied from that code's own output.
