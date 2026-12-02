@@ -9,7 +9,7 @@ A file made on the target lists what it is made *after* there. A *seed* file is 
 changes after install (`"content": "seed"` with a `"reason"`): `macOS27Tool verify` checks it is there with its
 attributes, not its bytes.
 
-64 of 67 patches declare their files so far.
+65 of 68 patches declare their files so far.
 
 ## darwin27-kernel
 
@@ -99,6 +99,15 @@ Revision r2, status dev. [Recipe](../patches/dev-session/README.md)
 - `Library/LaunchDaemons/dev.m27.session.plist`: whole file from m27. Data volume; runs dev-session at every boot (idempotent); root:wheel 0644.
 - `private/var/db/m27-dev/session.conf`: whole file from m27 (row dev_session_config). Data volume; the account name and the GUI helper's path and identifier (private input), root:wheel 0600.
 - `private/var/db/.AppleSetupDone`: whole file from m27. Data volume; empty marker, root:wheel 0644: the dev image skips Setup Assistant (the script makes the account).
+
+## golden-gate-amd-media-gl
+
+Revision r1, status product. [Recipe](../patches/golden-gate-amd-media-gl/README.md)
+
+- `System/Library/Extensions/AMDRadeonVADriver2.bundle/Contents/MacOS/AMDRadeonVADriver2`: whole file from Tahoe donor (row amd_media_gl). New file over a Tahoe 25G342 dyld cache image: the RX 580's VideoToolbox (AppleGVA) H.264/HEVC encode and decode driver, cut by tools/cache-dylib; the extensions layer's bundle has no code. Installed mode 0755, owner root:wheel, flags restricted.
+- `System/Library/Extensions/AMDRadeonVADriver.bundle/Contents/MacOS/AMDRadeonVADriver`: whole file from Tahoe donor (row amd_media_gl). New file over a Tahoe 25G342 dyld cache image: AMD's first VA driver, next to AMDRadeonVADriver2, cut by tools/cache-dylib; the extensions layer's bundle has no code. Installed mode 0755, owner root:wheel, flags restricted.
+- `System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver`: whole file from Tahoe donor (row amd_media_gl). Replaces the extensions layer's Tahoe 25G342 file with the same code, its CPU subtype relabelled x86_64h -> x86_64 (27's dyld refuses an x86_64h-only image; the code still needs Haswell): the RX 580's OpenGL driver. Installed mode 0755, owner root:wheel, flags restricted.
+- `System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib`: whole file from Tahoe donor (row amd_media_gl). New file over a Tahoe 25G342 dyld cache image: AMD's GL shader compiler, linked by AMDRadeonX4000GLDriver, cut by tools/cache-dylib. Installed mode 0755, owner root:wheel, flags restricted.
 
 ## golden-gate-amd-metal-polaris
 

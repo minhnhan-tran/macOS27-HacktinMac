@@ -47,7 +47,7 @@ The driver's `PerformanceStatistics` reports an implausible "Total Power" (344â€
 
 - **Release promotion:** `pipeline/profiles/macpro71.json` is still marked `"release": false` while end-to-end validation continues.
 - **Hardware validation on PC:** Full verification across fresh installs for `golden-gate-amd-metal-polaris`, `golden-gate-native-metal-framebuffer`, peripherals (Ethernet, AX210 Wi-Fi/HeliPort, Bluetooth, ALC892 audio, USB port map), and desktop/Metal apps beyond `iconservicesagent`.
-- **RX 580 media and OpenGL acceleration:** hardware H.264/HEVC encode and decode, and the accelerated OpenGL renderer, do not work (see Hardware Test Results).
+- **RX 580 media and OpenGL acceleration:** hardware H.264/HEVC encode and decode, and the accelerated OpenGL renderer, do not work on current images (see Hardware Test Results). The fix is recipe `golden-gate-amd-media-gl` (macpro71 pack), proven per process on the PC; it needs a boot test before it is validated.
 - **Release provenance:** Record the source commit in `native_metal_framebuffer`'s `build.json` for `pipeline/release-cut`.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full revision history.

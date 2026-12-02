@@ -1,0 +1,56 @@
+#!/bin/sh
+# Makes row amd_media_gl: the RX 580's VideoToolbox and OpenGL drivers from Tahoe 25G342, under OUT/root at their
+# System paths, each signed ad hoc:
+#   AMDRadeonVADriver2, AMDRadeonVADriver, ATIRadeonX4000SCLib: cut from the x86_64h OS cache (row
+#     tahoe_os_cache_x86_64h) by tools/cache-dylib and checked (Haswell target);
+#   AMDRadeonX4000GLDriver: the extensions layer's file (row tahoe_extensions_donors), its CPU subtype relabelled
+#     x86_64h -> x86_64 (header only; 27's dyld refuses an x86_64h-only image, the code still needs Haswell).
+# Usage: patches/golden-gate-amd-media-gl/make OUT   (OUT under store/artifacts; prints the row hash)
+set -eu
+OUT=${1:?output folder, e.g. store/artifacts/amd-media-gl-25G342-r1}
+TOP=$(cd "$(dirname "$0")/../.." && pwd); cd "$TOP"
+CACHE=store/inputs/25G342/os-cryptex-x86_64h
+EXT=$(awk '!/^#/ && NF {print $2; exit}' pipeline/inputs/golden/26B131/tahoe_extensions_donors)/payload/extensions
+X=/System/Library/Extensions
+GL=AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver
+[ -f "$EXT$X/$GL" ] || { echo "make: $EXT$X/$GL missing (row tahoe_extensions_donors)" >&2; exit 1; }
+[ ! -e "$OUT" ] || { echo "make: $OUT exists" >&2; exit 1; }
+W=$(mktemp -d /private/tmp/amd-media-gl.XXXXXX)
+place() {   # place FILE IMG: sign ad hoc, 0755, into OUT/root at the image's System path
+    codesign -f -s - "$1" 2>/dev/null
+    chmod 755 "$1"
+    mkdir -p "$OUT/root$X/$(dirname "$2")"
+    cp -p "$1" "$OUT/root$X/$2"
+}
+for img in AMDRadeonVADriver2.bundle/Contents/MacOS/AMDRadeonVADriver2 AMDRadeonVADriver.bundle/Contents/MacOS/AMDRadeonVADriver \
+           AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib; do
+    n=$(basename "$img")
+    python3.14 -I tools/cache-dylib/cache_dylib.py extract "$CACHE" x86_64h "$X/$img" "$W/$n" --report "$W/$n.json" >/dev/null
+    python3.14 -I tools/cache-dylib/check.py --cpu haswell "$W/$n" "$W/$n.json" >/dev/null
+    place "$W/$n" "$img"
+done
+python3.14 -I - "$EXT$X/$GL" "$W/AMDRadeonX4000GLDriver" <<'PY'
+import struct, sys
+b = bytearray(open(sys.argv[1], 'rb').read())
+magic, cputype, subtype = struct.unpack_from('<IiI', b, 0)
+# a thin x86_64 image whose subtype is CPU_SUBTYPE_X86_64_H (8); keep the capability bits, set CPU_SUBTYPE_X86_64_ALL
+if magic != 0xfeedfacf or cputype != 0x01000007 or subtype & 0xffffff != 8:
+    sys.exit('make: %s is not a thin x86_64h Mach-O (magic %#x cputype %#x subtype %#x)' % (sys.argv[1], magic, cputype, subtype))
+struct.pack_into('<I', b, 8, (subtype & 0xff000000) | 3)
+open(sys.argv[2], 'wb').write(b)
+PY
+place "$W/AMDRadeonX4000GLDriver" "$GL"
+python3.14 -I - "$OUT" "$EXT$X/$GL" <<'PY'
+import hashlib, json, pathlib, subprocess, sys
+out = pathlib.Path(sys.argv[1])
+files = {str(p.relative_to(out / 'root')): hashlib.sha256(p.read_bytes()).hexdigest()
+         for p in sorted((out / 'root').rglob('*')) if p.is_file()}
+rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
+json.dump({'producer': 'patches/golden-gate-amd-media-gl/make (tools/cache-dylib r10, check.py --cpu haswell; '
+                       'GL driver: extensions layer file, CPU subtype x86_64h -> x86_64)',
+           'repo_commit': rev, 'files': files,
+           'gl_driver_source_sha256': hashlib.sha256(pathlib.Path(sys.argv[2]).read_bytes()).hexdigest()},
+          open(out / 'build.json', 'w'), indent=1, sort_keys=True)
+sys.path.insert(0, 'pipeline'); import lock
+print(lock.content_sha256(str(out), without=('build.json',)), out)
+PY

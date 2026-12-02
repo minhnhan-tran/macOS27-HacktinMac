@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.11] — 2026-12-02
+
+### Added
+- New recipe `golden-gate-amd-media-gl` (macpro71 pack, `requires.gpu` amd-polaris; r1, product, not yet validated)
+  gives the PC's RX 580 hardware H.264/HEVC encode and decode through VideoToolbox, and an accelerated OpenGL
+  renderer. The extensions base layer's Tahoe AMD bundles have no VA driver code (Tahoe keeps it in its own shared
+  cache), and its `AMDRadeonX4000GLDriver` is x86_64h-only, which 27's dyld refuses, so encode/decode sessions
+  failed (`-12903` / `-12913`) and OpenGL fell back to the Apple Software Renderer. The recipe cuts
+  `AMDRadeonVADriver2`, `AMDRadeonVADriver` and the GL shader compiler `ATIRadeonX4000SCLib.dylib` out of Tahoe
+  25G342's x86_64h cache with `tools/cache-dylib`, and relabels the GL driver's CPU subtype to x86_64 (new row
+  `amd_media_gl`, made by `patches/golden-gate-amd-media-gl/make`). Proven on the PC per process: hardware encode at
+  123 / 154 fps and decode at 663 / 417 fps (H.264 / HEVC, 1080p), OpenGL 4.1 on `AMD Radeon RX 580 OpenGL Engine`.
+  Registered in `pipeline/order.txt` and `pipeline/sets/macpro71.txt` after `golden-gate-amd-metal-polaris`;
+  `docs/PATCHES.md` and `patches/TRACKER.md` regenerated.
+
 ## [0.5.10] — 2026-12-02
 
 ### Changed

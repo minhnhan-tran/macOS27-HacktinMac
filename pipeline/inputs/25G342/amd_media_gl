@@ -1,0 +1,7 @@
+# Tahoe 25G342's RX 580 VideoToolbox drivers (AMDRadeonVADriver2, AMDRadeonVADriver) and GL shader compiler
+# (ATIRadeonX4000SCLib), cut from row tahoe_os_cache_x86_64h by tools/cache-dylib r10, and the extensions layer's
+# AMDRadeonX4000GLDriver (row tahoe_extensions_donors) relabelled x86_64h -> x86_64, by
+# patches/golden-gate-amd-media-gl/make, each signed ad hoc. Apple binaries: never committed. x86_64h code (AVX2/BMI):
+# the macpro71 pack only.
+# hash: without build.json  # the producer's record (its commit): a remake from the same inputs matches
+81c2700b83002b48f3ade5cb27d310c2bf255c6b70931fe751dab8c09951cca9 store/artifacts/amd-media-gl-25G342-r1
