@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.10] — 2026-12-02
+
+### Changed
+- `README.md`: added the PC hardware test results for `26B131` (CPU instruction sets, VT-x, power management, Metal, MPS, Core Image, VRAM/PCIe; hardware video encode/decode and accelerated OpenGL fail on the RX 580) and listed the media/OpenGL gap under Remaining Work.
+
 ## [0.5.9] — 2026-12-02
 
 ### Fixed
