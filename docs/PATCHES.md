@@ -9,7 +9,7 @@ A file made on the target lists what it is made *after* there. A *seed* file is 
 changes after install (`"content": "seed"` with a `"reason"`): `macOS27Tool verify` checks it is there with its
 attributes, not its bytes.
 
-63 of 66 patches declare their files so far.
+64 of 67 patches declare their files so far.
 
 ## darwin27-kernel
 
@@ -150,6 +150,12 @@ Revision r4, status product. [Recipe](../patches/golden-gate-dyld-internal/READM
 - `usr/lib/dyld`: from m27 · macos27tool-runtime's x86_64 dyld (payload replace/dyld: 26B131's dyld with the libignition stage count fixed) (row m27_runtime); 1 edit, applied by the installer, then signed: ad hoc, once, identifier com.apple.darwin.ignition. Installed mode 0755, owner root:wheel, flags restricted.
   1. `internal-install-in-dyld-only`: literal near __ZNK5dyld415SyscallDelegate15internalInstallEv (within 32 bytes), 21 bytes, `55 48 89 E5 BF 10 00 00 00 E8 00 00 00 00 85 C0 0F 94 C0 5D C3` → `55 48 89 E5 BF 10 00 00 00 31 C0 0F 1F 00 85 C0 0F 94 C0 5D C3` (`call _csr_check(CSR_ALLOW_APPLE_INTERNAL); test eax,eax; sete al` → `xor eax,eax; nop dword [rax]; test eax,eax; sete al`).
      Dyld honours on-disk roots of shared-cache images (OCLP's Metal wrapper and MetalOld) only on an internal install. This makes dyld alone count as one, so the ic_csr_internal boot-arg, which made every process see an Apple-internal build (mobileassetd then used Apple's internal asset server: no Spotlight, Siri or language assets), is no longer needed.
+
+## golden-gate-fat-kext-mount
+
+Revision r1, status product. [Recipe](../patches/golden-gate-fat-kext-mount/README.md)
+
+- `Library/Preferences/SystemConfiguration/com.apple.DiskArbitration.diskarbitrationd.plist`: whole file from m27. Data volume; apply.sh sets DAMountMethod to "kext", keeping every other key; root:wheel 0644. Seed (macOS changes it after install): Diskarbitrationd reads its other preferences (auto-mount, ownership) from the same file, and an administrator may add them after install.
 
 ## golden-gate-font-registry
 

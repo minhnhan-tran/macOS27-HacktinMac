@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.9] — 2026-12-02
+
+### Fixed
+- FAT and exFAT volumes no longer hang every mount of their disk. 27.2.1's FSKit modules mount through `lifs.kext`, and this image's `lifs` is Tahoe's x86_64 build: its user-client and MIG request layouts differ from 27's LiveFS/FSKit (MountReply 264 vs 280 bytes, 46 of 50 requests changed), so `fskitd`'s `mount()` never returned, and DiskArbitration queued the disk's other volumes (HFS+ included) behind it. New recipe `golden-gate-fat-kext-mount` (macpro71 pack; generic and mbp92 after image validation) sets DiskArbitration's `DAMountMethod` to `kext`, so `msdos.fs` and `exfat.fs` mount with the kernel's `msdosfs`/`exfat` kexts. Hand-applied on the MSI B460M PC: M27BOOT, M27 and EFI mount through `diskutil` at once; image boot validation pending.
+
 ## [0.5.8] — 2026-12-01
 
 ### Fixed

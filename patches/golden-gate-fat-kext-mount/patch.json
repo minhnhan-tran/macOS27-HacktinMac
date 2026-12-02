@@ -1,0 +1,28 @@
+{
+ "revision": 1,
+ "pack": "macpro71",
+ "stage": "post",
+ "inputs": [],
+ "status": "product",
+ "validated": false,
+ "files": [
+  {
+   "path": "Library/Preferences/SystemConfiguration/com.apple.DiskArbitration.diskarbitrationd.plist",
+   "origin": {
+    "kind": "m27",
+    "note": "Data volume; apply.sh sets DAMountMethod to \"kext\", keeping every other key; root:wheel 0644"
+   },
+   "content": "seed",
+   "reason": "diskarbitrationd reads its other preferences (auto-mount, ownership) from the same file, and an administrator may add them after install"
+  }
+ ],
+ "requires": {
+  "os": [
+   "26B131"
+  ],
+  "donor": "any",
+  "cpu": "any",
+  "gpu": "any",
+  "firmware": "any"
+ }
+}
