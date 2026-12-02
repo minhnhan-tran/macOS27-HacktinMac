@@ -53,11 +53,27 @@ On the PC after install: the four files exist and are x86_64; a VideoToolbox ses
 
 ## Validation
 
-NEEDS VALIDATION: not booted. Proven per process only: on the PC (26B131) with the same four files loaded through
-`DYLD_LIBRARY_PATH`, hardware H.264 / HEVC encode ran at 123 / 154 fps (1080p, hardware encoder in use), hardware
-decode at 663 / 417 fps with the decoded image matching the source, and OpenGL gave `AMD Radeon RX 580 OpenGL
-Engine` (4.1 ATI-7.1.8), with GLSL compile and draw correct. Whether the system-wide install loads them in
-VTEncoderXPCService, WindowServer and apps only a boot shows.
+NEEDS VALIDATION: booted, with a defect. On the PC (26B131, 2026-12-02) the four files were installed from Recovery
+into the System volume (`store/workspace/skip-setup/amd-media-gl.sh`: md5-checked, root:wheel 0755, restricted, new
+boot snapshot). The PC booted the new snapshot, and with nothing loaded through `DYLD_*`:
+
+- **Works, once past the first encode of a boot:** every run (about 16 s each) creates hardware H.264 and HEVC encode
+  and decode sessions, and OpenGL renders on `AMD Radeon RX 580 OpenGL Engine` instead of the Apple Software
+  Renderer. No crash report from the day involves these drivers. The FP32 FMA GPU test fails (175 of 512 results
+  off), exactly as before the install, so not a regression of this recipe.
+- **Defect: the first hardware encoder of each boot stalls for about 3 minutes** (3 of 3 boots, also after 4 minutes
+  idle). Creating the first `VTCompressionSession` on a hardware encoder hangs (the encoder varies, e.g.
+  `hevc-with-alpha`). The test process waits in `semaphore_timedwait` / `mach_msg`, and VTEncoderXPCService in
+  `mach_msg`. Meanwhile the kernel logs `IOAccelEventMachine2::waitForStamp: timeout waiting for AMDRadeonAccelerator
+  stamp 1 (gpu_stamp=0)`, then the same for stamps 10 to 18 (81 timeouts in one hang, 13:03:30 to 13:06:45). There
+  are no such timeouts before the first encode: the GPU never completes that boot's very first submission on this
+  path. After the stall the system recovers by itself, and every later encode, decode and GL run passes.
+
+The recipe stays unvalidated until the stall has a root cause and a fix (a warm-up at boot would only hide it).
+Earlier, per process: with the same four files loaded through `DYLD_LIBRARY_PATH`, hardware H.264 / HEVC encode ran
+at 123 / 154 fps (1080p), hardware decode at 663 / 417 fps with the decoded image matching the source, and OpenGL gave
+`AMD Radeon RX 580 OpenGL Engine` (4.1 ATI-7.1.8), with GLSL compile and draw correct.
 
 ## Revisions
+- r1 2026-12-02 Booted on the PC (README only, files unchanged): system-wide hardware encode/decode and accelerated OpenGL work; the first hardware encode of each boot stalls about 3 minutes (GPU stamp timeouts), so still not validated.
 - r1 2026-12-02 Initial (product, not validated): Tahoe 25G342's AMDRadeonVADriver2, AMDRadeonVADriver and ATIRadeonX4000SCLib from the x86_64h cache, and the extensions layer's AMDRadeonX4000GLDriver relabelled x86_64, from row amd_media_gl, macpro71 pack.

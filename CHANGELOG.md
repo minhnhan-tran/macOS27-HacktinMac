@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.12] — 2026-12-02
+
+### Changed
+- `golden-gate-amd-media-gl` README: the PC's first boot with the recipe installed (from Recovery). Hardware H.264/HEVC
+  encode and decode and accelerated OpenGL on the RX 580 work system-wide, but the first hardware encoder of each boot
+  stalls about 3 minutes while the kernel logs `waitForStamp` timeouts on the AMD accelerator (stamp 1, `gpu_stamp=0`),
+  on 3 of 3 boots. The recipe stays unvalidated until that has a root cause. The root README's Remaining Work entry says
+  the same.
+
 ## [0.5.11] — 2026-12-02
 
 ### Added

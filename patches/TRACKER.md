@@ -15,7 +15,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | dev-diagnostics | r11 | post | dev |  |  |  |  |  | **needs** | r11 2026-11-22 No `m27_crash=1` in dev images: with it a dev image's first boot stalls before sandboxd (QEMU,  |
 | dev-keepawake | r3 | post | dev |  |  |  |  |  | **needs** | r3 2026-11-17 Declares its scope (`requires`, docs/requires.md): power settings and a launchd job: no build or |
 | dev-session | r2 | post | dev |  |  |  |  |  | **needs** | r2 2026-11-18 The test account's Setup Assistant record is complete, so the per-user Setup Assistant does not  |
-| golden-gate-amd-media-gl | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-12-02 Initial (product, not validated): Tahoe 25G342's AMDRadeonVADriver2, AMDRadeonVADriver and ATIRa |
+| golden-gate-amd-media-gl | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-12-02 Booted on the PC (README only, files unchanged): system-wide hardware encode/decode and accelera |
 | golden-gate-amd-metal-polaris | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-11-27 Initial (product, not validated): Tahoe 25G342's AMDMTLBronzeDriver, AMDShared, libSC, libAMDIL9 |
 | golden-gate-appstore-slices | r6 | post | diagnostic |  |  | x |  |  | **needs** | r6 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |
 | golden-gate-av1-encoder-x86 | r4 | oclp-hook | product |  | x |  |  |  | **needs** | r4 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
