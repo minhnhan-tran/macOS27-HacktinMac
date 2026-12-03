@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.16] — 2026-12-03
+
+### Changed
+- `README.md`: update `Hardware Test Results` with the 2026-12-03 RX 580 GPU retest on `m27pc` (`26B131`, `libm27.dylib` `0.5.14`), covering Metal (`x86_64` & `arm64e`), `libmetal-framebuffer.dylib` (`360/360`), CoreImage/`IOSurface`, Display & `AppleGFXHDA` HDMI audio, VCE/UVD hardware H.264 & HEVC encode/decode, OpenGL 4.1 (`AMDRadeonX4000GLDriver`), and the OpenCL `cvms_element_build_from_source` (`-11`) limitation.
+
 ## [0.5.15] — 2026-12-03
 
 ### Changed

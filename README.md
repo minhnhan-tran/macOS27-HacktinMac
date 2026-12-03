@@ -23,9 +23,9 @@ Current active development targets **Mac Pro 7,1 (`macpro71`)** — an Intel PC 
 - **IconServices & Finder (`tools/macos27tool-runtime` `src/narrowret_extra.inc`):** Fixed blank icons and the ~170% CPU Finder loop by clearing upper bits on `_ISProcessIsRoot`'s `bool` return value (`SessionGetInfo` attribute bits in `eax` previously made `iconservicesagent` treat itself as root).
 - **Dock & App Icons on RX 580 (`patches/golden-gate-native-metal-framebuffer` r1, `patches/golden-gate-metal-framebuffer` r18):** Added per-program native preloading in `/usr/lib/m27/native/` (`iconservicesagent`) and updated `libmetal-framebuffer.dylib` for non-Apple GPUs (`BronzeMtlDevice` hook, disabling memoryless render targets, shader-readable render targets, AIR 2.8+ texture reads, stripped `framebuffer_fetch_enable`/`arg_unused` attributes, and compile-time fallback). Verified on the MSI B460M PC: Dock and app icons render on the RX 580.
 
-### Hardware Test Results (PC, 2026-12-02, `26B131`)
+### Hardware Test Results (PC, `26B131`: CPU 2026-12-02, GPU retested 2026-12-03 on `0.5.14`)
 
-Each feature was exercised by a native x86_64 test and its result checked against a CPU reference, not just read from CPUID or the driver.
+Each feature was exercised on the MSI B460M PC (native `x86_64`, plus translated `arm64e` via `m27` for GPU subsystems) and its output checked against a reference, not just read from CPUID or the driver.
 
 | Area | Result |
 |---|---|
@@ -33,13 +33,15 @@ Each feature was exercised by a native x86_64 test and its result checked agains
 | VT-x (Hypervisor.framework) | **Pass:** a real-mode guest runs and exits on `HLT` with the expected register value; EPT and unrestricted guest available. |
 | CPU power management | **Pass:** turbo 4.2 GHz on 1 thread, 4.0 GHz all-core at 57 W, 3.66 GHz on 12 threads; cores reach C6 at idle; no thermal limit. |
 | CPU throughput | 766 GFLOPS fp32 (AVX2 FMA), AES-128 12 GB/s per thread, Hyper-Threading +39%, memory read 38 GB/s. |
-| Metal (RX 580, Metal 2) | **Pass:** runtime MSL compile, compute (exact results), ~3.0 TFLOPS fp32, triangle + 4x MSAA rendering, texture sampling, 42 Gpixel/s fill. |
-| Metal Performance Shaders / Core Image | **Pass:** SGEMM 2048 at 3.36 TFLOPS (matches a CPU double reference), 2048² Gaussian blur in 1.7 ms. |
-| VRAM / PCIe | **Pass:** 195 GB/s VRAM, 14 GB/s upload and download with correct readback. |
-| Display | 2560×1440 at 75 Hz, 30-bit colour on the RX 580. |
-| Hardware video encode | **Fail:** the H.264/HEVC `.gva` encoders are listed, but creating either returns `-12903`/`-12908` (no encoder found); encoding falls back to software. |
-| Hardware video decode | **Fail:** H.264/HEVC report hardware support, but requiring hardware returns `-12913` (H.264) / `1` (HEVC); software decode is used (811 fps H.264, 2168 fps HEVC at 1080p). |
-| OpenGL | **Fail (software only):** the only renderer is the Apple Software Renderer (GL 4.1); accelerated pixel formats return `kCGLBadPixelFormat` (10002). |
+| Metal (RX 580, Metal 2, `x86_64` & `arm64e`) | **Pass:** `Mac2` / `Common1–3`, 8 GB VRAM, runtime MSL compile, 1M-float `vec_fma` (`Shared`/`Managed`/`Private` + blit), 64K-uint threadgroup reduction, `MTLArgumentEncoder` (Tier 1), 4x MSAA `BGRA8Unorm` + `Depth32Float` render/resolve, `RGBA16Float` HDR + blend, ~3.0 TFLOPS fp32, 42 Gpixel/s fill. |
+| Metal framebuffer fetch (`libmetal-framebuffer.dylib`) | **Pass:** `fb-check/probe` (`METAL_FRAMEBUFFER_PROBE=1`, `native 1`) passes **360/360** cases (`failures=0`), `llvmcheck` loads `libLLVM.dylib`, and `shader-check` live `Apple r18` / texture-read / constant-read checks pass. |
+| Metal Performance Shaders / Core Image | **Pass:** SGEMM 2048 at 3.36 TFLOPS, 2048² Gaussian blur in 1.7 ms, and Metal-backed `CIContext` (`CIGaussianBlur` + `CILanczosScaleTransform`) rendering to `IOSurface`-backed `CVPixelBuffer` (`x86_64` & `arm64e`). |
+| VRAM / PCIe / Clocks | **Pass:** PCIe x16, 195 GB/s VRAM, 14 GB/s upload/download, core clock scales `320 → 1202 MHz`, `GFX`/`Compute0`/`sDMA0`/`UVDDec`/`VCE` active, `recoveryCount = 0`, 0 `WindowServer`/kernel/MTLCompiler GPU errors. |
+| Display & GPU audio | **Pass:** `T2721Q` 2560×1440 at 75 Hz, 30-bit colour (`ARGB2101010`), plus `AppleGFXHDA` HDMI 2ch 48 kHz default audio output. |
+| Hardware video encode (`x86_64` & `arm64e`) | **Pass (VCE, `RequireHardwareAcceleratedVideoEncoder`):** H.264 720p `30/30` frames (`HW=1`, 226–257 fps) and HEVC 720p `30/30` frames (`HW=1`, 232–298 fps) with zero VCE IRQ stalls. |
+| Hardware video decode (`x86_64` & `arm64e`) | **Pass (UVD, `RequireHardwareAcceleratedVideoDecoder`):** H.264 720p `30/30` frames (`HW=1`, 430–607 fps) and HEVC 720p `30/30` frames (`HW=1`, 332–667 fps). `VTIsHardwareDecodeSupported`: H.264/HEVC `YES`, VP9/AV1 `NO`. |
+| OpenGL (`x86_64` & `arm64e`) | **Pass (`CGL` Core 4.1, `kCGLPFANoRecovery`):** `AMD Radeon RX 580 OpenGL Engine` (`4.1 ATI-7.0.1`), offscreen FBO + GLSL 410 render & `glReadPixels` exact. |
+| OpenCL (GPU) | **Fail (`cvms_element_build_from_source`):** `AMD Radeon RX 580 Compute Engine` (OpenCL 1.2) is enumerated, but `clBuildProgram` returns `-11` (macOS 27 `CVMCompiler` AMD OpenCL limitation; CPU OpenCL 1.2 builds with `err=0`). |
 
 The driver's `PerformanceStatistics` reports an implausible "Total Power" (344–407 W) for the RX 580.
 
