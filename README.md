@@ -41,7 +41,7 @@ Each feature was exercised on the MSI B460M PC (native `x86_64`, plus translated
 | Hardware video encode (`x86_64` & `arm64e`) | **Pass (VCE, `RequireHardwareAcceleratedVideoEncoder`):** H.264 720p `30/30` frames (`HW=1`, 226–257 fps) and HEVC 720p `30/30` frames (`HW=1`, 232–298 fps) with zero VCE IRQ stalls. |
 | Hardware video decode (`x86_64` & `arm64e`) | **Pass (UVD, `RequireHardwareAcceleratedVideoDecoder`):** H.264 720p `30/30` frames (`HW=1`, 430–607 fps) and HEVC 720p `30/30` frames (`HW=1`, 332–667 fps). `VTIsHardwareDecodeSupported`: H.264/HEVC `YES`, VP9/AV1 `NO`. |
 | OpenGL (`x86_64` & `arm64e`) | **Pass (`CGL` Core 4.1, `kCGLPFANoRecovery`):** `AMD Radeon RX 580 OpenGL Engine` (`4.1 ATI-7.0.1`), offscreen FBO + GLSL 410 render & `glReadPixels` exact. |
-| OpenCL (GPU) | **Fail (`cvms_element_build_from_source`):** `AMD Radeon RX 580 Compute Engine` (OpenCL 1.2) is enumerated, but `clBuildProgram` returns `-11` (macOS 27 `CVMCompiler` AMD OpenCL limitation; CPU OpenCL 1.2 builds with `err=0`). |
+| OpenCL (`x86_64` & `arm64e`) | **Pass (`OpenCL 1.2`, `3425AMD`):** `AMD Radeon RX 580 Compute Engine` (`clBuildProgram` `err=0`) passes 64K int kernel (`x86_64` & `arm64e`), 1M float32 FMA + `native_sin`/`native_sqrt`, 64K `__local` workgroup reduction, and 2D `image2d_t` read/write (`Intel i5-10400` CPU OpenCL 1.2 also `err=0`). |
 
 The driver's `PerformanceStatistics` reports an implausible "Total Power" (344–407 W) for the RX 580.
 
@@ -49,7 +49,7 @@ The driver's `PerformanceStatistics` reports an implausible "Total Power" (344�
 
 - **Release promotion:** `pipeline/profiles/macpro71.json` is still marked `"release": false` while end-to-end validation continues.
 - **Hardware validation on PC:** Full verification across fresh installs for `golden-gate-amd-metal-polaris`, `golden-gate-native-metal-framebuffer`, peripherals (Ethernet, AX210 Wi-Fi/HeliPort, Bluetooth, ALC892 audio, USB port map), and desktop/Metal apps beyond `iconservicesagent`.
-- **RX 580 media and OpenGL acceleration:** recipe `golden-gate-amd-media-gl` (macpro71 pack) gives hardware H.264/HEVC encode and decode, and the accelerated OpenGL renderer; booted on the PC on 2026-12-02 it works. The first hardware encode of each boot stalled about 3 minutes because AMDSupport skipped rewriting the VCE interrupt enable that is lost at boot; r2 fixes that in the System kernel collection, proven on the PC with the same edit made by hand. It is not validated from a built image yet (see its README).
+- **RX 580 media, OpenGL, and OpenCL acceleration:** recipe `golden-gate-amd-media-gl` (macpro71 pack) gives hardware H.264/HEVC encode and decode, the accelerated OpenGL renderer, and (since r3) OpenCL GPU compute via Tahoe `25G342`'s `3425AMD` compiler stack, `CVMServer`, and LaunchAgents; booted on the PC on 2026-12-02/03 it works. The first hardware encode of each boot previously stalled about 3 minutes because AMDSupport skipped rewriting the VCE interrupt enable that is lost at boot; r2 fixes that in the System kernel collection, proven on the PC with the same edit made by hand. It is not validated from a built image yet (see its README).
 - **Release provenance:** Record the source commit in `native_metal_framebuffer`'s `build.json` for `pipeline/release-cut`.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full revision history.

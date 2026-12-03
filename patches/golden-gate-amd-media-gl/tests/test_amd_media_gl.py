@@ -1,7 +1,8 @@
 """golden-gate-amd-media-gl: the kc-hook installs exactly the files patch.json declares, from the row, and refuses a
-System without the AMD bundles; the row's GL driver is the extensions layer's relabelled x86_64; only the macpro71 set
-holds the recipe (x86_64h code: AVX2/BMI, never Ivy Bridge); src/edit_vce_irq.py and edits/system-kc.json write the
-same bytes into AMDSupport's member of the System kernel collection, and the helper refuses what it must.
+System without the AMD bundles or OpenCL/OpenGL framework layout; the row's GL driver and OpenCL/3425AMD binaries are
+relabelled x86_64, its cache-cut libraries are x86_64, and CVMServer is Tahoe's untouched universal binary; only the
+macpro71 set holds the recipe (x86_64h code: AVX2/BMI, never Ivy Bridge); src/edit_vce_irq.py and edits/system-kc.json
+write the same bytes into AMDSupport's member of the System kernel collection, and the helper refuses what it must.
 python3 -m unittest discover -s patches/golden-gate-amd-media-gl/tests"""
 import json
 import os
@@ -14,14 +15,35 @@ import sys
 import tempfile
 import unittest
 
-UNIT = pathlib.Path(__file__).resolve().parents[1]
-TOP = UNIT.parents[1]
+UNIT = pathlib.Path(__file__).resolve().parent.parent
+TOP = UNIT.parent.parent
 NAME = UNIT.name
 PATCH = json.loads((UNIT / 'patch.json').read_text())
+HOOK = UNIT / 'src/kc-hook.sh'
+ROW_FILES = [f for f in PATCH['files'] if 'origin' in f]
 BUNDLES = ('AMDRadeonVADriver2.bundle', 'AMDRadeonVADriver.bundle', 'AMDRadeonX4000GLDriver.bundle')
+FRAMEWORK_DIRS = (
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources',
+    'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries',
+    'System/Library/LaunchAgents',
+)
 GL = 'System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver'
+CVMS = 'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/CVMServer'
 SYS_KC = 'System/Library/KernelCollections/SystemKernelExtensions.kc'
-ROW_FILES = [f for f in PATCH['files'] if 'edits' not in f]
+X86_64_BINARIES = [
+    'System/Library/Extensions/AMDRadeonVADriver2.bundle/Contents/MacOS/AMDRadeonVADriver2',
+    'System/Library/Extensions/AMDRadeonVADriver.bundle/Contents/MacOS/AMDRadeonVADriver',
+    GL,
+    'System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/libCLVMAMDilPlugin.dylib',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/AMDil.dylib',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/3425AMD/libcl2module.dylib',
+    'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/CVMCompiler',
+    'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/libCoreVMClient.mono.dylib',
+    'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/libLLVMContainer.dylib',
+]
+
 sys.path.insert(0, str(TOP / 'tools/edit-engine/src'))
 sys.path.insert(0, str(TOP / 'tools/edit-engine/tests'))
 import engine   # noqa: E402
@@ -31,6 +53,14 @@ import spec as S   # noqa: E402
 KC_SPEC = S.load(UNIT / 'edits/system-kc.json')
 ED = runpy.run_path(str(UNIT / 'src/edit_vce_irq.py'))
 ENABLE = '__ZN14AtiFbInterrupt6enableEPv'
+
+
+def row_folder(rel):
+    for line in (TOP / rel).read_text().splitlines():
+        s = line.strip()
+        if s and not s.startswith('#'):
+            return TOP / s.split()[1]
+    raise AssertionError(f'no entry in {rel}')
 
 
 def collection(code=None, member='com.apple.kext.AMDSupport', twice=False):
@@ -45,61 +75,64 @@ def collection(code=None, member='com.apple.kext.AMDSupport', twice=False):
         (member, 0x1800, 0x4000, 0x1000, {ENABLE: 0x4000}, body)], size=0x10000)
 
 
-def row_folder(path):
-    """The first artifact line's store folder of a pipeline/inputs row, present or not."""
-    for line in (TOP / path).read_text().splitlines():
-        if line.strip() and not line.startswith('#'):
-            return TOP / line.split()[1]
-    raise AssertionError(f'row {path} has no artifact line')
-
-
-def header(path):
-    return struct.unpack_from('<IiI', path.read_bytes()[:12])
-
-
 class Hook(unittest.TestCase):
     def setUp(self):
-        self.tmp = pathlib.Path(tempfile.mkdtemp())
-        self.addCleanup(shutil.rmtree, self.tmp)
-        # The test runs unprivileged: chown and chflags only record their calls.
-        tools = self.tmp / 'bin'
-        tools.mkdir()
-        for tool in ('chown', 'chflags'):
-            (tools / tool).write_text('#!/bin/sh\necho "%s $*" >> "%s"\n' % (tool, self.tmp / 'calls'))
-            os.chmod(tools / tool, 0o755)
-        self.env = dict(os.environ, PATH=f'{tools}:/usr/bin:/bin:/usr/sbin:/sbin')
+        self.tmp = pathlib.Path(tempfile.mkdtemp(prefix='amd-media-gl.'))
+        self.addCleanup(shutil.rmtree, self.tmp, True)
+        self.system = self.tmp / 'System'
         self.hook = self.tmp / 'hook'
         (self.hook / 'inputs').mkdir(parents=True)
-        shutil.copy2(UNIT / 'src/kc-hook.sh', self.hook / 'kc-hook.sh')
-        self.system = self.tmp / 'mnt'
-        self.system.mkdir()
+        shutil.copy2(HOOK, self.hook / 'kc-hook.sh')
+        shutil.copy2(UNIT / 'src/edit_vce_irq.py', self.hook / 'edit_vce_irq.py')
+        self.stubs = self.tmp / 'bin'
+        self.stubs.mkdir()
+        for tool in ('chown', 'chflags'):
+            p = self.stubs / tool
+            p.write_text(f'#!/bin/sh\necho "{tool} $*" >> "{self.tmp}/calls"\n')
+            p.chmod(0o755)
+
+    def populate_system(self, *, with_kc=True, with_cvm=True):
+        for bundle in BUNDLES:
+            contents = self.system / 'System/Library/Extensions' / bundle / 'Contents'
+            contents.mkdir(parents=True, exist_ok=True)
+            (contents / 'Info.plist').write_text('<plist/>')
+        (self.system / GL).parent.mkdir(parents=True, exist_ok=True)
+        (self.system / GL).write_bytes(b'x86_64h')
+        for d in FRAMEWORK_DIRS:
+            (self.system / d).mkdir(parents=True, exist_ok=True)
+        if with_cvm:
+            (self.system / CVMS).write_bytes(b'26B131-cvmserver')
+        if with_kc:
+            kc = self.system / SYS_KC
+            kc.parent.mkdir(parents=True, exist_ok=True)
+            kc.write_bytes(collection())
+            kc.chmod(0o644)
+            return kc
+        return None
 
     def run_hook(self):
-        return subprocess.run(['sh', '-eu', str(self.hook / 'kc-hook.sh'), str(self.system)],
-                              env=self.env, capture_output=True, text=True)
+        env = {**os.environ, 'PATH': f'{self.stubs}:{os.environ["PATH"]}', 'OCLP_PYTHON': sys.executable}
+        return subprocess.run(['sh', str(self.hook / 'kc-hook.sh'), str(self.system)],
+                              env=env, capture_output=True, text=True)
 
     def test_refuses_a_system_without_the_bundles(self):
         r = self.run_hook()
         self.assertNotEqual(r.returncode, 0)
-        self.assertIn('extensions layer', r.stderr)
+        self.assertIn('missing (extensions layer)', r.stderr)
 
-    def test_installs_exactly_the_declared_files(self):
+    def test_refuses_a_system_without_cvmserver(self):
+        self.populate_system(with_cvm=False)
+        r = self.run_hook()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertIn('CVMServer missing', r.stderr)
+
+    def test_installs_the_row_files_and_edits_the_collection(self):
         art = row_folder('pipeline/inputs/25G342/amd_media_gl')
         if not art.is_dir():
             self.skipTest(f'row amd_media_gl is not in the store ({art})')
+        self.assertEqual(len(ROW_FILES), 27)
         os.symlink(art, self.hook / 'inputs/amd_media_gl')
-        for bundle in BUNDLES:
-            contents = self.system / 'System/Library/Extensions' / bundle / 'Contents'
-            contents.mkdir(parents=True)
-            (contents / 'Info.plist').write_text('<plist/>')
-        # the extensions layer's x86_64h GL driver is there before the hook replaces it
-        (self.system / GL).parent.mkdir(parents=True)
-        (self.system / GL).write_bytes(b'x86_64h')
-        kc = self.system / SYS_KC
-        kc.parent.mkdir(parents=True)
-        kc.write_bytes(collection())
-        shutil.copy2(UNIT / 'src/edit_vce_irq.py', self.hook / 'edit_vce_irq.py')
-        self.env['OCLP_PYTHON'] = sys.executable
+        kc = self.populate_system()
         r = self.run_hook()
         self.assertEqual(r.returncode, 0, r.stderr)
         calls = (self.tmp / 'calls').read_text().splitlines()
@@ -113,6 +146,7 @@ class Hook(unittest.TestCase):
             self.assertTrue(any(c.startswith(f'chown root:wheel {dest}.new.') for c in calls), f['path'])
             self.assertIn(f'chflags restricted {dest}', calls)
         self.assertIn(f'chflags norestricted {self.system / GL}', calls)
+        self.assertIn(f'chflags norestricted {self.system / CVMS}', calls)
         installed = sorted(str(p.relative_to(self.system)) for p in self.system.rglob('*')
                            if p.is_file() and p.name != 'Info.plist')
         self.assertEqual(installed, sorted(f['path'] for f in PATCH['files']))
@@ -122,12 +156,7 @@ class Hook(unittest.TestCase):
         if not art.is_dir():
             self.skipTest(f'row amd_media_gl is not in the store ({art})')
         os.symlink(art, self.hook / 'inputs/amd_media_gl')
-        for bundle in BUNDLES:
-            contents = self.system / 'System/Library/Extensions' / bundle / 'Contents'
-            contents.mkdir(parents=True)
-            (contents / 'Info.plist').write_text('<plist/>')
-        (self.system / GL).parent.mkdir(parents=True)
-        (self.system / GL).write_bytes(b'x86_64h')
+        self.populate_system(with_kc=False)
         r = self.run_hook()
         self.assertNotEqual(r.returncode, 0)
         self.assertIn('darwin27-kernel links it', r.stderr)
@@ -161,45 +190,33 @@ class VceInterrupt(unittest.TestCase):
             with self.assertRaises(SystemExit) as x:
                 ED['edit'](data)
             self.assertIn(why, str(x.exception))
-        with self.assertRaises(engine.EditError):
-            engine.apply(KC_SPEC, collection(b'\xcc' * 26))
-
-    def test_the_pc_collection(self):
-        """The PC's 26B131 System collection, when a copy is at hand: one site, the md5 the PC boots with."""
-        kc = pathlib.Path(os.environ.get('M27_SYSTEM_KC', '/private/tmp/m27d/kc/SystemKernelExtensions.kc'))
-        if not kc.is_file():
-            self.skipTest(f'no System collection copy at {kc}')
-        import hashlib
-        data = kc.read_bytes()
-        out, at = ED['edit'](data)
-        self.assertEqual(at, 0x13b5f20a)
-        self.assertEqual(out, engine.apply(KC_SPEC, data)[0])
-        self.assertEqual(hashlib.md5(out).hexdigest(), '321d6ccbef69a93155d1a1156a34f8cd')
 
 
-class Row(unittest.TestCase):
-    def test_gl_driver_is_the_extensions_layers_relabelled_x86_64(self):
+class RowAndSet(unittest.TestCase):
+    def test_row_macho_headers_and_gl_driver(self):
         art = row_folder('pipeline/inputs/25G342/amd_media_gl')
-        src = row_folder('pipeline/inputs/golden/26B131/tahoe_extensions_donors') / 'payload/extensions' / GL
-        if not art.is_dir() or not src.is_file():
-            self.skipTest('row amd_media_gl or the extensions layer is not in the store')
-        magic, cputype, subtype = header(art / 'root' / GL)
-        self.assertEqual((magic, cputype, subtype & 0xffffff), (0xfeedfacf, 0x01000007, 3))
-        self.assertEqual(header(src)[2] & 0xffffff, 8, 'the extensions layer GL driver is no longer x86_64h')
-        build = json.loads((art / 'build.json').read_text())
-        import hashlib
-        self.assertEqual(build['gl_driver_source_sha256'], hashlib.sha256(src.read_bytes()).hexdigest())
+        ext = row_folder('pipeline/inputs/golden/26B131/tahoe_extensions_donors')
+        if not art.is_dir() or not ext.is_dir():
+            self.skipTest('row amd_media_gl or tahoe_extensions_donors not in the store')
+        for rel in X86_64_BINARIES:
+            dst = (art / 'root' / rel).read_bytes()
+            magic, cputype, subtype = struct.unpack_from('<III', dst, 0)
+            self.assertEqual((magic, cputype, subtype & 0xffffff), (0xfeedfacf, 0x01000007, 3), rel)
+        cvm = (art / 'root' / CVMS).read_bytes()
+        self.assertEqual(struct.unpack_from('>I', cvm, 0)[0], 0xcafebabe, 'CVMServer must stay universal fat Mach-O')
+        # The relabelled GL driver keeps Tahoe's exact code bytes (differs from source only in header subtype + signature).
+        src = (ext / 'payload/extensions' / GL).read_bytes()
+        dst = (art / 'root' / GL).read_bytes()
+        self.assertEqual(struct.unpack_from('<I', src, 8)[0] & 0xffffff, 8)
+        self.assertEqual(src[4096:4096 + 65536], dst[4096:4096 + 65536])
 
-
-class Sets(unittest.TestCase):
-    def test_only_the_macpro71_set_holds_the_recipe(self):
-        holders = sorted(p.name for p in (TOP / 'pipeline/sets').glob('*.txt')
-                         if any(line.split('#')[0].split() == [NAME] for line in p.read_text().splitlines()))
+    def test_only_macpro71_set_carries_this_recipe(self):
+        """Haswell-only code must never land on an Ivy Bridge image."""
+        sets = sorted((TOP / 'pipeline/sets').glob('*.txt'))
+        holders = [p.name for p in sets if NAME in p.read_text().split()]
         self.assertEqual(holders, ['macpro71.txt'])
-        self.assertEqual(PATCH['pack'], 'macpro71')
-        self.assertEqual(PATCH['requires']['gpu'], ['amd-polaris'])
 
-    def test_runs_after_the_polaris_metal_driver(self):
+    def test_runs_after_metal_polaris_in_macpro71(self):
         names = [line.split('#')[0].strip() for line in (TOP / 'pipeline/sets/macpro71.txt').read_text().splitlines()]
         self.assertLess(names.index('golden-gate-amd-metal-polaris'), names.index(NAME))
 

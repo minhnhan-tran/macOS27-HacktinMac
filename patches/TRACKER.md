@@ -15,7 +15,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | dev-diagnostics | r11 | post | dev |  |  |  |  |  | **needs** | r11 2026-11-22 No `m27_crash=1` in dev images: with it a dev image's first boot stalls before sandboxd (QEMU,  |
 | dev-keepawake | r3 | post | dev |  |  |  |  |  | **needs** | r3 2026-11-17 Declares its scope (`requires`, docs/requires.md): power settings and a launchd job: no build or |
 | dev-session | r2 | post | dev |  |  |  |  |  | **needs** | r2 2026-11-18 The test account's Setup Assistant record is complete, so the per-user Setup Assistant does not  |
-| golden-gate-amd-media-gl | r2 | oclp-hook | product |  |  |  |  |  | **needs** | r2 2026-12-02 The first hardware encode after a cold boot no longer stalls: the kc-hook edits AMDSupport in da |
+| golden-gate-amd-media-gl | r3 | oclp-hook | product |  |  |  |  |  | **needs** | r3 2026-12-03 Restores OpenCL GPU compute on AMD Polaris (`AMD Radeon RX 580 Compute Engine`): adds 23 Tahoe 2 |
 | golden-gate-amd-metal-polaris | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-11-27 Initial (product, not validated): Tahoe 25G342's AMDMTLBronzeDriver, AMDShared, libSC, libAMDIL9 |
 | golden-gate-appstore-slices | r6 | post | diagnostic |  |  | x |  |  | **needs** | r6 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |
 | golden-gate-av1-encoder-x86 | r4 | oclp-hook | product |  | x |  |  |  | **needs** | r4 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
@@ -62,7 +62,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | metal-metalold | r4 | oclp-hook | unfinished |  |  |  |  |  | **needs** | r4 2026-11-17 `requires`: os 26B131, donor 25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces |
 | metalold-selectors | r10 | oclp-hook | product |  | x | x |  |  | ok | r10 2026-11-18 Row metalold_selectors hashes and publishes only libmetalold-selectors.dylib (`# hash: release- |
 | opencore-generic | r6 | post | experiment |  |  |  |  |  | **needs** | r6 2026-11-18 Test only: macos27tool-opencore knows the generic config from the generic target's `platform_dat |
-| opencore-macpro71 | r5 | post | experiment |  |  |  |  |  | **needs** | r5 2026-11-24 Booter ResizeAppleGpuBars = 0 (the PC's RX 580 reports an 8 GB BAR0 when Re-Size BAR is on in th |
+| opencore-macpro71 | r6 | post | experiment |  |  |  |  |  | **needs** | r6 2026-12-03 Sync live PC OpenCore 1.0.8 EFI changes: `HideVerbose: false` on `UEFI.Drivers`, `ResetNvramEntr |
 | opencore-mbp92 | r5 | post | product |  | x | x |  |  | **needs** | r5 2026-11-17 HIDProxyKernelMatch.kext removed (r4): on hardware the Bluetooth HID-proxy devices stay stuck te |
 | rec-audio | r5 | recovery | product |  |  |  | x |  | **needs** | r5 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |
 | rec-bluetooth-input | r5 | recovery | product |  |  |  | x |  | **needs** | r5 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |

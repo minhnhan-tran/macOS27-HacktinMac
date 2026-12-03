@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.17] — 2026-12-03
+
+### Added
+- `patches/golden-gate-amd-media-gl` r3, `pipeline/inputs/25G342/amd_media_gl`, `pipeline/release-classes.json`: integrate the 23 Tahoe `25G342` OpenCL GPU / `3425AMD` / `CVMServer` donor files into row `amd_media_gl` (`store/artifacts/amd-media-gl-25G342-r3`, 27 files total) and `src/kc-hook.sh`:
+  - Cache-cut `OpenGL 3425AMD/libLLVMContainer.dylib` and `OpenCL 3425AMD/libcl2module.dylib` from `tahoe_os_cache_x86_64h` (`tools/cache-dylib` + `check.py --cpu haswell`, ad-hoc signed).
+  - Extract `libCLVMAMDilPlugin.dylib`, `AMDil.dylib`, `OpenGL 3425AMD/CVMCompiler`, and `OpenGL 3425AMD/libCoreVMClient.mono.dylib` from `installer` (`InstallAssistant.pkg`), relabel `x86_64h → x86_64`, and sign ad hoc.
+  - Install Tahoe's untouched Apple-signed universal `CVMServer`, 14 `OpenCL.framework` `cl_kernel.amd*.pch` / `runtime.amdil*.bc` resources, and `com.apple.cvmsCompAgent3425AMD_x86_64{,_1}.plist` LaunchAgents (`0644` restricted).
+  - Updated `patches/golden-gate-amd-media-gl/tests/test_amd_media_gl.py`, `docs/PATCHES.md`, `patches/TRACKER.md`, `docs/MANIFEST.md`, and `README.md` (`Hardware Test Results` OpenCL row updated from Fail to Pass after live verification on `m27pc` snapshot `XID 791242`).
+
 ## [0.5.16] — 2026-12-03
 
 ### Changed

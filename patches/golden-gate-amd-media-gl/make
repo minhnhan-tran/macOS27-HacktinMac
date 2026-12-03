@@ -1,56 +1,179 @@
 #!/bin/sh
-# Makes row amd_media_gl: the RX 580's VideoToolbox and OpenGL drivers from Tahoe 25G342, under OUT/root at their
-# System paths, each signed ad hoc:
-#   AMDRadeonVADriver2, AMDRadeonVADriver, ATIRadeonX4000SCLib: cut from the x86_64h OS cache (row
-#     tahoe_os_cache_x86_64h) by tools/cache-dylib and checked (Haswell target);
-#   AMDRadeonX4000GLDriver: the extensions layer's file (row tahoe_extensions_donors), its CPU subtype relabelled
-#     x86_64h -> x86_64 (header only; 27's dyld refuses an x86_64h-only image, the code still needs Haswell).
+# Makes row amd_media_gl: the RX 580's VideoToolbox, OpenGL, and OpenCL GPU drivers/compilers from Tahoe 25G342, under
+# OUT/root at their System paths:
+#   Cache-cut from the x86_64h OS cache (row tahoe_os_cache_x86_64h) by tools/cache-dylib and checked (Haswell target),
+#   each signed ad hoc:
+#     AMDRadeonVADriver2, AMDRadeonVADriver, ATIRadeonX4000SCLib.dylib,
+#     OpenGL 3425AMD/libLLVMContainer.dylib, OpenCL 3425AMD/libcl2module.dylib;
+#   Relabelled x86_64h -> x86_64 (header only; 27's dyld refuses an x86_64h-only image, the code still needs Haswell),
+#   each signed ad hoc:
+#     AMDRadeonX4000GLDriver (row tahoe_extensions_donors),
+#     libCLVMAMDilPlugin.dylib, AMDil.dylib, OpenGL 3425AMD/CVMCompiler, OpenGL 3425AMD/libCoreVMClient.mono.dylib
+#       (extracted from row installer, Tahoe 25G342 InstallAssistant.pkg);
+#   Untouched from row installer (Tahoe 25G342 InstallAssistant.pkg):
+#     OpenGL CVMServer (Apple-signed universal binary with matching entitlements; adds 3425AMD agent dispatch),
+#     OpenCL Resources/cl_kernel.amd*.pch (8 files) and runtime.amdil*.bc (6 files),
+#     LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64{,_1}.plist.
 # Usage: patches/golden-gate-amd-media-gl/make OUT   (OUT under store/artifacts; prints the row hash)
 set -eu
-OUT=${1:?output folder, e.g. store/artifacts/amd-media-gl-25G342-r1}
-TOP=$(cd "$(dirname "$0")/../.." && pwd); cd "$TOP"
-CACHE=store/inputs/25G342/os-cryptex-x86_64h
-EXT=$(awk '!/^#/ && NF {print $2; exit}' pipeline/inputs/golden/26B131/tahoe_extensions_donors)/payload/extensions
-X=/System/Library/Extensions
-GL=AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver
-[ -f "$EXT$X/$GL" ] || { echo "make: $EXT$X/$GL missing (row tahoe_extensions_donors)" >&2; exit 1; }
+OUT=${1:?usage: patches/golden-gate-amd-media-gl/make OUT}
+cd "$(dirname "$0")/../.."
+CACHE=$(awk '!/^#/ && NF {print $2; exit}' pipeline/inputs/25G342/tahoe_os_cache_x86_64h)
+EXT=$(awk '!/^#/ && NF {print $2; exit}' pipeline/inputs/golden/26B131/tahoe_extensions_donors)
+PKG=$(awk '!/^#/ && NF {print $2; exit}' pipeline/inputs/25G342/installer)
 [ ! -e "$OUT" ] || { echo "make: $OUT exists" >&2; exit 1; }
-W=$(mktemp -d /private/tmp/amd-media-gl.XXXXXX)
-place() {   # place FILE IMG: sign ad hoc, 0755, into OUT/root at the image's System path
-    codesign -f -s - "$1" 2>/dev/null
-    chmod 755 "$1"
-    mkdir -p "$OUT/root$X/$(dirname "$2")"
-    cp -p "$1" "$OUT/root$X/$2"
-}
-for img in AMDRadeonVADriver2.bundle/Contents/MacOS/AMDRadeonVADriver2 AMDRadeonVADriver.bundle/Contents/MacOS/AMDRadeonVADriver \
-           AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib; do
-    n=$(basename "$img")
-    python3.14 -I tools/cache-dylib/cache_dylib.py extract "$CACHE" x86_64h "$X/$img" "$W/$n" --report "$W/$n.json" >/dev/null
-    python3.14 -I tools/cache-dylib/check.py --cpu haswell "$W/$n" "$W/$n.json" >/dev/null
-    place "$W/$n" "$img"
+[ -f "$PKG" ] || { echo "make: $PKG missing (row installer)" >&2; exit 1; }
+W=$(mktemp -d "${TMPDIR:-/tmp}/amd-media-gl.XXXXXX")
+trap 'rm -rf "$W"' EXIT
+
+mkdir -p "$OUT/root" "$W/sign"
+
+# 1. Cut the 5 libraries from Tahoe's x86_64h OS shared cache and verify for Haswell.
+# Sign in a flat scratch directory so codesign never creates bundle _CodeSignature/CodeResources in OUT/root.
+for img in \
+    /System/Library/Extensions/AMDRadeonVADriver2.bundle/Contents/MacOS/AMDRadeonVADriver2 \
+    /System/Library/Extensions/AMDRadeonVADriver.bundle/Contents/MacOS/AMDRadeonVADriver \
+    /System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/ATIRadeonX4000SCLib.dylib \
+    /System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/libLLVMContainer.dylib \
+    /System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/3425AMD/libcl2module.dylib
+do
+    base=${img##*/}
+    tmp="$W/sign/$base"
+    dst="$OUT/root$img"
+    mkdir -p "${dst%/*}"
+    python3.14 -I tools/cache-dylib/cache_dylib.py extract "$(dirname "$CACHE")" x86_64h "$img" "$tmp" --report "$W/rec.json" >/dev/null
+    python3.14 -I tools/cache-dylib/check.py --cpu haswell "$tmp" "$W/rec.json" >/dev/null
+    codesign --force --sign - "$tmp" 2>/dev/null
+    cp "$tmp" "$dst"
+    chmod 755 "$dst"
 done
-python3.14 -I - "$EXT$X/$GL" "$W/AMDRadeonX4000GLDriver" <<'PY'
-import struct, sys
-b = bytearray(open(sys.argv[1], 'rb').read())
-magic, cputype, subtype = struct.unpack_from('<IiI', b, 0)
-# a thin x86_64 image whose subtype is CPU_SUBTYPE_X86_64_H (8); keep the capability bits, set CPU_SUBTYPE_X86_64_ALL
-if magic != 0xfeedfacf or cputype != 0x01000007 or subtype & 0xffffff != 8:
-    sys.exit('make: %s is not a thin x86_64h Mach-O (magic %#x cputype %#x subtype %#x)' % (sys.argv[1], magic, cputype, subtype))
-struct.pack_into('<I', b, 8, (subtype & 0xff000000) | 3)
-open(sys.argv[2], 'wb').write(b)
-PY
-place "$W/AMDRadeonX4000GLDriver" "$GL"
-python3.14 -I - "$OUT" "$EXT$X/$GL" <<'PY'
-import hashlib, json, pathlib, subprocess, sys
-out = pathlib.Path(sys.argv[1])
-files = {str(p.relative_to(out / 'root')): hashlib.sha256(p.read_bytes()).hexdigest()
-         for p in sorted((out / 'root').rglob('*')) if p.is_file()}
+
+# 2. Extract the 21 non-cache OpenCL / 3425AMD / CVMServer donor files from Tahoe's InstallAssistant.pkg in one pass.
+cat << 'EOF' > "$W/include.txt"
+System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/libCLVMAMDilPlugin.dylib
+System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/AMDil.dylib
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.dbl.fmath.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.dbl.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.fmath.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.dbl.fmath.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.dbl.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.fmath.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.pch
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil64_ci.bc
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil64_gfx10.bc
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil64_si.bc
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil_ci.bc
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil_gfx10.bc
+System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil_si.bc
+System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/CVMCompiler
+System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/libCoreVMClient.mono.dylib
+System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/CVMServer
+System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64.plist
+System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64_1.plist
+EOF
+python3.14 -I pipeline/unpack/inplace.py payload "$PKG" "$W/include.txt" "$W/payload.aa"
+mkdir -p "$W/tree"
+/usr/bin/aa extract -exclude-field uid,gid,flg -i "$W/payload.aa" -d "$W/tree"
+chmod -R u+rwX "$W/tree"
+
+# 3. Copy & relabel the 5 thin x86_64h Mach-Os (GL driver + 4 OpenCL/3425AMD binaries) to x86_64, then ad-hoc sign,
+#    and copy the untouched Apple-signed CVMServer plus the 16 OpenCL resource/LaunchAgent data files.
+GL_REL=System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver
+GL_SRC="$EXT/payload/extensions/$GL_REL"
+python3.14 -I - "$OUT" "$GL_SRC" "$W/tree" "$CACHE" "$EXT" "$PKG" <<'PY'
+import hashlib, json, pathlib, shutil, struct, subprocess, sys
+
+out, gl_src, tree, cache, ext, pkg = [pathlib.Path(p) for p in sys.argv[1:]]
+root = out / 'root'
+
+RELABEL = [
+    (gl_src, 'System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver'),
+    (tree / 'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/libCLVMAMDilPlugin.dylib',
+     'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/libCLVMAMDilPlugin.dylib'),
+    (tree / 'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/AMDil.dylib',
+     'System/Library/Frameworks/OpenCL.framework/Versions/A/Libraries/AMDil.dylib'),
+    (tree / 'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/CVMCompiler',
+     'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/CVMCompiler'),
+    (tree / 'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/libCoreVMClient.mono.dylib',
+     'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/3425AMD/libCoreVMClient.mono.dylib'),
+]
+UNTOUCHED_BIN = [
+    'System/Library/Frameworks/OpenGL.framework/Versions/A/Libraries/CVMServer',
+]
+DATA_FILES = [
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.dbl.fmath.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.dbl.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.fmath.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.dbl.fmath.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.dbl.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.fmath.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/cl_kernel.amd64.pch',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil64_ci.bc',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil64_gfx10.bc',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil64_si.bc',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil_ci.bc',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil_gfx10.bc',
+    'System/Library/Frameworks/OpenCL.framework/Versions/A/Resources/runtime.amdil_si.bc',
+    'System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64.plist',
+    'System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64_1.plist',
+]
+
+relabelled_sources = {}
+sign_dir = tree.parent / 'sign'
+sign_dir.mkdir(exist_ok=True)
+for src, rel in RELABEL:
+    raw = bytearray(src.read_bytes())
+    magic, cputype, cpusubtype = struct.unpack_from('<III', raw, 0)
+    assert magic == 0xfeedfacf and cputype == 0x01000007 and (cpusubtype & 0xffffff) == 8, (
+        f'{rel}: unexpected header {magic:#x} {cputype:#x} {cpusubtype:#x}')
+    struct.pack_into('<I', raw, 8, (cpusubtype & 0xff000000) | 3)  # CPU_SUBTYPE_X86_64_ALL, preserve capability bits
+    tmp = sign_dir / pathlib.Path(rel).name
+    tmp.write_bytes(raw)
+    subprocess.run(['codesign', '--force', '--sign', '-', str(tmp)], check=True, stderr=subprocess.DEVNULL)
+    dst = root / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(tmp, dst)
+    dst.chmod(0o755)
+    relabelled_sources[rel] = hashlib.sha256(src.read_bytes()).hexdigest()
+
+for rel in UNTOUCHED_BIN:
+    src = tree / rel
+    raw = src.read_bytes()
+    magic = struct.unpack_from('>I', raw, 0)[0]
+    assert magic == 0xcafebabe, f'{rel}: expected universal Mach-O, got {magic:#x}'
+    dst = root / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    dst.write_bytes(raw)
+    dst.chmod(0o755)
+    subprocess.run(['codesign', '--verify', str(dst)], check=True, stderr=subprocess.DEVNULL)
+
+for rel in DATA_FILES:
+    src = tree / rel
+    dst = root / rel
+    dst.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copyfile(src, dst)
+    dst.chmod(0o644)
+
+files = {str(p.relative_to(root)): hashlib.sha256(p.read_bytes()).hexdigest()
+         for p in sorted(root.rglob('*')) if p.is_file()}
+assert len(files) == 27, f'expected 27 output files, got {len(files)}'
 rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
-json.dump({'producer': 'patches/golden-gate-amd-media-gl/make (tools/cache-dylib r10, check.py --cpu haswell; '
-                       'GL driver: extensions layer file, CPU subtype x86_64h -> x86_64)',
-           'repo_commit': rev, 'files': files,
-           'gl_driver_source_sha256': hashlib.sha256(pathlib.Path(sys.argv[2]).read_bytes()).hexdigest()},
-          open(out / 'build.json', 'w'), indent=1, sort_keys=True)
+
+json.dump({
+    'producer': 'patches/golden-gate-amd-media-gl/make (tools/cache-dylib r10, check.py --cpu haswell; '
+                'GL driver + OpenCL/3425AMD binaries relabelled x86_64h -> x86_64; '
+                'Tahoe CVMServer, OpenCL AMD bitcode/PCH resources, and 3425AMD LaunchAgents untouched)',
+    'repo_commit': rev,
+    'cache': str(cache),
+    'extensions': str(ext),
+    'installer': str(pkg),
+    'files': files,
+    'gl_driver_source_sha256': relabelled_sources[
+        'System/Library/Extensions/AMDRadeonX4000GLDriver.bundle/Contents/MacOS/AMDRadeonX4000GLDriver'],
+    'relabelled_sources_sha256': relabelled_sources,
+}, open(out / 'build.json', 'w'), indent=1, sort_keys=True)
 sys.path.insert(0, 'pipeline'); import lock
 print(lock.content_sha256(str(out), without=('build.json',)), out)
 PY
