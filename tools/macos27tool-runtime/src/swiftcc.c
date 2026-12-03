@@ -2869,10 +2869,9 @@ static m27_gmap callee_slots = M27_GMAP_INIT(2 + (M27_X86_MAX_SLOTS + 7) / 8, 1,
  * 0 when they are not known. */
 static size_t native_code(uint64_t fn, uint32_t skip[2 * SITEPACK_SKIPS], int *nskip)
 {
-    Dl_info d;
     *nskip = 0;
-    if (!fn || !dladdr((const void *)(uintptr_t)fn, &d) || !d.dli_fbase) return 0;
-    const struct mach_header_64 *mh = d.dli_fbase;
+    const struct mach_header_64 *mh = (const struct mach_header_64 *)m27_dyld_image_header((const void *)(uintptr_t)fn);
+    if (!mh) return 0;
     if (mh->magic != MH_MAGIC_64 || mh->cputype != CPU_TYPE_X86_64) return 0;
     const uint8_t *lc = (const uint8_t *)(mh + 1);
     const struct segment_command_64 *text = NULL, *le = NULL;

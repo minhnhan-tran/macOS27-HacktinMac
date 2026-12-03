@@ -1,5 +1,11 @@
 #pragma once
 #include "Prefix.h"
+#include <stdbool.h>
+#include <stdint.h>
+struct mach_header;
+/* Resolve containing Mach-O header without dladdr()'s linear symbol-table scan. */
+const struct mach_header *m27_sv_image_header(const void *addr);
+bool m27_sv_is_native_addr(uint64_t addr);
 /* Experiment only: trusted initialized compiler metadata, matching case/field
  * schemas, Copyable values and native-compatible live references/String are
  * caller contracts. This proves selected enum storage/ownership classes; it

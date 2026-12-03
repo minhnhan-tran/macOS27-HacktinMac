@@ -4,6 +4,7 @@
  * and a guest defining module cannot use this proof. Payload compatibility is
  * checked separately by Common.c before admitting the value. */
 #include "NativeLeaf.h"
+#include "Common.h"
 #include "m27/runtime.h"
 #include "m27/bridge.h"
 #include <dlfcn.h>
@@ -144,17 +145,16 @@ static bool prove(const void *metadata,const m27_image *head)
     if (!read_at(desc,&flags,4) || (flags & 31) != 18 || (flags & 0x80) ||
         m27_image_for_addr(desc) || !relative(desc + 4,&parent) || (parent & 1) ||
         !read_at(parent,&parent_flags,4) || (parent_flags & 31) != 0) return false;
-    Dl_info owner = {0},type_owner = {0};
-    if (!dladdr((const void *)desc,&owner) || !dladdr(metadata,&type_owner) ||
-        !owner.dli_fbase || owner.dli_fbase != type_owner.dli_fbase) return false;
+    const void *owner = m27_sv_image_header((const void *)(uintptr_t)desc);
+    const void *type_owner = m27_sv_image_header(metadata);
+    if (!owner || owner != type_owner) return false;
     const witnesses *v = m[-1];
     if (!v || !v->size || v->size > 4096 || v->stride < v->size || (v->flags & 0x01900000)) return false;
     for (unsigned k = 0; k < 14; ++k) {
         if (k >= 8 && k <= 10) continue;
         uint64_t fn = ((const uint64_t *)v)[k];
-        Dl_info function = {0};
         if (!fn || m27_image_for_code(fn) || m27_guest_of_entry(fn) || m27_is_trap(fn) ||
-            !dladdr((void *)fn,&function) || !function.dli_fbase) return false;
+            !m27_sv_is_native_addr(fn)) return false;
     }
     char name[256],module[256];
     return context_name(desc,name) && context_name(parent,module) &&

@@ -270,6 +270,26 @@ static pthread_once_t fork_once = PTHREAD_ONCE_INIT;
 static void fork_register(void) { pthread_atfork(NULL, NULL, fork_child); }
 void m27_fork_init(void) { pthread_once(&fork_once, fork_register); }
 
+const struct mach_header *m27_dyld_image_header(const void *addr)
+{
+    if (!addr || (uintptr_t)addr < 4096) return NULL;
+    extern const struct mach_header *dyld_image_header_containing_address(const void *addr);
+    m27_crit_enter();
+    const struct mach_header *mh = dyld_image_header_containing_address(addr);
+    m27_crit_leave();
+    return mh;
+}
+
+const char *m27_dyld_image_path(const void *addr)
+{
+    if (!addr || (uintptr_t)addr < 4096) return NULL;
+    extern const char *dyld_image_path_containing_address(const void *addr);
+    m27_crit_enter();
+    const char *path = dyld_image_path_containing_address(addr);
+    m27_crit_leave();
+    return path;
+}
+
 /* ------------------------------------------------ critical sections */
 
 int m27_crit_depth(void) { return (int)(intptr_t)pthread_getspecific(crit_key); }
@@ -506,10 +526,9 @@ static bool native_swift_image(uint64_t pc)
     static uint64_t memo[N];   /* pc << 1 | answer */
     uint64_t *e = &memo[(pc >> 2) & (N - 1)], v = __atomic_load_n(e, __ATOMIC_RELAXED);
     if (v && v >> 1 == pc) return v & 1;
-    Dl_info di;
     bool sw = false;
-    if (dladdr((void *)(uintptr_t)pc, &di) && di.dli_fbase) {
-        const struct mach_header_64 *mh = di.dli_fbase;
+    const struct mach_header_64 *mh = (const struct mach_header_64 *)m27_dyld_image_header((const void *)(uintptr_t)pc);
+    if (mh) {
         unsigned long n = 0;
         sw = mh->magic == MH_MAGIC_64 && (getsectiondata(mh, "__TEXT", "__swift5_typeref", &n) || getsectiondata(mh, "__TEXT", "__swift5_types", &n) ||
                                           getsectiondata(mh, "__TEXT", "__swift5_proto", &n));

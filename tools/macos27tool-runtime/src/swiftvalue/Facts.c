@@ -8,6 +8,7 @@
  * ("#" starts a comment; tests/guest/svfacts.facts). Its call and value
  * lines are the Swift call map's (swiftcall.c). */
 #include "Facts.h"
+#include "Common.h"
 #include "m27/aot.h"
 #include "m27/gen_stamp.h"
 #include "m27/gmap.h"
@@ -226,8 +227,7 @@ static bool guest_addr(uint64_t a) { return m27_image_for_addr(a) != NULL; }
 /* An address in a native image dyld loaded: not the heap, not a guest image. */
 static bool native_addr(uint64_t a)
 {
-    Dl_info i = {0};
-    return a >= 4096 && !guest_addr(a) && dladdr((const void *)(uintptr_t)a, &i) && i.dli_fbase;
+    return a >= 4096 && !guest_addr(a) && m27_sv_is_native_addr(a);
 }
 static bool native_code(uint64_t f) { return native_addr(f) && !m27_image_for_code(f) && !m27_guest_of_entry(f) && !m27_is_trap(f); }
 typedef struct { const void *metadata; uintptr_t state; } facts_response;
@@ -823,11 +823,10 @@ static bool in_cache_data(uint64_t t)
         __atomic_store_n(&cache_lo, lo, __ATOMIC_RELAXED);
         __atomic_store_n(&cache_hi, lo && size ? lo + size : 1, __ATOMIC_RELEASE);
     }
-    Dl_info info;
-    if (t < __atomic_load_n(&cache_lo, __ATOMIC_RELAXED) || t >= cache_hi || !dladdr((const void *)(uintptr_t)t, &info) ||
-        !info.dli_fbase)
+    const struct mach_header_64 *h = NULL;
+    if (t < __atomic_load_n(&cache_lo, __ATOMIC_RELAXED) || t >= cache_hi ||
+        !(h = (const struct mach_header_64 *)m27_sv_image_header((const void *)(uintptr_t)t)))
         return false;
-    const struct mach_header_64 *h = info.dli_fbase;
     if (h->magic != MH_MAGIC_64 || h->sizeofcmds > (1u << 24)) return false;
     const uint8_t *p = (const uint8_t *)(h + 1), *end = p + h->sizeofcmds;
     uint64_t slide = 0;

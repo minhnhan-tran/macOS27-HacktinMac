@@ -4,6 +4,7 @@
  * LC_UUID: a different build of an image has another UUID and no row, so a
  * row never describes a binary it was not derived from. */
 #include "Tables.h"
+#include "Common.h"
 #include "m27/gen_stamp.h"
 #include "m27/gmap.h"
 #include "m27/macho.h"
@@ -112,15 +113,14 @@ static uint64_t rows_of(const void *type)
     const uint64_t *e = m27_gmap_get1(&rows_by_descriptor, desc);
     if (e) return e[1];
     uint64_t word = 0;
-    Dl_info info;
     uint8_t uuid[16];
     /* A guest image's descriptor: its layout is the arm64 one by definition. */
-    if (!m27_image_for_addr(desc) && dladdr((const void *)(uintptr_t)desc, &info) && info.dli_fbase &&
-        (uint64_t)(uintptr_t)info.dli_fbase < desc &&
-        header_uuid((const struct mach_header_64 *)info.dli_fbase, uuid)) {
+    const struct mach_header_64 *mh = !m27_image_for_addr(desc)
+        ? (const struct mach_header_64 *)m27_sv_image_header((const void *)(uintptr_t)desc) : NULL;
+    if (mh && (uint64_t)(uintptr_t)mh < desc && header_uuid(mh, uuid)) {
         char text[33];
         hex(uuid, text);
-        uint64_t offset = desc - (uint64_t)(uintptr_t)info.dli_fbase;
+        uint64_t offset = desc - (uint64_t)(uintptr_t)mh;
         long a = FIND(archdiffs, text, offset), m = FIND(mpenums, text, offset);
         word = (a >= 0 ? (uint64_t)(unsigned char)archdiffs[a].change : 0) | (m >= 0 ? (uint64_t)(m + 1) << 8 : 0);
     }
@@ -137,14 +137,13 @@ int native_type_place(const void *type, char uuid[33], uint64_t *offset)
     if (!type) return 0;
     uintptr_t kind = *(const uintptr_t *)type;
     uint64_t desc = (uint64_t)(uintptr_t)((const void *const *)type)[1];
-    Dl_info info;
     uint8_t id[16];
-    if ((kind != 0x200 && kind != 0x201) || !desc || m27_image_for_addr(desc) ||
-        !dladdr((const void *)(uintptr_t)desc, &info) || !info.dli_fbase ||
-        (uint64_t)(uintptr_t)info.dli_fbase >= desc || !header_uuid((const struct mach_header_64 *)info.dli_fbase, id))
+    const struct mach_header_64 *mh = ((kind == 0x200 || kind == 0x201) && desc && !m27_image_for_addr(desc))
+        ? (const struct mach_header_64 *)m27_sv_image_header((const void *)(uintptr_t)desc) : NULL;
+    if (!mh || (uint64_t)(uintptr_t)mh >= desc || !header_uuid(mh, id))
         return 0;
     hex(id, uuid);
-    *offset = desc - (uint64_t)(uintptr_t)info.dli_fbase;
+    *offset = desc - (uint64_t)(uintptr_t)mh;
     return 1;
 }
 

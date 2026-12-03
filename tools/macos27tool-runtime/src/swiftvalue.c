@@ -63,6 +63,7 @@ static pthread_mutex_t witness_setup_lock = PTHREAD_MUTEX_INITIALIZER;   /* gues
 static pthread_mutex_t storage_lock = PTHREAD_MUTEX_INITIALIZER;         /* storage destroy hooks, below */
 static pthread_mutex_t list_lock = PTHREAD_MUTEX_INITIALIZER;            /* the report-only list's test keys, below */
 static plan *plans;
+static m27_gmap plan_map = M27_GMAP_INIT(2, 1, 6, 14);   /* type -> plan * */
 static const witnesses *vwt(const void *type) { return ((const witnesses *const *)type)[-1]; }
 static bool native_function(uint64_t pc)
 {
@@ -221,9 +222,8 @@ static void json_uuid(FILE *f, const uint8_t *uuid)
 /* The LC_UUID of the native image that holds PC, and PC's offset from its header. */
 static bool native_image_of(uint64_t pc, uint8_t uuid[16], uint64_t *offset)
 {
-    Dl_info info;
-    if (!pc || !dladdr((const void *)(uintptr_t)pc,&info) || !info.dli_fbase) return false;
-    const struct mach_header_64 *h = info.dli_fbase;
+    const struct mach_header_64 *h = (const struct mach_header_64 *)m27_dyld_image_header((const void *)(uintptr_t)pc);
+    if (!h) return false;
     if (h->magic != MH_MAGIC_64 || h->sizeofcmds > (1u << 24)) return false;
     const uint8_t *p = (const uint8_t *)(h + 1), *end = p + h->sizeofcmds;
     for (uint32_t k = 0; k < h->ncmds && p + sizeof(struct load_command) <= end; k++) {
@@ -231,7 +231,7 @@ static bool native_image_of(uint64_t pc, uint8_t uuid[16], uint64_t *offset)
         if (lc->cmdsize < sizeof *lc || lc->cmdsize > (uint64_t)(end - p)) return false;
         if (lc->cmd == LC_UUID && lc->cmdsize >= sizeof(struct uuid_command)) {
             memcpy(uuid,((const struct uuid_command *)(const void *)lc)->uuid,16);
-            *offset = pc - (uint64_t)(uintptr_t)info.dli_fbase;
+            *offset = pc - (uint64_t)(uintptr_t)h;
             return true;
         }
         p += lc->cmdsize;
@@ -772,6 +772,9 @@ static int entry_order(const void *a, const void *b)
 /* The plan of TYPE (cached), NULL only when it cannot be built at all. */
 static const plan *prepare(const void *type)
 {
+    uint64_t key = (uint64_t)(uintptr_t)type;
+    const uint64_t *cached = m27_gmap_get1(&plan_map, key);
+    if (cached) return (const plan *)(uintptr_t)cached[1];
     m27_crit_enter(); pthread_mutex_lock(&lock);
     for (plan *p = plans; p; p = p->next) if (p->type == type) {
         pthread_mutex_unlock(&lock); m27_crit_leave(); return p;
@@ -804,6 +807,9 @@ static const plan *prepare(const void *type)
         free(p->entries); free(p); return old;
     }
     p->next = plans; plans = p;
+    bool fresh;
+    uint64_t *slot = m27_gmap_claim1(&plan_map, key, &fresh);
+    if (slot && fresh) { slot[1] = (uint64_t)(uintptr_t)p; m27_gmap_publish1(&plan_map, slot, key); }
     pthread_mutex_unlock(&lock); m27_crit_leave();
     return p;
 }
@@ -1828,10 +1834,12 @@ void m27_swift_storage_made(void *object)
     m27_crit_enter(); pthread_mutex_lock(&storage_lock);
     if (box) {
         uint64_t now = __atomic_load_n(&m[-2],__ATOMIC_ACQUIRE);
-        Dl_info a, b;
-        if (!box_destroy_original && now != (uint64_t)(uintptr_t)box_storage_destroy && alloc_box &&
-            dladdr((void *)(uintptr_t)now,&a) && dladdr(alloc_box,&b) && a.dli_fbase == b.dli_fbase)
-            box_destroy_original = (heap_destroy_fn *)(uintptr_t)now;   /* the runtime's, validated as captured */
+        if (!box_destroy_original && now != (uint64_t)(uintptr_t)box_storage_destroy && alloc_box) {
+            const struct mach_header *ha = m27_dyld_image_header((const void *)(uintptr_t)now);
+            const struct mach_header *hb = m27_dyld_image_header(alloc_box);
+            if (ha && ha == hb)
+                box_destroy_original = (heap_destroy_fn *)(uintptr_t)now;   /* the runtime's, validated as captured */
+        }
         admitted = storage_hook_locked(m,box_destroy_original,box_storage_destroy);
     } else {
         if (!array_destroy_original) array_destroy_original = (heap_destroy_fn *)array_original;

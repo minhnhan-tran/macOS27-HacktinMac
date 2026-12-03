@@ -190,9 +190,8 @@ static bool native(uint64_t fn, int *ngp, int *nfp, bool six)
     for (unsigned k = 0; k < TEXT_CACHE && !known; k++) known = fn >= text_cache[k].lo && fn + 256 <= text_cache[k].hi;
     pthread_mutex_unlock(&text_lock);
     if (known) return prologue((const uint8_t *)(uintptr_t)fn, ngp, nfp, six);
-    Dl_info d;
-    if (!dladdr((const void *)(uintptr_t)fn, &d) || !d.dli_fbase) return false;
-    const struct mach_header_64 *mh = d.dli_fbase;
+    const struct mach_header_64 *mh = (const struct mach_header_64 *)m27_dyld_image_header((const void *)(uintptr_t)fn);
+    if (!mh) return false;
     if (mh->magic != MH_MAGIC_64) return false;
     const uint8_t *lc = (const uint8_t *)(mh + 1);
     for (uint32_t k = 0; k < mh->ncmds; k++, lc += ((const struct load_command *)lc)->cmdsize) {

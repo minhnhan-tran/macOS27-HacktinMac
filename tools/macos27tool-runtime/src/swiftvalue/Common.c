@@ -5,14 +5,46 @@
 #endif
 #include <dlfcn.h>
 #include <mach-o/getsect.h>
+#include <mach-o/loader.h>
 #include <stdbool.h>
 #include <stdint.h>
 #include <string.h>
 #ifdef M27_SWIFT_VALUE_RUNTIME
 #include "m27/macho.h"
 #include "m27/dlsym_once.h"
-bool m27_probe_read8(uint64_t a, uint64_t *out);   /* m27/runtime.h */
+#include "m27/runtime.h"
 #endif
+extern const struct mach_header *dyld_image_header_containing_address(const void *addr);
+
+const struct mach_header *m27_sv_image_header(const void *addr)
+{
+    if (!addr || (uintptr_t)addr < 4096) return NULL;
+#ifdef M27_SWIFT_VALUE_RUNTIME
+    m27_crit_enter();
+#endif
+    const struct mach_header *mh = dyld_image_header_containing_address(addr);
+#ifdef M27_SWIFT_VALUE_RUNTIME
+    m27_crit_leave();
+#endif
+    return mh;
+}
+
+bool m27_sv_is_native_addr(uint64_t addr)
+{
+    if (addr < 4096) return false;
+#ifdef M27_SWIFT_VALUE_RUNTIME
+    if (m27_image_for_addr(addr)) return false;
+#endif
+    enum { SC_MEMO = 4096 };
+    static uint64_t sc_memo[SC_MEMO];
+    unsigned idx = (unsigned)(((addr >> 4) ^ (addr >> 16)) & (SC_MEMO - 1));
+    if (__atomic_load_n(&sc_memo[idx], __ATOMIC_RELAXED) == addr) return true;
+    const struct mach_header *mh = m27_sv_image_header((const void *)(uintptr_t)addr);
+    if (!mh) return false;
+    if (mh->flags & 0x80000000u)   /* MH_DYLIB_IN_CACHE: shared-cache image never unloads */
+        __atomic_store_n(&sc_memo[idx], addr, __ATOMIC_RELAXED);
+    return true;
+}
 #define SWIFT __attribute__((swiftcall))
 typedef struct { void *fn[8]; uint64_t size, stride; uint32_t flags, extra; } witnesses;
 typedef struct { const char *name; void (*free_name)(const char *); bool strong, var; } field_info;
@@ -234,10 +266,10 @@ static bool no_generic_context(const char *desc)
 static bool no_payload_spare_bits(const char *desc, const char *type_name,
                                   uint32_t size, uint32_t stride, uint32_t extra)
 {
-    Dl_info info = {0};
-    if (!dladdr(desc,&info) || !info.dli_fbase || !type_name) return false;
+    const struct mach_header_64 *mh = (const struct mach_header_64 *)m27_sv_image_header(desc);
+    if (!mh || !type_name) return false;
     unsigned long bytes = 0;
-    const unsigned char *p = getsectiondata(info.dli_fbase,"__TEXT","__swift5_mpenum",&bytes);
+    const unsigned char *p = getsectiondata(mh,"__TEXT","__swift5_mpenum",&bytes);
     if (!p || bytes > (1u << 24)) return false;
     size_t at = 0;
     bool found = false;
@@ -253,7 +285,7 @@ static bool no_payload_spare_bits(const char *desc, const char *type_name,
         at += size;
     }
     if (!found) return false;
-    p = getsectiondata(info.dli_fbase,"__TEXT","__swift5_builtin",&bytes);
+    p = getsectiondata(mh,"__TEXT","__swift5_builtin",&bytes);
     if (!p || bytes > (1u << 24) || bytes % 20) return false;
     found = false;
     for (at = 0; at < bytes; at += 20) {

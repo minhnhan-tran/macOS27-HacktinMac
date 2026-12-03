@@ -308,10 +308,10 @@ static uint64_t descriptor_impl(const void *d)
 static void resolve(m27_swiftcall *r, void *handle, const void *h)
 {
     if (__atomic_load_n(&r->resolved, __ATOMIC_ACQUIRE)) return;
-    Dl_info di;
+    extern const struct mach_header *dyld_image_header_containing_address(const void *addr);
     uint64_t addr = 0, impl = 0;
     void *a = dlsym(handle, r->symbol + (r->symbol[0] == '_'));
-    if (a && dladdr(a, &di) && di.dli_fbase == h) addr = (uint64_t)(uintptr_t)a;
+    if (a && dyld_image_header_containing_address(a) == h) addr = (uint64_t)(uintptr_t)a;
     size_t n = strlen(r->symbol);
     if (r->kind == SWIFTCALL_METHOD_DESCRIPTOR) impl = descriptor_impl((const void *)(uintptr_t)addr);
     else if (r->kind == SWIFTCALL_DISPATCH_THUNK && n > 2 && n < 1024 && !strcmp(r->symbol + n - 2, "Tj")) {
@@ -319,9 +319,9 @@ static void resolve(m27_swiftcall *r, void *handle, const void *h)
         memcpy(tq, r->symbol + (r->symbol[0] == '_'), n + 1 - (r->symbol[0] == '_'));
         tq[strlen(tq) - 1] = 'q';
         const void *d = dlsym(handle, tq);
-        if (d && dladdr(d, &di) && di.dli_fbase == h) impl = descriptor_impl(d);
+        if (d && dyld_image_header_containing_address(d) == h) impl = descriptor_impl(d);
     }
-    if (impl && (!dladdr((const void *)(uintptr_t)impl, &di) || di.dli_fbase != h)) impl = 0;
+    if (impl && dyld_image_header_containing_address((const void *)(uintptr_t)impl) != h) impl = 0;
     r->addr = addr;
     r->impl = impl;
     __atomic_store_n(&r->resolved, true, __ATOMIC_RELEASE);   /* last: a fork before this redoes it */
@@ -352,8 +352,9 @@ const m27_swiftcall *m27_swiftcall_bind(uint64_t native)
         if (s && fresh) { s[1] = any ? 2 : 1; m27_gmap_publish1(&libs, s, (uint64_t)(uintptr_t)h); }
     }
     if (any) {
-        Dl_info di;
-        void *handle = dladdr(h, &di) && di.dli_fname ? dlopen(di.dli_fname, RTLD_LAZY | RTLD_NOLOAD) : NULL;
+        extern const char *dyld_image_path_containing_address(const void *addr);
+        const char *path = dyld_image_path_containing_address(h);
+        void *handle = path ? dlopen(path, RTLD_LAZY | RTLD_NOLOAD) : NULL;
         for (unsigned i = 0; i < nrows && !found; i++) {
             m27_swiftcall *r = rows[i];
             if (strcmp(r->uuid, uuid)) continue;

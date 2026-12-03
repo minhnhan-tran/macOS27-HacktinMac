@@ -354,13 +354,12 @@ static bool trie_visit(const trie_t *t, const uint8_t *node, char name[4096],
 
 bool m27_bridge_native_exports(const void *address, m27_native_export_visitor visit, void *context)
 {
-    Dl_info info = {0};
     trie_t t;
-    if (!address || !visit || !dladdr(address,&info) || !info.dli_fbase ||
-        !trie_of(info.dli_fbase,&t)) return false;
+    const struct mach_header_64 *mh = (const struct mach_header_64 *)m27_dyld_image_header(address);
+    if (!mh || !visit || !trie_of(mh,&t)) return false;
     unsigned budget = 1u << 22;
     char name[4096];
-    return trie_visit(&t,t.start,name,0,(uintptr_t)info.dli_fbase,visit,context,&budget,0);
+    return trie_visit(&t,t.start,name,0,(uintptr_t)mh,visit,context,&budget,0);
 }
 
 /*
@@ -1402,12 +1401,12 @@ static void note_async_entry(const char *gname, uint64_t afp)
 {
     size_t n = strlen(gname);
     if (n < 6 || strncmp(gname, "_$s", 3) || strcmp(gname + n - 2, "Tu") || (afp & 3)) return;
-    Dl_info da, df;
     int32_t rel;
-    if (!dladdr((void *)(uintptr_t)afp, &da) || !da.dli_fbase) return;
+    const struct mach_header *da = m27_dyld_image_header((const void *)(uintptr_t)afp);
+    if (!da) return;
     memcpy(&rel, (const void *)(uintptr_t)afp, 4);
     uint64_t fn = afp + (uint64_t)(int64_t)rel;
-    if (!dladdr((void *)(uintptr_t)fn, &df) || df.dli_fbase != da.dli_fbase) return;   /* the record's own library */
+    if (m27_dyld_image_header((const void *)(uintptr_t)fn) != da) return;   /* the record's own library */
     const m27_plan *old = m27_bridge_lookup(fn);
     if (old && (old->flags & M27_PLAN_SWIFTASYNC)) return;
     m27_plan tmp;
@@ -1816,11 +1815,7 @@ void m27_bridge_note_imp(uint64_t imp, const char *enc, uint64_t sel)
 static uint64_t st_host_by_image, st_host_by_kernel;   /* not_host_code's answers: from an image's segments / the kernel */
 static int image_exec_at(uint64_t pc)
 {
-    Dl_info di;
-    m27_crit_enter();          /* dladdr takes dyld's lock: no guest signal handler meanwhile */
-    int ok = dladdr((void *)(uintptr_t)pc, &di);
-    m27_crit_leave();
-    const struct mach_header_64 *mh = ok ? di.dli_fbase : NULL;
+    const struct mach_header_64 *mh = (const struct mach_header_64 *)m27_dyld_image_header((const void *)(uintptr_t)pc);
     if (!mh || mh->magic != MH_MAGIC_64 || mh->sizeofcmds > (1u << 20)) return -1;
     const uint8_t *lc = (const uint8_t *)(mh + 1), *end = lc + mh->sizeofcmds;
     int64_t slide = 0;

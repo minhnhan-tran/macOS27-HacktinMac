@@ -211,6 +211,9 @@ int m27_env_tier(void);                   /* M27_ENV_OPEN / GUARDED / SETUGID */
  * executable). dyld_process_is_restricted is not this rule: it also holds
  * for every hardened-runtime program, where dyld does expand @rpath. */
 bool m27_env_restricted(void);
+struct mach_header;
+const struct mach_header *m27_dyld_image_header(const void *addr);
+const char *m27_dyld_image_path(const void *addr);
 /* m27_opts_init for the CLI's stage 2: flags is the inherited M27_FLAGS,
  * argv_flags the letters of m27's own command-line switches, each honoured
  * where the environment switch of the same effect is (trust.c). */

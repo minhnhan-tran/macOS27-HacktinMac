@@ -729,15 +729,22 @@ static int native_owned_opaque(reflection *r, const void *type)
  * k on arm64 and 2k on x86_64). A scalar's inhabitants and spare bits are
  * the same on both, so the compiler and the runtime lay out every enum of
  * them alike, and a value is the same bytes on both whatever its case. */
-static int scalar_only(reflection *r, const void *type, unsigned depth)
+static m27_gmap scalar_only_map = M27_GMAP_INIT(2, 1, 6, 14);   /* metadata -> 1 true, 2 false */
+static pthread_mutex_t scalar_only_lock = PTHREAD_MUTEX_INITIALIZER;
+
+static int scalar_only_inner(reflection *r, const void *type, unsigned depth, bool *unstable)
 {
     const witnesses *v = vwt(type);
     const void *const *m = type;
     if (depth > 16 || (v->flags & 0x10000) || v->size > 4096) return 0;
-    if (guest_laid_listed(type)) return m27_swift_relaid_type(type);
+    if (guest_laid_listed(type)) {
+        int relaid = m27_swift_relaid_type(type);
+        if (!relaid && unstable) *unstable = true;
+        return relaid;
+    }
     switch (r->kind(type)) {
     case 0x300: return !v->extra || v->size < 8;
-    case 0x202: return m[2] && scalar_only(r,m[2],depth + 1);
+    case 0x202: return m[2] && scalar_only_inner(r,m[2],depth + 1,unstable);
     case 0x200: case 0x301: {
         intptr_t count = known_fields(r,type);
         if (count < 0) return 0;
@@ -745,7 +752,7 @@ static int scalar_only(reflection *r, const void *type, unsigned depth)
             field_info info = {0};
             const void *child = r->field(type,i,&info);
             if (info.free_name) info.free_name(info.name);
-            if (!child || !scalar_only(r,child,depth + 1)) return 0;
+            if (!child || !scalar_only_inner(r,child,depth + 1,unstable)) return 0;
         }
         return 1;
     }
@@ -753,11 +760,29 @@ static int scalar_only(reflection *r, const void *type, unsigned depth)
         const void *payloads[M27_SV_MAX_ENUM_PAYLOADS];
         int n = enum_inline_payloads(type,payloads);
         if (n < 0) return 0;
-        for (int i = 0; i < n; ++i) if (!scalar_only(r,payloads[i],depth + 1)) return 0;
+        for (int i = 0; i < n; ++i) if (!scalar_only_inner(r,payloads[i],depth + 1,unstable)) return 0;
         return 1;
     }
     default: return 0;
     }
+}
+
+static int scalar_only(reflection *r, const void *type, unsigned depth)
+{
+    if (depth) return scalar_only_inner(r,type,depth,NULL);
+    uint64_t key = (uint64_t)(uintptr_t)type;
+    const uint64_t *e = m27_gmap_get1(&scalar_only_map,key);
+    if (e) return e[1] == 1;
+    bool unstable = false;
+    int ok = scalar_only_inner(r,type,0,&unstable);
+    if (ok || !unstable) {
+        m27_crit_enter(); pthread_mutex_lock(&scalar_only_lock);
+        bool fresh;
+        uint64_t *slot = m27_gmap_claim1(&scalar_only_map,key,&fresh);
+        if (slot && fresh) { slot[1] = ok ? 1 : 2; m27_gmap_publish1(&scalar_only_map,slot,key); }
+        pthread_mutex_unlock(&scalar_only_lock); m27_crit_leave();
+    }
+    return ok;
 }
 
 int xi_native_owned(const void *type)
@@ -986,9 +1011,8 @@ static int native_tag_witnesses(reflection *r, const void *payload)
     if (!vwt(payload)->extra) return 0;
     for (unsigned slot = 6; slot <= 7; ++slot) {
         uint64_t f = (uint64_t)(uintptr_t)vwt(payload)->functions[slot];
-        Dl_info info;
         if (!f || m27_is_trap(f) || m27_image_for_code(f) || m27_guest_of_entry(f) ||
-            !dladdr((const void *)(uintptr_t)f,&info) || !info.dli_fname) return 0;
+            !m27_sv_is_native_addr(f)) return 0;
     }
     return 1;
 #else
@@ -1205,6 +1229,7 @@ void recipe_fork_child(void)
 {
     images_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
     reflect_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
+    scalar_only_lock = (pthread_mutex_t)PTHREAD_MUTEX_INITIALIZER;
 }
 
 /* The stored fields of a struct, tuple or class as the runtime's reflection
