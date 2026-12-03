@@ -38,6 +38,7 @@ a config that isn't this one (SMBIOS MacPro7,1, created).
 NEEDS VALIDATION: host tests only; no macpro71 image is built or booted yet, and the real PC's boot (agdpmod, USB map, audio, network) is untested.
 
 ## Revisions
+- r7 2026-12-03 Remove `memtab,pci` from `RestrictEvents` `revpatch` (`sbvmm,cpuname`): `memtab`/`pci` hook `cs_validate_page` to rewrite `MacPro7,1` → `HacPro7,1` in `System Information.app`'s page cache, causing `m27`'s userspace CodeDirectory SHA-256 verification to reject `System Information.app` (`System Report` from Settings) with exit 126.
 - r6 2026-12-03 Sync live PC OpenCore 1.0.8 EFI changes: `HideVerbose: false` on `UEFI.Drivers`, `ResetNvramEntry.efi` when staged by `build-efi.py`, `RestrictEvents` `revpatch=sbvmm,memtab,pci,cpuname` (`4D1FDA02-...`), and `BlueToolFixup` NVRAM keys (`bluetoothExternalDongleFailed`, `bluetoothinternalControllerinfo`).
 - r5 2026-11-24 Booter ResizeAppleGpuBars = 0 (the PC's RX 580 reports an 8 GB BAR0 when Re-Size BAR is on in the BIOS; IOPCIFamily then misreads it and AMDFramebuffer never attaches, so the Recovery shows no GUI) and the OCLP Ivy Bridge AppleIntelCPUPowerManagement and AppleIntelCPUPowerManagementClient kexts are removed (Comet Lake uses XCPM). Not tested on the PC.
 - r4 2026-11-22 The board settings of the PC's own working EFI: Booter/Kernel/UEFI/ACPI quirks for Comet Lake on a real UEFI, its seven SSDTs, the XHCI-unsupported injector, WhateverGreen 1.7.1 (row whatevergreen_release) with the UHD 630 platform-id 0300c89b. Not tested on the PC.

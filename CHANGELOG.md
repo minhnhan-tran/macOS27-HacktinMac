@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.18] — 2026-12-03
+
+### Fixed
+- `tools/macos27tool-runtime/src/narrowret_extra.inc`, `docs/ISSUES.md`: add `{"__CPSEqualProcess", 'B'}` narrow-return mask. Native `x86_64` `_CPSEqualProcess` returns `Boolean` in `al` while leaving bits 8..63 of `rax` dirty (e.g. `0x021dfff84a2ae900`, `al=0x00`, `w0=0x4a2ae900`); `arm64e` `Dock` tests full 32-bit `w0` (`cbnz w0` in `handleApplicationDeathNotification:time:data:asn:`, plus 9 other call sites), causing every unrelated process exit to strip running-app indicator dots one by one across the Dock.
+- `patches/opencore-macpro71` (r7), `pipeline/targets/macpro71.json`: remove `memtab,pci` from `RestrictEvents` `revpatch` (`sbvmm,cpuname`). `memtab`/`pci` rewrite `MacPro7,1` → `HacPro7,1` inside `System Information.app` via kernel `cs_validate_page`, breaking `m27`'s userspace SHA-256 CodeDirectory page hash check (page 10, `0x28000`) and preventing `System Report` from opening in System Settings.
+
+### Changed
+- `README.md`: document the root cause of the RX 580 `PerformanceStatistics` `"Total Power(W)"` inflation (`2.56×` scaling mismatch between `AMDRadeonX4100HWLibs.kext`'s Q8.8 `Watts × 256` SMU telemetry and `AMDRadeonX4000.kext`'s `/ 100` divisor; telemetry-only, SMU limits unaffected).
+
 ## [0.5.17] — 2026-12-03
 
 ### Added

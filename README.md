@@ -10,7 +10,7 @@ Current active development targets **Mac Pro 7,1 (`macpro71`)** — an Intel PC 
 
 - **Board & CPU:** MSI B460M PRO, Intel Core i5-10400 (Comet Lake, AVX2)
 - **GPU:** AMD Radeon RX 580 (Polaris) + Intel UHD 630 iGPU (`platform-id` `0300c89b` via WhateverGreen 1.7.1)
-- **Networking & Audio:** Realtek 8168 Ethernet (`RealtekRTL8111` 3.0.0), Intel AX210 Wi-Fi (`itlwm` 2.3.0 via HeliPort) & Bluetooth (`IntelBluetoothFirmware` 2.4.0, `IntelBTPatcher`, `BlueToolFixup`), Realtek ALC892 (`AppleALC` 1.9.8, `layout-id` 1)
+- **Networking & Audio:** Realtek 8168 Ethernet (`RealtekRTL8111` 3.0.0), Intel AX210 Wi-Fi ([`AirportItlwm`](https://github.com/minhnhan-tran/AirportItlwm) `2.7.115-alpha`) & Bluetooth ([`IntelBluetoothFirmware`](https://github.com/minhnhan-tran/IntelBluetoothFirmware) `2.6.2`, `IntelBTPatcher`, [`BlueToolFixup`](https://github.com/minhnhan-tran/BlueToolFixup-FixA2DP-BLE) `2.7.7`), Realtek ALC892 (`AppleALC` 1.9.8, `layout-id` 1)
 - **Firmware & Support Kexts:** `VirtualSMC` 1.3.8, `CryptexFixup` 1.0.5 (`-crypt_force_avx`), `Lilu` 1.7.2, 9-port `UTBMap` / `USBToolBox` 1.2.0, 7 SSDTs, and `ResizeAppleGpuBars = 0`
 
 > **Note:** `patches/opencore-macpro71` is built for an Intel PC using `MacPro7,1` SMBIOS, not real Mac hardware (its `VirtualSMC` conflicts with a real Mac's SMC).
@@ -43,12 +43,12 @@ Each feature was exercised on the MSI B460M PC (native `x86_64`, plus translated
 | OpenGL (`x86_64` & `arm64e`) | **Pass (`CGL` Core 4.1, `kCGLPFANoRecovery`):** `AMD Radeon RX 580 OpenGL Engine` (`4.1 ATI-7.0.1`), offscreen FBO + GLSL 410 render & `glReadPixels` exact. |
 | OpenCL (`x86_64` & `arm64e`) | **Pass (`OpenCL 1.2`, `3425AMD`):** `AMD Radeon RX 580 Compute Engine` (`clBuildProgram` `err=0`) passes 64K int kernel (`x86_64` & `arm64e`), 1M float32 FMA + `native_sin`/`native_sqrt`, 64K `__local` workgroup reduction, and 2D `image2d_t` read/write (`Intel i5-10400` CPU OpenCL 1.2 also `err=0`). |
 
-The driver's `PerformanceStatistics` reports an implausible "Total Power" (344–407 W) for the RX 580.
+Note on `PerformanceStatistics` `"Total Power(W)"`: Apple's `AMDRadeonX4100HWLibs.kext` (`_PhwPolaris10_GetCurrentPower`) reads Polaris10's `PPSMC_MSG_GetCurrPkgPwr` (`0x282`) response in Q8.8 fixed-point Watts (`Watts × 256`), whereas `AMDRadeonX4000.kext` (`AMDRadeonX4000_AMDHardware::publishPMStatistics`) divides that raw value by `100` instead of `256`, inflating every reported reading by **`2.56×`** (e.g. `99–101 W` reported at idle ≈ `39 W` actual; `344–407 W` reported under load ≈ `134–159 W` actual). This is strictly a telemetry scaling bug — the RX 580 SMU's hardware power/thermal limits operate in real Watts.
 
 ### Remaining Work
 
 - **Release promotion:** `pipeline/profiles/macpro71.json` is still marked `"release": false` while end-to-end validation continues.
-- **Hardware validation on PC:** Full verification across fresh installs for `golden-gate-amd-metal-polaris`, `golden-gate-native-metal-framebuffer`, peripherals (Ethernet, AX210 Wi-Fi/HeliPort, Bluetooth, ALC892 audio, USB port map), and desktop/Metal apps beyond `iconservicesagent`.
+- **Hardware validation on PC:** Full verification across fresh installs for `golden-gate-amd-metal-polaris`, `golden-gate-native-metal-framebuffer`, peripherals (Ethernet, AX210 Wi-Fi/`AirportItlwm`, Bluetooth, ALC892 audio, USB port map), and desktop/Metal apps beyond `iconservicesagent`.
 - **RX 580 media, OpenGL, and OpenCL acceleration:** recipe `golden-gate-amd-media-gl` (macpro71 pack) gives hardware H.264/HEVC encode and decode, the accelerated OpenGL renderer, and (since r3) OpenCL GPU compute via Tahoe `25G342`'s `3425AMD` compiler stack, `CVMServer`, and LaunchAgents; booted on the PC on 2026-12-02/03 it works. The first hardware encode of each boot previously stalled about 3 minutes because AMDSupport skipped rewriting the VCE interrupt enable that is lost at boot; r2 fixes that in the System kernel collection, proven on the PC with the same edit made by hand. It is not validated from a built image yet (see its README).
 - **Release provenance:** Record the source commit in `native_metal_framebuffer`'s `build.json` for `pipeline/release-cut`.
 

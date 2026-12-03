@@ -234,7 +234,9 @@ def add_hardware(config, esp, inputs):
 APPLE_NVRAM = '7C436110-AB2A-4BBB-A880-FE41995C9F82'
 OC_NVRAM_GUID = '4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102'
 FORCE_AVX = '-crypt_force_avx'
-REVPATCH = 'sbvmm,memtab,pci,cpuname'
+# Omit memtab,pci: RestrictEvents rewrites MacPro7,1 -> HacPro7,1 in kernel cs_validate_page, which breaks m27's
+# userspace SHA-256 CodeDirectory check on arm64e System Information.app (System Report).
+REVPATCH = 'sbvmm,cpuname'
 BT_FAILED = b'\x00'
 BT_INFO = b'\x00' * 14
 

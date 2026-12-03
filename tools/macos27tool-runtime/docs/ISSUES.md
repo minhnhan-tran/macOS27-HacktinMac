@@ -5188,3 +5188,13 @@ Fix: `src/narrowret_extra.inc`, a hand-maintained table in the generated format,
 and disjoint. Add an entry only with evidence from disassembly: a dirty x86_64 result and an arm64 caller that
 reads the full register.
 
+### `_CPSEqualProcess` (Dock running dots disappearing)
+
+CoreGraphics/SkyLight's `x86_64` `_CPSEqualProcess` returns a 1-byte `Boolean` in `al` and leaves the upper 24 bits of
+`eax` dirty (observed live on `26B131` `m27pc`: unequal PSNs return `rax = 0x021dfff84a2ae900`, `al = 0x00`,
+`w0 = 0x4a2ae900`; equal PSNs return `0x021dfff84a2ae901`). `Dock` (`arm64e`) calls `__CPSEqualProcess` in
+`handleApplicationDeathNotification:time:data:asn:` (`0x10004e240`) and branches on `cbnz w0` (`0x10004e244`).
+Whenever any unrelated process exited, `Dock` treated `_CPSEqualProcess == false` as true on the first running tile,
+clearing one running indicator dot per process death left-to-right across the Dock. Added `{"__CPSEqualProcess", 'B'}`
+to `src/narrowret_extra.inc`.
+
