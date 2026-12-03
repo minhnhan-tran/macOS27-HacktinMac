@@ -232,7 +232,11 @@ def add_hardware(config, esp, inputs):
 
 
 APPLE_NVRAM = '7C436110-AB2A-4BBB-A880-FE41995C9F82'
+OC_NVRAM_GUID = '4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102'
 FORCE_AVX = '-crypt_force_avx'
+REVPATCH = 'sbvmm,memtab,pci,cpuname'
+BT_FAILED = b'\x00'
+BT_INFO = b'\x00' * 14
 
 
 def force_avx(config):
@@ -242,6 +246,37 @@ def force_avx(config):
     if FORCE_AVX not in args:
         args.append(FORCE_AVX)
     nvram['boot-args'] = ' '.join(args)
+
+
+def nvram_settings(config):
+    """Sync RestrictEvents revpatch and BlueToolFixup Bluetooth NVRAM defaults from the PC's OC 1.0.8 EFI."""
+    nvram = config.setdefault('NVRAM', {})
+    add = nvram.setdefault('Add', {})
+    oc = add.setdefault(OC_NVRAM_GUID, {})
+    oc['revpatch'] = REVPATCH
+    delete = nvram.setdefault('Delete', {}).setdefault(OC_NVRAM_GUID, [])
+    if 'revpatch' not in delete:
+        delete.append('revpatch')
+    apple = add.setdefault(APPLE_NVRAM, {})
+    apple.setdefault('bluetoothExternalDongleFailed', BT_FAILED)
+    apple.setdefault('bluetoothinternalControllerinfo', BT_INFO)
+
+
+def drivers(config, esp):
+    """Ensure OC 1.0.8 Driver schema (HideVerbose) and enable ResetNvramEntry.efi when staged in Drivers/."""
+    entries = config.setdefault('UEFI', {}).setdefault('Drivers', [])
+    for entry in entries:
+        entry.setdefault('HideVerbose', False)
+    if (esp/'EFI/OC/Drivers/ResetNvramEntry.efi').is_file() and not any(
+            e.get('Path') == 'ResetNvramEntry.efi' for e in entries):
+        entries.append({
+            'Arguments': '',
+            'Comment': '',
+            'Enabled': True,
+            'HideVerbose': False,
+            'LoadEarly': False,
+            'Path': 'ResetNvramEntry.efi',
+        })
 
 
 def serial(length):
@@ -273,6 +308,8 @@ def main(argv):
     hardware = add_hardware(config, esp, inputs)
     board(config, esp)
     force_avx(config)
+    nvram_settings(config)
+    drivers(config, esp)
     fresh = platform(config)
     path.write_bytes(plistlib.dumps(config))
     print('opencore-macpro71: SMBIOS %s (%s), VirtualSMC and CryptexFixup after Lilu, %s, kexts %s, quirks set: %s' % (

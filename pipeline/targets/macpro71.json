@@ -6,6 +6,9 @@
  "generic": true,
  "efi_build": {
   "base": "qemu_reference",
+  "extra_drivers": [
+   "ResetNvramEntry.efi"
+  ],
   "comment": "Same ESP base as generic: the qemu_reference_efi row (OpenCore on OVMF: EFI/BOOT/BOOTx64.efi, the path non-Apple firmware starts) with the pinned OpenCore release's binaries; the PC's UEFI starts that path, there is no Apple firmware."
  },
  "facts": {
@@ -177,7 +180,10 @@
    "booter-quirk:RebuildAppleMemoryMap": "rebuilds the UEFI memory map into the layout macOS accepts (real UEFI, PC working EFI)",
    "booter-quirk:SyncRuntimePermissions": "syncs the runtime permissions with the rebuilt memory map (PC working EFI)",
    "uefi-quirk:ReleaseUsbOwnership": "takes USB from the firmware so it does not keep the xHCI after handoff (PC working EFI)",
-   "device:PciRoot(0x0)/Pci(0x2,0x0)": "the Intel UHD 630 (PCI 00:02.0, 8086:9BC5) of the macpro71 PC: AAPL,ig-platform-id 0300c89b, as the PC's own working EFI sets it (headless iGPU beside the RX 580)"
+   "device:PciRoot(0x0)/Pci(0x2,0x0)": "the Intel UHD 630 (PCI 00:02.0, 8086:9BC5) of the macpro71 PC: AAPL,ig-platform-id 0300c89b, as the PC's own working EFI sets it (headless iGPU beside the RX 580)",
+   "nvram-add:4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102:revpatch=sbvmm,memtab,pci,cpuname": "RestrictEvents on MacPro7,1 non-Apple PC (PC working OC 1.0.8 EFI): suppresses MacPro7,1 ECC RAM and PCIe slot notifications, sets CPU marketing name, and enables VMM board-id reporting",
+   "nvram-add:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothExternalDongleFailed": "BlueToolFixup (PC working OC 1.0.8 EFI): clears stale macOS Bluetooth external-dongle failure flag",
+   "nvram-add:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothinternalControllerinfo": "BlueToolFixup (PC working OC 1.0.8 EFI): initializes internal Bluetooth controller info NVRAM buffer"
   }
  }
 }

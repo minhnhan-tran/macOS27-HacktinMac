@@ -1,5 +1,5 @@
 #!/bin/sh
-# The ESP's OpenCore binaries are already the OpenCore 1.0.5 release golden-run chose (RELEASE by default, DEBUG when
+# The ESP's OpenCore binaries are already the OpenCore 1.0.8 release golden-run chose (RELEASE by default, DEBUG when
 # the assembly says "opencore": "debug"): pipeline/stages/build-efi.py replaces every *.efi of OCLP's generated EFI
 # from that archive. This recipe adds only the image's kernel
 # repairs, kexts and configuration.

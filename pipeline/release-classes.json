@@ -459,9 +459,9 @@
   },
   "opencore_release": {
    "class": "download",
-   "name": "OpenCore-1.0.5-RELEASE.zip",
-   "url": "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.5/OpenCore-1.0.5-RELEASE.zip",
-   "reason": "acidanthera OpenCore 1.0.5 RELEASE (third-party; size checked)"
+   "name": "OpenCore-1.0.8-RELEASE.zip",
+   "url": "https://github.com/acidanthera/OpenCorePkg/releases/download/1.0.8/OpenCore-1.0.8-RELEASE.zip",
+   "reason": "acidanthera OpenCore 1.0.8 RELEASE (third-party; size checked)"
   },
   "ocbinarydata_hfsplus": {
    "class": "download",

@@ -130,6 +130,30 @@ class QemuReference(unittest.TestCase):
                 self.assertTrue((esp/name).exists(), name)
             self.assertFalse((esp/'System').exists())
 
+    def test_qemu_reference_extra_drivers(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            ref, oc, target = fixtures(root)
+            with zipfile.ZipFile(oc, 'a') as z:
+                z.writestr('X64/EFI/OC/Drivers/ResetNvramEntry.efi', b'reset-nvram')
+            data = json.loads(target.read_text())
+            data['efi_build']['extra_drivers'] = ['ResetNvramEntry.efi']
+            target.write_text(json.dumps(data))
+            esp = root/'esp'
+            result = BUILD['build'](root/'no-oclp', None, target, 'rev', oc, esp, ref)
+            self.assertEqual((esp/'EFI/OC/Drivers/ResetNvramEntry.efi').read_bytes(), b'reset-nvram')
+            self.assertIn('EFI/OC/Drivers/ResetNvramEntry.efi', result['opencore_replaced'])
+
+    def test_qemu_reference_extra_drivers_missing_refuses(self):
+        with tempfile.TemporaryDirectory() as td:
+            root = Path(td)
+            ref, oc, target = fixtures(root)
+            data = json.loads(target.read_text())
+            data['efi_build']['extra_drivers'] = ['Missing.efi']
+            target.write_text(json.dumps(data))
+            with self.assertRaises(ValueError):
+                BUILD['build'](root/'no-oclp', None, target, 'rev', oc, root/'esp', ref)
+
 
 if __name__ == '__main__':
     unittest.main()

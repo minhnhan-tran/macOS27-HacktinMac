@@ -2,4 +2,4 @@
 # base qemu_reference and tools/kernel-foundation vm-esp --reference. Made by pipeline/unpack/qemu-reference from rows
 # opencore_release, oclp_source, ocbinarydata_hfsplus and virtualsmc_release (pipeline/make-on-mac).
 # hash: without build.json  # the producer's record: a remake of the same tree matches
-57e3f1c3c1dc590b514abe2fdcda7e57773c5b46dbcc6d03f0f6817e30891c98 store/artifacts/qemu-reference-efi-20261117
+12f3c319dde7d224ccee3e9e8f3503cfbc486a538fa4ce134aa5f4f89a5a2dbe store/artifacts/qemu-reference-efi-20261203

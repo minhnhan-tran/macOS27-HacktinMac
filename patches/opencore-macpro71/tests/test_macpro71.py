@@ -211,6 +211,37 @@ class Generic(unittest.TestCase):
         order = [l.split('#')[0].strip() for l in (TOP/'pipeline/order.txt').read_text().splitlines()]
         self.assertLess(order.index('opencore-macpro71'), order.index('macos27tool-opencore'))
 
+    def test_oc108_drivers_and_nvram_synced(self):
+        (self.tmp/'esp/EFI/OC/Drivers').mkdir(parents=True, exist_ok=True)
+        (self.tmp/'esp/EFI/OC/Drivers/ResetNvramEntry.efi').write_bytes(b'reset-nvram')
+        config = self.run_it()
+        self.assertTrue(all(d.get('HideVerbose') is False for d in config['UEFI']['Drivers']))
+        self.assertIn('ResetNvramEntry.efi', [d['Path'] for d in config['UEFI']['Drivers']])
+        self.assertEqual(config['NVRAM']['Add'][G['OC_NVRAM_GUID']]['revpatch'], G['REVPATCH'])
+        self.assertIn('revpatch', config['NVRAM']['Delete'][G['OC_NVRAM_GUID']])
+        self.assertEqual(config['NVRAM']['Add'][G['APPLE_NVRAM']]['bluetoothExternalDongleFailed'], b'\x00')
+        self.assertEqual(config['NVRAM']['Add'][G['APPLE_NVRAM']]['bluetoothinternalControllerinfo'], b'\x00' * 14)
+
+    @unittest.skipUnless((TOP/'store/inputs/opencore-release-1.0.8/OpenCore-1.0.8-RELEASE.zip').is_file(),
+                         'needs OpenCore 1.0.8 archive in store/')
+    def test_ocvalidate_108_passes_on_real_reference(self):
+        rows = runpy.run_path(str(TOP/'pipeline/lock.py'))['rows'](str(TOP/'pipeline/inputs/25G342'))
+        real = Path(rows['qemu_reference_efi'][1])
+        if not real.is_dir():
+            self.skipTest('needs qemu_reference_efi row')
+        shutil.rmtree(self.tmp/'ref'); shutil.copytree(real, self.tmp/'ref')
+        (self.tmp/'esp/EFI/OC/config.plist').write_bytes((real/'EFI/OC/config.plist').read_bytes())
+        (self.tmp/'esp/EFI/OC/Drivers').mkdir(parents=True, exist_ok=True)
+        (self.tmp/'esp/EFI/OC/Drivers/ResetNvramEntry.efi').write_bytes(b'reset-nvram')
+        self.run_it()
+        with zipfile.ZipFile(TOP/'store/inputs/opencore-release-1.0.8/OpenCore-1.0.8-RELEASE.zip') as z:
+            z.extract('Utilities/ocvalidate/ocvalidate', self.tmp)
+        ocv = self.tmp/'Utilities/ocvalidate/ocvalidate'
+        ocv.chmod(0o755)
+        import subprocess
+        r = subprocess.run([str(ocv), str(self.tmp/'esp/EFI/OC/config.plist')], capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+
 
 if __name__ == '__main__':
     unittest.main()

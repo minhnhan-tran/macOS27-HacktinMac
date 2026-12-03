@@ -29,7 +29,7 @@ ROOT = Path(__file__).resolve().parents[2]
 SETTINGS = {'sip_status', 'secure_status', 'serial_settings', 'opencore_debug',
             'showpicker', 'oc_timeout', 'disable_mediaanalysisd', 'boot_efi'}
 BASES = ('oclp', 'qemu_reference')
-REFERENCE_KEYS = {'base', 'comment'}
+REFERENCE_KEYS = {'base', 'comment', 'extra_drivers'}
 
 
 def base_of(recipe, name):
@@ -81,6 +81,22 @@ def build_reference(recipe, target, opencore, selected, reference, out):
         work = Path(temporary)/'esp'
         config = vm_esp['reference_tree'](reference, work)
         replaced = release_binaries(work, opencore)
+        extra = recipe['efi_build'].get('extra_drivers', [])
+        if not isinstance(extra, list) or not all(isinstance(d, str) and '/' not in d and d.endswith('.efi') for d in extra):
+            raise ValueError('target %s: "efi_build" extra_drivers must be *.efi filenames' % target.stem)
+        if extra:
+            drivers_dir = work/'EFI/OC/Drivers'
+            drivers_dir.mkdir(parents=True, exist_ok=True)
+            with zipfile.ZipFile(opencore) as release:
+                members = set(release.namelist())
+                for name in extra:
+                    member = 'X64/EFI/OC/Drivers/' + name
+                    if member not in members:
+                        raise ValueError('OpenCore archive %s lacks %s' % (opencore.name, member))
+                    (drivers_dir/name).write_bytes(release.read(member))
+                    rel = 'EFI/OC/Drivers/' + name
+                    if rel not in replaced:
+                        replaced.append(rel)
         apfs = work/'EFI/OC/Drivers/apfs_aligned.efi'
         if apfs.is_file():
             vm_esp['add_apfs_driver'](config, work, apfs)

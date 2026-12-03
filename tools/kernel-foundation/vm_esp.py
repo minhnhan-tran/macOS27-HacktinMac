@@ -39,7 +39,7 @@ def add_apfs_driver(config, out, apfs):
         shutil.copy2(apfs, dest)
     if not any(entry['Path'] == apfs.name for entry in config['UEFI']['Drivers']):
         config['UEFI']['Drivers'].append(dict(Arguments='', Comment=apfs.name,
-            Enabled=True, LoadEarly=False, Path=apfs.name))
+            Enabled=True, HideVerbose=False, LoadEarly=False, Path=apfs.name))
     config['UEFI']['APFS']['GlobalConnect'] = True
 
 

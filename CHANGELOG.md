@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.15] — 2026-12-03
+
+### Changed
+- `pipeline/inputs`, `pipeline/release-classes.json`, `pipeline/unpack/qemu-reference.plist`, `tools/kernel-foundation/vm_esp.py`: bump pinned OpenCore RELEASE/DEBUG inputs from `1.0.5` to `1.0.8`, add `HideVerbose: false` on `UEFI.Drivers` entries required by OpenCore `1.0.8` `ocvalidate`, and refresh `qemu_reference_efi`.
+- `pipeline/stages/build-efi.py`, `pipeline/targets/macpro71.json`, `patches/opencore-macpro71` r6: sync live PC OpenCore `1.0.8` EFI changes (`ResetNvramEntry.efi` via `efi_build.extra_drivers`, `HideVerbose: false` on `UEFI.Drivers`, `RestrictEvents` `revpatch=sbvmm,memtab,pci,cpuname` under `4D1FDA02-...`, and `BlueToolFixup` NVRAM keys `bluetoothExternalDongleFailed` and `bluetoothinternalControllerinfo` with documented `opencore_reasons`).
+
+## [0.5.14] — 2026-12-03
+
+### Fixed
+- `macos27tool-runtime`: replaced `dladdr()` calls that only inspect the containing Mach-O header or image path
+  (`dli_fbase` / `dli_fname`) with `dyld_image_header_containing_address` / `dyld_image_path_containing_address`
+  (`m27_dyld_image_header`, `m27_dyld_image_path`, `m27_sv_image_header`, `m27_sv_is_native_addr`), eliminating
+  `dyld`'s global lock and linear `NListSymbolTable::findClosestDefinedSymbol` scan on hot Swift value walks.
+  Live sampling on `m27pc` (`WindowManager`) showed ~89–100% of active `CA::Transaction::commit` CPU stuck in
+  `native_tag_witnesses()` -> `dladdr()` -> `findClosestDefinedSymbol`, causing >600 ms CoreAnimation fence timeouts
+  during app/tab switches. Also added a lock-free `MH_DYLIB_IN_CACHE` address memo for `m27_sv_is_native_addr`,
+  `m27_gmap` memoization for top-level `scalar_only()` in `Recipe.c`, and lock-free `plan_map` lookup in
+  `swiftvalue.c`'s `prepare()`. Deployed to `m27pc` (`disk1s2` snapshot `XID 790015`) and verified live:
+  `WindowManager` main-thread `CA::Transaction::commit` dropped from ~89–100% active stalls to 0.0% idle
+  (5 samples across 8 app switches) with zero `WindowServer` fence timeouts.
+
 ## [0.5.13] — 2026-12-02
 
 ### Fixed
