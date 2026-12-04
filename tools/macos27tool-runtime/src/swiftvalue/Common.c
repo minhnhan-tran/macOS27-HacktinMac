@@ -8,11 +8,13 @@
 #include <mach-o/loader.h>
 #include <stdbool.h>
 #include <stdint.h>
+#include <stdlib.h>
 #include <string.h>
 #ifdef M27_SWIFT_VALUE_RUNTIME
 #include "m27/macho.h"
 #include "m27/dlsym_once.h"
 #include "m27/runtime.h"
+#include "TypeMemo.h"
 #endif
 extern const struct mach_header *dyld_image_header_containing_address(const void *addr);
 
@@ -692,16 +694,43 @@ static bool string_payload(const void *m, const unsigned char *value, unsigned d
  * whose live representation already shares the native String ownership domain.
  * Do not recursively admit arbitrary foreign payloads just because their
  * enclosing enum is resilient. No discriminator bytes are guessed here. */
-static bool resilient_string_enum(const void *type,const char *desc)
+/* Its shape (everything but the loaded-image check) depends on the metadata
+ * alone and is memoized per type (TypeMemo.h): every guest swift_dynamicCast
+ * walks its values, and resolving the payload name was a large share of that
+ * walk. A payload name that does not resolve now is not recorded. */
+typedef struct { const void *type; bool shape; } string_enum_memo;
+static m27_sv_memo string_enum_memos;
+
+static int string_enum_shape(const char *desc)   /* 1 yes, 0 no, -1 unresolved */
 {
     unsigned payloads = u32(desc + 20), empties = u32(desc + 24);
     const char *fields = relative(desc + 16);
     if (payloads != 1 || !empties || empties > 63 || !fields ||
-        u32(fields + 8) != (12u << 16 | 2) || u32(fields + 12) != 1 + empties ||
-        !string_payload(field_type(fields + 16,desc),NULL,0)) return false;
+        u32(fields + 8) != (12u << 16 | 2) || u32(fields + 12) != 1 + empties) return 0;
     for (unsigned i = 1; i <= empties; ++i)
-        if (u32(fields + 16 + 12*i) || relative(fields + 20 + 12*i)) return false;
-    return m27_sv_native_resilient_enum(type);
+        if (u32(fields + 16 + 12*i) || relative(fields + 20 + 12*i)) return 0;
+    if (u32(fields + 16) || !relative(fields + 20)) return 0;   /* field_type's own refusals */
+    const void *payload = field_type(fields + 16,desc);
+    if (!payload) return -1;
+    return string_payload(payload,NULL,0) ? 1 : 0;
+}
+
+static bool resilient_string_enum(const void *type,const char *desc)
+{
+    const string_enum_memo *known = m27_sv_memo_find(&string_enum_memos,type);
+    bool shape;
+    if (known) shape = known->shape;
+    else {
+        int r = string_enum_shape(desc);
+        if (r < 0) return false;
+        shape = r == 1;
+        string_enum_memo *made = malloc(sizeof *made);
+        if (made) {
+            made->type = type; made->shape = shape;
+            if (m27_sv_memo_add(&string_enum_memos,type,made) != made) free(made);
+        }
+    }
+    return shape && m27_sv_native_resilient_enum(type);
 }
 #endif
 

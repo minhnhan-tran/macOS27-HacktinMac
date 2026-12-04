@@ -217,6 +217,10 @@ jitlocktest: $(B)/libm27.dylib $(B)/m27
 	OUT=$(abspath $(B))/jitlock LIB=$(B) tests/host/jitlock.sh
 
 # m27's growable maps (src/gmap.c): capacity, lock-free reads while they grow, fork.
+$(B)/test_typememo: tests/host/typememo.c src/swiftvalue/TypeMemo.h $(MIN_STAMP)
+	@mkdir -p $(B)
+	$(CC) $(CFLAGS) -o $@ tests/host/typememo.c -lpthread && codesign -s - -f $@
+
 $(B)/test_gmap: tests/host/gmap.c src/gmap.c include/m27/gmap.h $(MIN_STAMP)
 	@mkdir -p $(B)
 	$(CC) $(CFLAGS) -o $@ tests/host/gmap.c src/gmap.c -lpthread && codesign -s - -f $@
@@ -285,13 +289,14 @@ $(B)/test_round16: tests/aot/round16.c $(B)/libm27core.a
 $(B)/test_ioreg: tests/host/ioreg.c src/ioreg.c $(MIN_STAMP)
 	$(CC) $(CFLAGS) -framework CoreFoundation -o $@ $< && codesign -s - -f $@
 
-unit: $(B)/test_round16 $(B)/test_helper_descriptor $(B)/test_jit_vector $(B)/test_imm_cond $(B)/opts_test $(B)/logd_test $(B)/test_abi_layout $(B)/test_macho $(B)/test_images $(B)/test_identity $(B)/test_ifunit $(B)/test_gmap $(B)/test_x86args $(B)/test_ioreg $(B)/test_native_callback $(B)/test_narrowret
+unit: $(B)/test_round16 $(B)/test_helper_descriptor $(B)/test_jit_vector $(B)/test_imm_cond $(B)/opts_test $(B)/logd_test $(B)/test_abi_layout $(B)/test_macho $(B)/test_images $(B)/test_identity $(B)/test_ifunit $(B)/test_gmap $(B)/test_x86args $(B)/test_ioreg $(B)/test_native_callback $(B)/test_narrowret $(B)/test_typememo
 	timeout -s KILL 30 $(B)/test_ioreg
 	timeout -s KILL 120 $(B)/test_round16
 	timeout -s KILL 90 $(B)/test_helper_descriptor
 	timeout -s KILL 240 $(B)/test_jit_vector
 	$(B)/test_imm_cond
 	timeout -s KILL 120 $(B)/test_gmap
+	timeout -s KILL 60 $(B)/test_typememo
 	timeout -s KILL 30 $(B)/test_native_callback
 	timeout -s KILL 60 $(B)/test_x86args
 	$(B)/test_narrowret

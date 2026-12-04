@@ -4,11 +4,14 @@
 #include "Enum.h"
 #include <dlfcn.h>
 #include <stddef.h>
+#include <stdbool.h>
+#include <stdlib.h>
 #include <string.h>
 #ifdef M27_SWIFT_VALUE_RUNTIME
 #include "m27/runtime.h"
 #include "m27/macho.h"
 #include "m27/dlsym_once.h"
+#include "TypeMemo.h"
 #endif
 #define SWIFT __attribute__((swiftcall))
 typedef const void *SWIFT resolve_fn(const char *, size_t, const void *, const void *const *);
@@ -33,52 +36,106 @@ static const witnesses *vwt(const void *type) { return ((const witnesses *const 
  * largest payload size in *maximum. Returns the payload case count, or zero.
  * Says nothing about the layout. */
 enum { MAX_EMPTY = 1u << 16 };
+/* An enum's direct cases as enum_cases reads them, derived from its metadata
+ * once per type (TypeMemo.h): every guest swift_dynamicCast walks its values,
+ * and resolving each payload's mangled name was most of that walk's cost.
+ * COUNT 0 records a structural refusal; a payload name that does not resolve
+ * (its image not yet loaded) is not recorded, so it is tried again. */
+typedef struct {
+    const void *type;
+    unsigned count, field_kind, empty;
+    uint64_t largest;
+    const void *const *payloads;   /* COUNT entries */
+} enum_memo;
+typedef struct { enum_memo head; const void *payloads[M27_SV_MAX_ENUM_PAYLOADS]; } enum_memo_scratch;
+static m27_sv_memo enum_memos;
+
+/* The memo of TYPE, or NULL when it cannot be derived now. When it cannot be
+ * stored (allocation, a full probe window) it is derived into SCRATCH. */
+static const enum_memo *enum_memo_of(const void *type, enum_memo_scratch *scratch)
+{
+    const enum_memo *known = m27_sv_memo_find(&enum_memos, type);
+    if (known) return known;
+    kind_fn *kind = M27_DLSYM("swift_getMetadataKind");
+    resolve_fn *resolve = M27_DLSYM("swift_getTypeByMangledNameInContext2");
+    if (!type || !kind || !resolve) return NULL;
+    const void *payloads[M27_SV_MAX_ENUM_PAYLOADS];
+    unsigned count = 0, empty = 0, field_kind = 0;
+    uint64_t largest = 0;
+    bool refused = true;
+    do {
+        if (kind(type) != 0x201) break;
+        const void *const *m = type;
+        const char *desc = m[1];
+        const witnesses *v = vwt(type);
+        /* Context kind Enum=18, generic flag bit7. */
+        count = u32(desc + 20) & 0xffffff;
+        empty = u32(desc + 24);
+        if ((u32(desc) & 0x1f) != 0x12 || !count || count > M27_SV_MAX_ENUM_PAYLOADS || empty > MAX_EMPTY ||
+            v->size < 2 || v->size > 4096) break;
+        const char *fields = relative(desc + 16);
+        /* Direct cases only, ordinary 12-byte records. */
+        if (!fields || u16(fields + 10) != 12 || u32(fields + 12) != count + empty) break;
+        field_kind = u16(fields + 8);
+        bool clean = true;
+        for (unsigned e = 0; clean && e < empty; ++e) {
+            const char *record = fields + 16 + 12 * (count + e);
+            if (u32(record) || relative(record + 4)) clean = false;
+        }
+        if (!clean) break;
+        unsigned i = 0;
+        for (; i < count; ++i) {
+            const char *record = fields + 16 + 12 * i;
+            if (u32(record) & 1) break;       /* indirect case */
+            const char *name = relative(record + 4);
+            if (!name) break;
+            size_t length = 0;
+            while (length < 4096 && name[length]) {
+                unsigned c = (unsigned char)name[length++];
+                if (c >= 1 && c <= 0x17) length += 4;
+                else if (c >= 0x18 && c <= 0x1f) length += sizeof(void *);
+            }
+            if (length >= 4096) break;
+            /* Non-generic runtime-sized enums have no generic argument vector.
+             * Their tuple payloads can still depend on resilient external types;
+             * the caller's layout checks apply. */
+            payloads[i] = resolve(name, length, desc, (u32(desc) & 0x80) ? m + 2 : NULL);
+            if (!payloads[i]) return NULL;    /* unresolved now: not recorded */
+            uint64_t size = vwt(payloads[i])->size;
+            if (size > largest) largest = size;
+        }
+        if (i == count) refused = false;
+    } while (0);
+    if (refused) count = 0;
+    enum_memo *made = malloc(sizeof(enum_memo) + sizeof(void *) * count);
+    if (made) {
+        const void **copy = (const void **)(made + 1);
+        made->type = type; made->count = count; made->field_kind = field_kind; made->empty = empty;
+        made->largest = largest; made->payloads = copy;
+        for (unsigned i = 0; i < count; ++i) copy[i] = payloads[i];
+        const enum_memo *stored = m27_sv_memo_add(&enum_memos, type, made);
+        if (stored == made) return made;
+        free(made);
+        if (stored) return stored;   /* another thread's, identical */
+    }
+    enum_memo *e = &scratch->head;
+    e->type = type; e->count = count; e->field_kind = field_kind; e->empty = empty; e->largest = largest;
+    e->payloads = scratch->payloads;
+    for (unsigned i = 0; i < count; ++i) scratch->payloads[i] = payloads[i];
+    return e;
+}
+
 /* The same with LEAST payload cases at the least (direct_cases: 2). */
 static int enum_cases(const void *type, unsigned field_kind, unsigned least, const void **payloads, unsigned *empty_out,
                       uint64_t *maximum)
 {
-    kind_fn *kind = M27_DLSYM("swift_getMetadataKind");
-    resolve_fn *resolve = M27_DLSYM("swift_getTypeByMangledNameInContext2");
-    if (!type || !kind || !resolve || kind(type) != 0x201) return 0;
-    const void *const *m = type;
-    const char *desc = m[1];
-    const witnesses *v = vwt(type);
-    /* Context kind Enum=18, generic flag bit7. */
-    unsigned count = u32(desc + 20) & 0xffffff;
-    unsigned empty = u32(desc + 24);
-    if ((u32(desc) & 0x1f) != 0x12 || count < least || count > M27_SV_MAX_ENUM_PAYLOADS || empty > MAX_EMPTY ||
-        v->size < 2 || v->size > 4096) return 0;
-    const char *fields = relative(desc + 16);
-    /* Direct cases only, ordinary 12-byte records. */
-    if (!fields || u16(fields + 8) != field_kind || u16(fields + 10) != 12 || u32(fields + 12) != count + empty) return 0;
-    for (unsigned e = 0; e < empty; ++e) {
-        const char *record = fields + 16 + 12 * (count + e);
-        if (u32(record) || relative(record + 4)) return 0;
-    }
-    uint64_t largest = 0;
-    for (unsigned i = 0; i < count; ++i) {
-        const char *record = fields + 16 + 12 * i;
-        if (u32(record) & 1) return 0;       /* indirect case */
-        const char *name = relative(record + 4);
-        if (!name) return 0;
-        size_t length = 0;
-        while (length < 4096 && name[length]) {
-            unsigned c = (unsigned char)name[length++];
-            if (c >= 1 && c <= 0x17) length += 4;
-            else if (c >= 0x18 && c <= 0x1f) length += sizeof(void *);
-        }
-        if (length >= 4096) return 0;
-        /* Non-generic runtime-sized enums have no generic argument vector.
-         * Their tuple payloads can still depend on resilient external types;
-         * the caller's layout checks apply. */
-        payloads[i] = resolve(name, length, desc, (u32(desc) & 0x80) ? m + 2 : NULL);
-        if (!payloads[i]) return 0;
-        uint64_t size = vwt(payloads[i])->size;
-        if (size > largest) largest = size;
-    }
-    *empty_out = empty;
-    *maximum = largest;
-    return (int)count;
+    enum_memo_scratch scratch;
+    const enum_memo *e = enum_memo_of(type, &scratch);
+    if (!e || !e->count || e->field_kind != field_kind || e->count < least) return 0;
+    for (unsigned i = 0; i < e->count; ++i) payloads[i] = e->payloads[i];
+    *empty_out = e->empty;
+    *maximum = e->largest;
+    return (int)e->count;
 }
 static int direct_cases(const void *type, unsigned field_kind, const void **payloads, unsigned *empty_out, uint64_t *maximum)
 {

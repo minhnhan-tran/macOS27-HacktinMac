@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.23] — 2026-12-04
+### Changed
+- m27 runtime: the Swift value walk around every guest `swift_dynamicCast` no longer re-resolves enum payload
+  types per value. `enum_cases` and `resilient_string_enum` derive their per-type facts from metadata once and
+  keep them in a lock-free per-type memo (`src/swiftvalue/TypeMemo.h`). Unresolved payload names and the
+  loaded-image check are still evaluated on every call. On m27pc, WindowManager spent about a third of its main
+  thread in this walk during a window drag (`swift_getTypeByMangledName` under `enum_cases` and
+  `resilient_string_enum`, on every Core Animation commit). On the M3 (JIT), a cast-heavy guest benchmark over
+  Foundation resilient enums dropped from 18.1–19.0 s to 7.4–7.9 s. New unit test `test_typememo` (8-thread
+  race, full probe window). `guest/optwitness` and `host/swiftlayout` fail the same way without this change.
+
 ## [0.5.22] — 2026-12-04
 ### Fixed
 - Wi-Fi/network and Bluetooth icons missing from the menu bar on the RX 580 PC. Those items are ControlCenter's, and
