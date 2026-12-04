@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.25] — 2026-12-04
+### Changed
+- m27 runtime: `native_swift_symbol`, asked on every guest call into a native function, now remembers its answer
+  in a hashed 4-way table (4096 sets) instead of a direct-mapped one indexed by `pc >> 2`. The old table aliased
+  functions 16 KB apart, so a UI process calling across many frameworks re-ran `dladdr`, a dyld symbol-table scan.
+  WindowManager on m27pc spent about 6% of its main thread in `dladdr`/`findClosestDefinedSymbol` during a window
+  drag. The full `tests/check.sh` run shows 19 failures; all 19 fail identically on 0.5.22 (`ba7d2587`).
+
 ## [0.5.24] — 2026-12-04
 ### Fixed
 - m27 runtime (0.5.23 memo): `resilient_string_enum` could memoize a "not a String enum" verdict that was only

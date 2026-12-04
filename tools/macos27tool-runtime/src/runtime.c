@@ -572,19 +572,31 @@ const char *m27_guest_symbol_at(uint64_t pc)
  * exactly pc)? Guest functions passed to it are Swift function values: their entries are marked
  * (m27_swift_thunk_for). Also asked when the plan's names are not Swift ones (m27_plan swiftfn, which
  * dladdr cannot replace: it names no symbol for many exported shared-cache functions). Asked when the guest calls it, never on a callback's
- * path; remembered per address in a direct-mapped table. */
+ * path, so on every native call: remembered per address in a hashed 4-way table. dladdr is a symbol-table
+ * scan; a direct-mapped (pc >> 2) table aliased functions 16 KB apart, and a UI process calling across
+ * many frameworks (WindowManager's Core Animation commits) re-ran it for ~6% of its main thread. */
+enum { SWIFT_SYMBOL_SETS = 4096, SWIFT_SYMBOL_WAYS = 4 };
+static uint64_t swift_symbol_memo[SWIFT_SYMBOL_SETS][SWIFT_SYMBOL_WAYS];   /* pc << 1 | answer; 0 empty */
+static unsigned swift_symbol_victim;
+
 static bool native_swift_symbol(uint64_t pc)
 {
-    enum { N = 4096 };
-    static uint64_t memo[N];   /* pc << 1 | answer */
-    uint64_t *e = &memo[(pc >> 2) & (N - 1)], v = __atomic_load_n(e, __ATOMIC_RELAXED);
-    if (v && v >> 1 == pc) return v & 1;
+    uint64_t *set = swift_symbol_memo[(pc * 0x9e3779b97f4a7c15ull) >> 52];   /* 12 bits: SETS */
+    for (unsigned w = 0; w < SWIFT_SYMBOL_WAYS; ++w) {
+        uint64_t v = __atomic_load_n(&set[w], __ATOMIC_RELAXED);
+        if (v && v >> 1 == pc) return v & 1;
+    }
     Dl_info di;
     const char *n = dladdr((void *)(uintptr_t)pc, &di) && di.dli_sname && di.dli_saddr == (void *)(uintptr_t)pc ? di.dli_sname : "";
     bool sw = n[0] == '$' && (n[1] == 's' || n[1] == 'S');
-    __atomic_store_n(e, pc << 1 | sw, __ATOMIC_RELAXED);
+    unsigned w = 0;
+    while (w < SWIFT_SYMBOL_WAYS && __atomic_load_n(&set[w], __ATOMIC_RELAXED)) ++w;
+    if (w == SWIFT_SYMBOL_WAYS)   /* full: replace round-robin (a racing writer only costs a re-ask) */
+        w = __atomic_fetch_add(&swift_symbol_victim, 1, __ATOMIC_RELAXED) % SWIFT_SYMBOL_WAYS;
+    __atomic_store_n(&set[w], pc << 1 | sw, __ATOMIC_RELAXED);
     return sw;
 }
+_Static_assert(SWIFT_SYMBOL_SETS == 1u << 12, "native_swift_symbol hashes to 12 bits");
 
 /* A native Swift function's arguments past x7 that are guest functions get Swift entries
  * (m27_thunk_native_stack_swift): the 8-byte ones of a packed layout (an interface unit's or the call
