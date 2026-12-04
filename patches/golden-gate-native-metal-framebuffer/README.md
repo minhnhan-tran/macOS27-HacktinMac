@@ -22,7 +22,8 @@ row by `make`, and are root:wheel 0644 in a 0755 folder:
   `/System/Library/CoreServices/iconservicesagent` and the Dock's
   `Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper` (r2) and
   `ControlCenter.app/Contents/MacOS/ControlCenter` (r3) and
-  `NotificationCenter.app/Contents/MacOS/NotificationCenter` (r4).
+  `NotificationCenter.app/Contents/MacOS/NotificationCenter` (r4) and
+  `/System/Applications/Maps.app/Contents/MacOS/Maps` (r5).
 
 The m27 runtime's native preload (m27 0.5.0 and later, from `macos27tool-runtime`) loads the library
 into the programs listed in its `.programs` file. The hook therefore runs after `macos27tool-runtime`.
@@ -56,6 +57,11 @@ NEEDS VALIDATION: the image built with this patch has not booted yet. The same t
 and app icons are drawn.
 
 ## Revisions
+- r5 2026-12-04 Adds Maps to the program list. Maps draws its Liquid Glass popovers (Map Modes) with the same
+  framebuffer-reading RenderBox shaders, so without the library the popover's glass background was missing in its
+  lower half (what was behind the window showed through) and the mode thumbnails had grainy, speckled edges. On the
+  m27pc PC (RX 580, 26B131), Maps started with the library draws the Map Modes popover with a solid glass background
+  and clean edges. The library is unchanged (r18).
 - r4 2026-12-04 Adds NotificationCenter to the program list. The desktop widgets are hosted and drawn by
   NotificationCenter with RenderBox shaders that read the framebuffer, so on the RX 580 every widget showed as an empty
   grey tile (the frames were there, the content was not); a 2026-12-03 screenshot on the PC already shows it. On the

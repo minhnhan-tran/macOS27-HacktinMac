@@ -359,10 +359,10 @@ Revision r13, status product. [Recipe](../patches/golden-gate-native-identities/
 
 ## golden-gate-native-metal-framebuffer
 
-Revision r4, status product. [Recipe](../patches/golden-gate-native-metal-framebuffer/README.md)
+Revision r5, status product. [Recipe](../patches/golden-gate-native-metal-framebuffer/README.md)
 
 - `usr/lib/m27/native/libmetal-framebuffer.dylib`: whole file from m27 (row native_metal_framebuffer). The metal-framebuffer fix (patches/golden-gate-metal-framebuffer r18, FB_SYSTEM build) as an m27 native library, signed ad hoc. Installed mode 0644, owner root:wheel.
-- `usr/lib/m27/native/libmetal-framebuffer.programs`: whole file from m27 (row native_metal_framebuffer). The programs m27's native preload loads the library into: /System/Library/CoreServices/iconservicesagent, the Dock's DockHelper, ControlCenter and NotificationCenter. Installed mode 0644, owner root:wheel.
+- `usr/lib/m27/native/libmetal-framebuffer.programs`: whole file from m27 (row native_metal_framebuffer). The programs m27's native preload loads the library into: /System/Library/CoreServices/iconservicesagent, the Dock's DockHelper, ControlCenter, NotificationCenter and Maps. Installed mode 0644, owner root:wheel.
 
 ## golden-gate-root-launchservices
 
