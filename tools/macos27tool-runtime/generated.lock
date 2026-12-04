@@ -155,6 +155,15 @@
       "cache_uuid": "954AA5DE1C5D3D479921AF7AF681D333"
     },
     {
+      "path": "src/swiftcall_gen.inc",
+      "sha256": "15895070a71de3059c47735bae8400b026b1151a51f0e44dc90b1dd6bbe2de4a",
+      "format": 1,
+      "input_kind": "cache",
+      "export_id": "f40b847154bd074e",
+      "os_build": "26B131",
+      "cache_uuid": "954AA5DE1C5D3D479921AF7AF681D333"
+    },
+    {
       "path": "src/swiftwalk_gen.inc",
       "sha256": "9df1b2543909e4aef0a9e69ed26a0740bdbfe04162ac1fb738ee50d5966b94b7",
       "format": 1,

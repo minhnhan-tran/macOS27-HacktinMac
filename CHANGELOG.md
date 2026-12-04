@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.29] — 2026-12-04
+### Fixed
+- m27 runtime `generated.lock`: added the missing entry for `src/swiftcall_gen.inc`. It was committed in 0.5.7
+  without one, so `host/contract` failed. It comes from the same 26B131 export as `src/swiftwalk_gen.inc` (export id
+  `f40b847154bd074e`, cache 954AA5DE…). `m27-contract check` now reports "keeps its contract".
+
 ## [0.5.28] — 2026-12-04
 ### Docs
 - `docs/ISSUES.md` (WindowManager drag lag): corrected the root-cause attribution. In the original profile, the
