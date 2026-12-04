@@ -5208,20 +5208,24 @@ Root cause, from a spindump of the original runtime (273 main-thread samples dur
 own bridging overhead, not translated code (under 1%) and not the framework work WindowManager asked for (17%).
 m27's own code took 62%, and native work it ran for itself took another 21%. Two code paths were the avoidable part:
 
-1. **Cast-walk type facts** (`src/swiftvalue.c` `m27_swift_dyncast_before`/`_after` → `certified_patches` →
-   `collect_patches` → `src/swiftvalue/Enum.c` `enum_cases`, `src/swiftvalue/Common.c` `resilient_string_enum`).
-   These took about 31% of samples. Around every guest `swift_dynamicCast`, the walk re-resolved each enum
-   payload's mangled name with `swift_getTypeByMangledNameInContext2`, per value and per commit. The facts depend
+1. **Swift value walk re-deriving type facts** (`src/swiftvalue.c` `certified_patches` → `collect_patches` →
+   `collect`, which reaches `src/swiftvalue/Enum.c` `enum_cases` and `src/swiftvalue/Common.c`
+   `resilient_string_enum`). This was **57.5%** of the original main-thread samples (157/273), the majority of
+   per-update time. The walk runs on every Swift value crossing the bridge: `m27_swift_witness_native` (55
+   samples), `m27_swift_borrow_to_native` (50) and `m27_swift_native_result_to_guest` (36), plus the
+   `swift_dynamicCast` hooks. **33.3%** (91 samples) of the main thread was spent inside it in
+   `swift_getTypeByMangledName`, re-resolving every enum payload's mangled name on each visit. Those facts depend
    only on the type metadata, which is never freed. Fix: compute them once per type in a lock-free memo
    (`src/swiftvalue/TypeMemo.h`). Unresolved names and the loaded-image check are never memoized (0.5.24 closed a
    case where a transient "no" was).
 2. **Symbol-cache eviction** (`src/runtime.c` `native_swift_symbol`, asked on every guest call into native code).
-   This took about 6% of samples. The direct-mapped memo indexed by `pc >> 2` aliased functions 16 KB apart, so
+   This was a secondary cost, hidden behind (1) in the original profile. Once (1) was fixed (0.5.24 profile,
+   300 samples), it was 6% (18 samples in `dladdr`/`findClosestDefinedSymbol`). The direct-mapped memo indexed by `pc >> 2` aliased functions 16 KB apart, so
    commits that call across many frameworks kept evicting entries and re-running `dladdr`, a dyld symbol-table
    scan (`findClosestDefinedSymbol`). Fix: a hashed 4-way set-associative table.
 
 Measured on `m27pc` (dtrace count of `CA::Transaction::commit()` during a 5 s drag, same boot conditions, caches
-rebuilt): 17.2 → 32–34 commits/s, 64–68 → 32–38 ms CPU per commit. In a profile after the fix, `dyld` time is gone
-and the cast walk is down from 31% to 13%. The remaining overhead is per-argument checks in `prepare_arg_in`
+rebuilt): 17.2 → 32–34 commits/s, 64–68 → 32–38 ms CPU per commit. In the post-fix profile (300 samples), `swift_getTypeByMangledName` and `dyld` are at 0, and the
+value walk is down from 57.5% to 34%. The remaining overhead is per-argument checks in `prepare_arg_in`
 (about 16%: `heap_guest_block`, `m27_image_for_addr`) and Swift witness conversion in `m27_swift_witness_native`
 (about 17%).

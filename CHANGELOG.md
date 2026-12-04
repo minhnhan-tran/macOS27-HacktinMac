@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.28] — 2026-12-04
+### Docs
+- `docs/ISSUES.md` (WindowManager drag lag): corrected the root-cause attribution. In the original profile, the
+  Swift value walk (`certified_patches` → `collect`, reached from the witness, borrow, result and cast bridges)
+  took 57.5% of the main thread, and its per-visit `swift_getTypeByMangledName` re-resolution took 33.3%. The
+  `native_swift_symbol` eviction (6%) only showed once that was fixed, so it isn't counted in the original profile.
+
 ## [0.5.27] — 2026-12-04
 ### Fixed
 - m27 runtime Makefile: `OSO` (`-Wl,-oso_prefix,$(CURDIR)/`) is now quoted too. In a checkout whose path contains a
