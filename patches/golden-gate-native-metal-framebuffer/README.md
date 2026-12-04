@@ -18,8 +18,9 @@ row by `make`, and are root:wheel 0644 in a 0755 folder:
   - It rewrites each pipeline that reads the framebuffer so that it reads textures instead, at
     pipeline compile time.
   - The compile has a time limit, and the original shader is used on any failure.
-- **`libmetal-framebuffer.programs`:** the programs to load the library into. Only
-  `/System/Library/CoreServices/iconservicesagent` is listed.
+- **`libmetal-framebuffer.programs`:** the programs to load the library into:
+  `/System/Library/CoreServices/iconservicesagent` and the Dock's
+  `Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper` (r2).
 
 The m27 runtime's native preload (m27 0.5.0 and later, from `macos27tool-runtime`) loads the library
 into the programs listed in its `.programs` file. The hook therefore runs after `macos27tool-runtime`.
@@ -42,6 +43,8 @@ On the PC after install:
 - `log show --last 10m --predicate 'eventMessage CONTAINS "metal-framebuffer"'` shows `metal-framebuffer:` lines
   from iconservicesagent.
 - The Dock and Finder show app icons, not transparent squares.
+- `vmmap $(pgrep -u 501 -x DockHelper) | grep libmetal-framebuffer` shows the library once the Dock menu has
+  opened, and a Dock icon's right-click menu has its glass background.
 
 ## Validation
 
@@ -49,5 +52,9 @@ NEEDS VALIDATION: the image built with this patch has not booted yet. The same t
 and app icons are drawn.
 
 ## Revisions
+- r2 2026-12-04 Adds DockHelper to the program list (issue #15). The Dock's right-click menu window
+  belongs to DockHelper, which draws its glass with RenderBox shaders that read the framebuffer. The RX 580
+  driver accepts them but draws them empty, so the menu showed text with no background. With DockHelper
+  listed, the m27pc PC (RX 580, 26B131) drew the menu's glass. The library is unchanged (r18).
 - r1 2026-11-30 First version: metal-framebuffer r18 plus iconservicesagent's program list. Both files are
   byte-identical to the ones running on the PC.

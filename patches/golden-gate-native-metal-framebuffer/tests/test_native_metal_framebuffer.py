@@ -18,11 +18,6 @@ class Recipe(unittest.TestCase):
         self.assertEqual(self.recipe['inputs'], ['native_metal_framebuffer'])
         self.assertEqual(self.recipe['requires']['gpu'], ['amd-polaris'])
 
-    def test_program_list_is_the_icon_service_only(self):
-        lines = [l for l in (HERE / 'src/libmetal-framebuffer.programs').read_text().splitlines()
-                 if l.strip() and not l.startswith('#')]
-        self.assertEqual(lines, ['/System/Library/CoreServices/iconservicesagent'])
-
     def test_after_the_runtime_in_the_macpro71_set(self):
         names = [l.split()[0] for l in (TOP / 'pipeline/sets/macpro71.txt').read_text().splitlines()
                  if l.strip() and not l.startswith('#')]
@@ -42,6 +37,24 @@ class Recipe(unittest.TestCase):
                             (TOP / 'patches/golden-gate-metal-framebuffer/build/src/encoder.m').read_text()).group(1))
         self.assertIn(f'r{rev}', (TOP / 'pipeline/inputs/golden/26B131/native_metal_framebuffer').read_text())
 
+
+
+class Programs(unittest.TestCase):
+    DOCKHELPER = '/System/Library/CoreServices/Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper'
+
+    def entries(self):
+        lines = (HERE / 'src/libmetal-framebuffer.programs').read_text().splitlines()
+        return [l for l in lines if l and not l.startswith('#')]
+
+    def test_lists_icon_service_and_dock_helper(self):
+        # The Dock menu window belongs to DockHelper, whose RenderBox glass reads the framebuffer:
+        # without the library there the menu has no background on the RX 580 (issue #15).
+        self.assertEqual(self.entries(), ['/System/Library/CoreServices/iconservicesagent', self.DOCKHELPER])
+
+    def test_entries_are_absolute_system_paths(self):
+        for e in self.entries():
+            self.assertTrue(e.startswith('/System/Library/'), e)
+            self.assertEqual(e, e.strip(), e)
 
 class Hook(unittest.TestCase):
     def run_hook(self, with_runtime=True):

@@ -1,5 +1,5 @@
 # metal-framebuffer icon fix r18 (patches/golden-gate-metal-framebuffer, FB_SYSTEM build) as an m27 native library,
-# with its program list (iconservicesagent only): the two files running on the MSI B460M PC (RX 580), where the
-# Dock and the icon service draw icons with it. Made by patches/golden-gate-native-metal-framebuffer/make.
+# with its program list (iconservicesagent and DockHelper): the two files running on the MSI B460M PC (RX 580), where the
+# Dock and the icon service draw icons with it, and DockHelper draws the Dock menu's glass (issue #15). Made by patches/golden-gate-native-metal-framebuffer/make.
 # hash: without build.json  # the build record: a remake of the same files matches
-428a87729a2814213b6b9eac0024c649c6450b2e763698b25a2beb49823b81c4 store/artifacts/native-metal-framebuffer-26B131-r18
+94453d223ef336733ae4899ee1c85f8bca057588d0643819e335cf0114befaf1 store/artifacts/native-metal-framebuffer-26B131-r18-p2

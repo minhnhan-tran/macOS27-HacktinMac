@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.20] — 2026-12-04
+### Fixed
+- `golden-gate-native-metal-framebuffer` r2: the Dock's right-click menu had no glass background on the RX 580 (issue #15).
+  The menu window belongs to `DockHelper`, which draws the glass with RenderBox shaders that read the framebuffer; the
+  AMD driver accepts those shaders but draws them empty, and m27 loaded `libmetal-framebuffer.dylib` into
+  `iconservicesagent` only. `libmetal-framebuffer.programs` now also lists `DockHelper` (row artifact
+  `native-metal-framebuffer-26B131-r18-p2`, same r18 library). Verified on the PC: DockHelper maps the library and
+  the Dock menu draws its glass. Test `Programs` pins the list.
+
 ## [0.5.19] — 2026-12-04
 
 ### Fixed
