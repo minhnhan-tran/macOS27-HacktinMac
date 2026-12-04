@@ -1,9 +1,10 @@
 #!/bin/sh
 # Makes row amd_metal_polaris: five Tahoe 25G342 images cut from the x86_64h OS cache (row tahoe_os_cache_x86_64h)
-# by tools/cache-dylib, checked (Haswell target), signed ad hoc, under OUT/root at their System paths.
+# by tools/cache-dylib, checked (Haswell target), the driver's Managed buffers made Shared (src/managed_to_shared.py),
+# signed ad hoc, under OUT/root at their System paths.
 # Usage: patches/golden-gate-amd-metal-polaris/make OUT   (OUT under store/artifacts; prints the row hash)
 set -eu
-OUT=${1:?output folder, e.g. store/artifacts/amd-metal-polaris-25G342-r1}
+OUT=${1:?output folder, e.g. store/artifacts/amd-metal-polaris-25G342-r2}
 TOP=$(cd "$(dirname "$0")/../.." && pwd); cd "$TOP"
 CACHE=store/inputs/25G342/os-cryptex-x86_64h
 [ ! -e "$OUT" ] || { echo "make: $OUT exists" >&2; exit 1; }
@@ -15,6 +16,7 @@ for img in AMDMTLBronzeDriver.bundle/Contents/MacOS/AMDMTLBronzeDriver AMDShared
     n=$(basename "$img")
     python3.14 -I tools/cache-dylib/cache_dylib.py extract "$CACHE" x86_64h "$X/$img" "$W/$n" --report "$W/$n.json" >/dev/null
     python3.14 -I tools/cache-dylib/check.py --cpu haswell "$W/$n" "$W/$n.json" >/dev/null
+    [ "$n" != AMDMTLBronzeDriver ] || python3.14 -I patches/golden-gate-amd-metal-polaris/src/managed_to_shared.py "$W/$n"
     codesign -f -s - "$W/$n" 2>/dev/null
     chmod 755 "$W/$n"
     mkdir -p "$OUT/root$X/$(dirname "$img")"
@@ -26,7 +28,7 @@ out = pathlib.Path(sys.argv[1])
 files = {str(p.relative_to(out / 'root')): hashlib.sha256(p.read_bytes()).hexdigest()
          for p in sorted((out / 'root').rglob('*')) if p.is_file()}
 rev = subprocess.run(['git', 'rev-parse', '--short', 'HEAD'], capture_output=True, text=True).stdout.strip()
-json.dump({'producer': 'patches/golden-gate-amd-metal-polaris/make (tools/cache-dylib r10, check.py --cpu haswell)',
+json.dump({'producer': 'patches/golden-gate-amd-metal-polaris/make (tools/cache-dylib r10, check.py --cpu haswell, managed_to_shared)',
            'repo_commit': rev, 'files': files}, open(out / 'build.json', 'w'), indent=1, sort_keys=True)
 sys.path.insert(0, 'pipeline'); import lock
 print(lock.content_sha256(str(out), without=('build.json',)), out)

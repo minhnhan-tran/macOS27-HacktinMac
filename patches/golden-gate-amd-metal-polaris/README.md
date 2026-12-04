@@ -31,12 +31,20 @@ The Metal plug-in name is the kext's, not this recipe's: the PC's installed Syst
 AMDRadeonX4000 with `AMDMTLBronzeDriver.bundle` among its bundles and the `AMDMTLBronzeDriver` / `BronzeMtlDevice`
 names the accelerator publishes as `MetalPluginName` / `MetalPluginClassName`, so only the code was missing.
 
+`make` rewrites two sites in the driver with `src/managed_to_shared.py`: `-[BronzeMtlDevice
+newBufferWithLength:options:]` and `newBufferWithBytes:length:options:` clear storage bit 4 (`and r9b, 0xef`,
+22 bytes re-encoded in place) so a Managed buffer is created Shared. macOS 27's QuartzCore writes the Liquid Glass
+vertex/uniform ring buffers (Managed on a discrete GPU) after or outside its `didModifyRange:` flushes, so the GPU drew
+glass from stale data on alternate frames: the ABAB glass flicker / black sidebar of Issue #1. Shared buffers are
+GPU-visible system memory with nothing to flush. Live on the PC (Finder sidebar hover, 3 captures each): 2/2/40
+luminance jumps before, 0/0/0 with the buffers Shared.
+
 The kc-hook refuses a System without the two bundles, then installs the files root:wheel 0755,
 restricted. It runs after golden-gate-corespotlight-compat and before golden-gate-native-identities.
 
 ## Build
 
-    patches/golden-gate-amd-metal-polaris/make store/artifacts/amd-metal-polaris-25G342-r1
+    patches/golden-gate-amd-metal-polaris/make store/artifacts/amd-metal-polaris-25G342-r2
 
 prints the row hash (without `build.json`); a remake from the same cache matches.
 
@@ -52,4 +60,5 @@ NEEDS VALIDATION: not booted. Symbol-level only: whether the Tahoe driver works 
 whether 27 maps the ad hoc signed driver into WindowServer, only a boot on the PC shows.
 
 ## Revisions
+- r2 2026-12-04 Managed buffers created Shared (src/managed_to_shared.py): fixes the Liquid Glass ABAB flicker (Issue #1); row amd-metal-polaris-25G342-r2.
 - r1 2026-11-27 Initial (product, not validated): Tahoe 25G342's AMDMTLBronzeDriver, AMDShared, libSC, libAMDIL902, libGCNASM from row amd_metal_polaris, macpro71 pack.

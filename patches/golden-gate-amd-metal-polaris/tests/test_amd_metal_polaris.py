@@ -73,6 +73,23 @@ class Hook(unittest.TestCase):
 
 
 class Sets(unittest.TestCase):
+    def test_managed_to_shared_rewrites_both_sites_once(self):
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('m2s', UNIT / 'src' / 'managed_to_shared.py')
+        m2s = importlib.util.module_from_spec(spec); spec.loader.exec_module(m2s)
+        olds = [bytes.fromhex(o) for o, _ in m2s.SITES.values()]
+        news = [bytes.fromhex(n) for _, n in m2s.SITES.values()]
+        blob = b'\x90' * 64 + olds[0] + b'\xcc' * 32 + olds[1] + b'\x90' * 16
+        out = m2s.patch(blob)
+        self.assertEqual(len(out), len(blob))
+        for o, n in zip(olds, news):
+            self.assertEqual(out.count(n), 1); self.assertEqual(out.count(o), 0)
+            self.assertTrue(n.endswith(bytes.fromhex('4180e1ef')))   # and r9b, 0xef: Managed (0x10) -> Shared
+        with self.assertRaises(SystemExit):
+            m2s.patch(out)   # refuses to patch twice
+        with self.assertRaises(SystemExit):
+            m2s.patch(blob + olds[0])   # refuses an ambiguous match
+
     def test_only_the_macpro71_set_holds_the_recipe(self):
         holders = sorted(p.name for p in (TOP / 'pipeline/sets').glob('*.txt')
                          if any(line.split('#')[0].split() == [NAME] for line in p.read_text().splitlines()))

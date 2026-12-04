@@ -21,7 +21,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 | dev-keepawake | r3 | dev | post | yes | dev-alpha-v0.1.0, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27 | - |
 | dev-session | r2 | dev | post | yes | dev-alpha-v0.1.0, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27 | dev_session_config 8786bcbc session.conf |
 | golden-gate-amd-media-gl | r3 | product | oclp-hook | yes | macpro71 | amd_media_gl 3cd29bbc amd-media-gl-25G342-r3 |
-| golden-gate-amd-metal-polaris | r1 | product | oclp-hook | yes | macpro71 | amd_metal_polaris c597ce72 amd-metal-polaris-25G342-r1 |
+| golden-gate-amd-metal-polaris | r2 | product | oclp-hook | yes | macpro71 | amd_metal_polaris 87f6c437 amd-metal-polaris-25G342-r2 |
 | golden-gate-appstore-slices | r6 | diagnostic | post | yes | dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-metal27, golden-gate | appstore_slice_guard f61a65ee appstore-slices-20261114-5b3f353e7405 (m27-patcher 1ee6d4a8) |
 | golden-gate-av1-encoder-x86 | r4 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131 | - |
 | golden-gate-corespotlight-compat | r9 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | corespotlight_compat_shim 7f7f5fcc corespotlight_compat.dylib (m27-patcher 177dc8a1) |
@@ -145,7 +145,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
   - `System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64.plist`: from Tahoe donor (row amd_media_gl)
   - `System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64_1.plist`: from Tahoe donor (row amd_media_gl)
   - `System/Library/KernelCollections/SystemKernelExtensions.kc`: edited (1 edit) from m27 · darwin27-kernel's System kernel collection (linked on the target by its kc-hook, or its prelinked copy)
-- **golden-gate-amd-metal-polaris** r1
+- **golden-gate-amd-metal-polaris** r2
   - `System/Library/Extensions/AMDMTLBronzeDriver.bundle/Contents/MacOS/AMDMTLBronzeDriver`: from Tahoe donor (row amd_metal_polaris)
   - `System/Library/Extensions/AMDShared.bundle/Contents/MacOS/AMDShared`: from Tahoe donor (row amd_metal_polaris)
   - `System/Library/Extensions/AMDShared.bundle/Contents/PlugIns/libSC.dylib`: from Tahoe donor (row amd_metal_polaris)

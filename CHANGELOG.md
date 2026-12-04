@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.19] — 2026-12-04
+
+### Fixed
+- `patches/golden-gate-amd-metal-polaris` (r2), `pipeline/inputs/25G342/amd_metal_polaris` (row `amd-metal-polaris-25G342-r2`): Liquid Glass ABAB flicker / black Finder sidebar on the RX 580 (Issue #1). New `src/managed_to_shared.py` re-encodes the inner-initializer argument setup in `-[BronzeMtlDevice newBufferWithLength:options:]` and `newBufferWithBytes:length:options:` (22 bytes each, in place) to add `and r9b, 0xef`, so `MTLResourceStorageModeManaged` buffers are created `Shared`. macOS 27 QuartzCore writes the glass vertex/uniform ring buffers (Managed on a discrete GPU) after or outside its `didModifyRange:` flushes, so the GPU drew glass from stale data on alternate frames. Verified on the PC after reboot: Finder-sidebar hover, 5 captures, 0 luminance jumps (was 2/2/40 per capture).
+
 ## [0.5.18] — 2026-12-03
 
 ### Fixed
