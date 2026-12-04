@@ -24,7 +24,7 @@ ARCH      := -arch x86_64 -mmacosx-version-min=$(MACOS_MIN) -march=x86-64-v2
 # map and libm27core.a carry no file times (ZERO_AR_DATE), so the same commit
 # gives the same bytes in any checkout, worktree or rebuild.
 export ZERO_AR_DATE := 1
-REPRO     := -ffile-prefix-map=$(CURDIR)=.
+REPRO     := '-ffile-prefix-map=$(CURDIR)=.'   # quoted: the checkout path may contain spaces
 # TEST_SWITCHES=1: a build that reads the test-only switches (M27_LIBVAL_USER,
 # M27_SIGRETURN_USER, ...; src/aot_policy.c). Never the build that ships.
 ifdef TEST_SWITCHES

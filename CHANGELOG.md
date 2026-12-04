@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.26] — 2026-12-04
+### Fixed
+- m27 runtime Makefile: `REPRO` (`-ffile-prefix-map=$(CURDIR)=.`) is now quoted. In a checkout whose path contains
+  a space, it split into two arguments and broke `fuzz-smoke` and the AOT CPU-profile builds. `make` and
+  `make fuzz-smoke` now work from the real path.
+
+### Measured
+- WindowManager on m27pc during a 5 s window drag, counting Core Animation commits with dtrace, before vs after
+  0.5.23–0.5.25 (same boot conditions, caches rebuilt): 17.2 → 32–34 commits/s, 64–68 → 32–38 ms CPU per commit.
+
 ## [0.5.25] — 2026-12-04
 ### Changed
 - m27 runtime: `native_swift_symbol`, asked on every guest call into a native function, now remembers its answer
