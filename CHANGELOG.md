@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.32] — 2026-12-04
+### Fixed
+- System apps' Liquid Glass popovers on the RX 580 (`golden-gate-native-metal-framebuffer` r6): `libmetal-framebuffer`
+  is now loaded into every arm64e app in /System/Applications and /System/Applications/Utilities (64 apps).
+  - Calendar's Add Event popover had no glass background: the year view showed through New Event / New Reminder. That
+    is the same RenderBox framebuffer-read failure as Maps' Map Modes (r5).
+  - Windows, sidebars and menus drew correctly without the library. It leaves pipelines that don't read their
+    attachments unchanged.
+  - Verified on m27pc after a reboot: Calendar, Notes, System Settings, Music, Photos and Reminders have the library
+    mapped and run normally, and Calendar's popover draws with a solid background. No new crashes; the WeatherMenu
+    crash was already there.
+  - Artifact `native-metal-framebuffer-26B131-r18-p6`. The library is unchanged.
+
 ## [0.5.31] — 2026-12-04
 ### Fixed
 - Maps' Map Modes popover on the RX 580 (`golden-gate-native-metal-framebuffer` r5): `libmetal-framebuffer` is now

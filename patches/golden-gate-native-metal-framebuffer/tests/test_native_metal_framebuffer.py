@@ -55,8 +55,22 @@ class Programs(unittest.TestCase):
         # ControlCenter draws the menu-bar Wi-Fi and Bluetooth icons the same way; without it they are blank.
         # NotificationCenter draws the desktop widgets the same way; without it they are empty grey tiles.
         # Maps draws its Map Modes popover glass the same way; without it the background is missing.
-        self.assertEqual(self.entries(), ['/System/Library/CoreServices/iconservicesagent', self.DOCKHELPER,
-                                          self.CONTROLCENTER, self.NOTIFICATIONCENTER, self.MAPS])
+        self.assertEqual(self.entries()[:5], ['/System/Library/CoreServices/iconservicesagent', self.DOCKHELPER,
+                                              self.CONTROLCENTER, self.NOTIFICATIONCENTER, self.MAPS])
+
+    def test_lists_the_system_apps(self):
+        # r6: the apps' Liquid Glass popovers read the framebuffer as well (Calendar's Add Event popover had no
+        # background); every arm64e app in /System/Applications{,/Utilities} on 26B131 is listed, once each.
+        e = self.entries()
+        self.assertEqual(len(e), len(set(e)))
+        apps = [x for x in e if x.startswith('/System/Applications/')]
+        self.assertGreaterEqual(len(apps), 60)
+        for x in ('/System/Applications/Calendar.app/Contents/MacOS/Calendar',
+                  '/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal',
+                  '/System/Applications/System Settings.app/Contents/MacOS/System Settings'):
+            self.assertIn(x, apps)
+        for x in apps:
+            self.assertRegex(x, r'^/System/Applications/(Utilities/)?[^/]+\.app/Contents/MacOS/[^/]+$')
 
     def test_entries_are_absolute_system_paths(self):
         for e in self.entries():

@@ -1,5 +1,5 @@
 {
- "revision": 5,
+ "revision": 6,
  "pack": "macpro71",
  "stage": "oclp-hook",
  "inputs": [
@@ -39,7 +39,7 @@
    "origin": {
     "kind": "m27",
     "row": "native_metal_framebuffer",
-    "note": "the programs m27's native preload loads the library into: /System/Library/CoreServices/iconservicesagent, the Dock's DockHelper, ControlCenter, NotificationCenter and Maps"
+    "note": "the programs m27's native preload loads the library into: /System/Library/CoreServices/iconservicesagent, the Dock's DockHelper, ControlCenter, NotificationCenter, Maps and the system apps"
    },
    "install": {
     "mode": "0644",

@@ -4,3 +4,69 @@
 /System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
 /System/Library/CoreServices/NotificationCenter.app/Contents/MacOS/NotificationCenter
 /System/Applications/Maps.app/Contents/MacOS/Maps
+# r6: every arm64e app in /System/Applications and /System/Applications/Utilities on 26B131 (their
+# Liquid Glass popovers read the framebuffer too: Calendar's Add Event popover had no background)
+/System/Applications/App Store.app/Contents/MacOS/App Store
+/System/Applications/Apps.app/Contents/MacOS/Apps
+/System/Applications/Automator.app/Contents/MacOS/Automator
+/System/Applications/Books.app/Contents/MacOS/Books
+/System/Applications/Calculator.app/Contents/MacOS/Calculator
+/System/Applications/Calendar.app/Contents/MacOS/Calendar
+/System/Applications/Chess.app/Contents/MacOS/Chess
+/System/Applications/Clock.app/Contents/MacOS/Clock
+/System/Applications/Contacts.app/Contents/MacOS/Contacts
+/System/Applications/Dictionary.app/Contents/MacOS/Dictionary
+/System/Applications/FaceTime.app/Contents/MacOS/FaceTime
+/System/Applications/FindMy.app/Contents/MacOS/FindMy
+/System/Applications/Font Book.app/Contents/MacOS/Font Book
+/System/Applications/Freeform.app/Contents/MacOS/Freeform
+/System/Applications/Games.app/Contents/MacOS/Games
+/System/Applications/Home.app/Contents/MacOS/Home
+/System/Applications/Image Capture.app/Contents/MacOS/Image Capture
+/System/Applications/Image Playground.app/Contents/MacOS/Image Playground
+/System/Applications/Journal.app/Contents/MacOS/Journal
+/System/Applications/Mail.app/Contents/MacOS/Mail
+/System/Applications/Messages.app/Contents/MacOS/Messages
+/System/Applications/Mission Control.app/Contents/MacOS/Mission Control
+/System/Applications/Music.app/Contents/MacOS/Music
+/System/Applications/News.app/Contents/MacOS/News
+/System/Applications/Notes.app/Contents/MacOS/Notes
+/System/Applications/Passwords.app/Contents/MacOS/Passwords
+/System/Applications/Phone.app/Contents/MacOS/Phone
+/System/Applications/Photo Booth.app/Contents/MacOS/Photo Booth
+/System/Applications/Photos.app/Contents/MacOS/Photos
+/System/Applications/Podcasts.app/Contents/MacOS/Podcasts
+/System/Applications/Preview.app/Contents/MacOS/Preview
+/System/Applications/QuickTime Player.app/Contents/MacOS/QuickTime Player
+/System/Applications/Reminders.app/Contents/MacOS/Reminders
+/System/Applications/Shortcuts.app/Contents/MacOS/Shortcuts
+/System/Applications/Siri AI.app/Contents/MacOS/Siri AI
+/System/Applications/Siri.app/Contents/MacOS/Siri
+/System/Applications/Stickies.app/Contents/MacOS/Stickies
+/System/Applications/Stocks.app/Contents/MacOS/Stocks
+/System/Applications/System Settings.app/Contents/MacOS/System Settings
+/System/Applications/TV.app/Contents/MacOS/TV
+/System/Applications/TextEdit.app/Contents/MacOS/TextEdit
+/System/Applications/Time Machine.app/Contents/MacOS/Time Machine
+/System/Applications/Tips.app/Contents/MacOS/Tips
+/System/Applications/VoiceMemos.app/Contents/MacOS/VoiceMemos
+/System/Applications/Weather.app/Contents/MacOS/Weather
+/System/Applications/iPhone Mirroring.app/Contents/MacOS/iPhone Mirroring
+/System/Applications/Utilities/Activity Monitor.app/Contents/MacOS/Activity Monitor
+/System/Applications/Utilities/AirPort Utility.app/Contents/MacOS/AirPort Utility
+/System/Applications/Utilities/Audio MIDI Setup.app/Contents/MacOS/Audio MIDI Setup
+/System/Applications/Utilities/Bluetooth File Exchange.app/Contents/MacOS/Bluetooth File Exchange
+/System/Applications/Utilities/ColorSync Utility.app/Contents/MacOS/ColorSync Utility
+/System/Applications/Utilities/Console.app/Contents/MacOS/Console
+/System/Applications/Utilities/Digital Color Meter.app/Contents/MacOS/Digital Color Meter
+/System/Applications/Utilities/Disk Utility.app/Contents/MacOS/Disk Utility
+/System/Applications/Utilities/Grapher.app/Contents/MacOS/Grapher
+/System/Applications/Utilities/Magnifier.app/Contents/MacOS/Magnifier
+/System/Applications/Utilities/Migration Assistant.app/Contents/MacOS/Migration Assistant
+/System/Applications/Utilities/Print Center.app/Contents/MacOS/Print Center
+/System/Applications/Utilities/Screen Sharing.app/Contents/MacOS/Screen Sharing
+/System/Applications/Utilities/Screenshot.app/Contents/MacOS/Screenshot
+/System/Applications/Utilities/Script Editor.app/Contents/MacOS/Script Editor
+/System/Applications/Utilities/System Information.app/Contents/MacOS/System Information
+/System/Applications/Utilities/Terminal.app/Contents/MacOS/Terminal
+/System/Applications/Utilities/VoiceOver Utility.app/Contents/MacOS/VoiceOver Utility
