@@ -20,7 +20,8 @@ row by `make`, and are root:wheel 0644 in a 0755 folder:
   - The compile has a time limit, and the original shader is used on any failure.
 - **`libmetal-framebuffer.programs`:** the programs to load the library into:
   `/System/Library/CoreServices/iconservicesagent` and the Dock's
-  `Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper` (r2).
+  `Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper` (r2) and
+  `ControlCenter.app/Contents/MacOS/ControlCenter` (r3).
 
 The m27 runtime's native preload (m27 0.5.0 and later, from `macos27tool-runtime`) loads the library
 into the programs listed in its `.programs` file. The hook therefore runs after `macos27tool-runtime`.
@@ -45,6 +46,8 @@ On the PC after install:
 - The Dock and Finder show app icons, not transparent squares.
 - `vmmap $(pgrep -u 501 -x DockHelper) | grep libmetal-framebuffer` shows the library once the Dock menu has
   opened, and a Dock icon's right-click menu has its glass background.
+- The menu bar shows the Wi-Fi/network and Bluetooth icons, and `vmmap $(pgrep -u 501 -x ControlCenter) | grep
+  libmetal-framebuffer` shows the library.
 
 ## Validation
 
@@ -52,6 +55,12 @@ NEEDS VALIDATION: the image built with this patch has not booted yet. The same t
 and app icons are drawn.
 
 ## Revisions
+- r3 2026-12-04 Adds ControlCenter to the program list. The menu-bar Wi-Fi/network and Bluetooth
+  items are ControlCenter's, and their icons are drawn by RenderBox shaders that read the framebuffer, so on the
+  RX 580 they came out blank: the items were there (clicking the blank Bluetooth slot opened its popup) but showed
+  nothing. The library has to be loaded when ControlCenter starts; loading it later doesn't help. On the m27pc PC
+  (RX 580, 26B131), ControlCenter started with the library draws both icons. MenuBarAgent doesn't need it. The
+  library is unchanged (r18).
 - r2 2026-12-04 Adds DockHelper to the program list (issue #15). The Dock's right-click menu window
   belongs to DockHelper, which draws its glass with RenderBox shaders that read the framebuffer. The RX 580
   driver accepts them but draws them empty, so the menu showed text with no background. With DockHelper

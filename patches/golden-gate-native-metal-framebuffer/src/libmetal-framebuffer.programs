@@ -1,3 +1,4 @@
 # m27 loads libmetal-framebuffer.dylib into these programs only (runtime-update.sh, m27 0.5.0)
 /System/Library/CoreServices/iconservicesagent
 /System/Library/CoreServices/Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper
+/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter

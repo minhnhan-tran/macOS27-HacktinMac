@@ -38,7 +38,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | golden-gate-metal27 | r6 | oclp-hook | dev |  |  |  |  |  | **needs** | r6 2026-11-17 `requires`: os 26B131, donor 25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces |
 | golden-gate-model-gates-mbp92 | r1 | oclp-hook | product |  | x |  |  |  | **needs** | r1 2026-11-17 New (GEN1): golden-gate-userspace's model-gates edit, declared for pack mbp92; the 9,2 and its n |
 | golden-gate-native-identities | r13 | oclp-hook | product |  | x | x |  |  | **needs** | r13 2026-11-20 Skip `programs.txt` lines whose inserted libraries are not installed on the System image (belon |
-| golden-gate-native-metal-framebuffer | r2 | oclp-hook | product |  |  |  |  |  | **needs** | r2 2026-12-04 Adds DockHelper to the program list (issue #15). The Dock's right-click menu window |
+| golden-gate-native-metal-framebuffer | r3 | oclp-hook | product |  |  |  |  |  | **needs** | r3 2026-12-04 Adds ControlCenter to the program list. The menu-bar Wi-Fi/network and Bluetooth |
 | golden-gate-root-launchservices | r5 | post | experiment | boot-seeds |  |  |  |  | **needs** | r5 2026-11-17 A comment names the test laptop by role, not by model (GEN1, S15). Nothing it installs changes. |
 | golden-gate-shader-caches | r17 | post | product | caches | x |  |  |  | **needs** | r17 2026-11-17 The system accounts' Metal cache files (46, under private/var/folders) are declared `"content": |
 | golden-gate-shared-cache | r11 | oclp-hook | product |  |  |  |  |  | **needs** | r11 2026-11-19 The folded OS cryptex is copied into an image sized to what it holds before it is sealed |

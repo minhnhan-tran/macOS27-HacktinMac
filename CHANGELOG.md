@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.22] — 2026-12-04
+### Fixed
+- Wi-Fi/network and Bluetooth icons missing from the menu bar on the RX 580 PC. Those items are ControlCenter's, and
+  their icons are drawn by RenderBox shaders that read the framebuffer. The AMD driver draws those empty, so the
+  items were in the menu bar but blank (clicking the empty Bluetooth slot still opened its popup).
+  `golden-gate-native-metal-framebuffer` r3 adds `ControlCenter` to `libmetal-framebuffer.programs` (artifact
+  `native-metal-framebuffer-26B131-r18-p3`, same r18 library). Reproduced on m27pc: ControlCenter started with the
+  library draws both icons, started without it they're blank. Loading it after startup has no effect, and
+  MenuBarAgent doesn't need it. Test `Programs` pins the list.
+
 ## [0.5.21] — 2026-12-04
 ### Added
 - `tools/macos27tool-runtime/tests/guest/metaldevice`: a translated arm64e program must get the same Metal device as
