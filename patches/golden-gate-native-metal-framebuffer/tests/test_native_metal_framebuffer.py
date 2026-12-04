@@ -42,17 +42,19 @@ class Recipe(unittest.TestCase):
 class Programs(unittest.TestCase):
     DOCKHELPER = '/System/Library/CoreServices/Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper'
     CONTROLCENTER = '/System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter'
+    NOTIFICATIONCENTER = '/System/Library/CoreServices/NotificationCenter.app/Contents/MacOS/NotificationCenter'
 
     def entries(self):
         lines = (HERE / 'src/libmetal-framebuffer.programs').read_text().splitlines()
         return [l for l in lines if l and not l.startswith('#')]
 
-    def test_lists_icon_service_dock_helper_and_control_center(self):
+    def test_lists_icon_service_dock_helper_control_center_and_notification_center(self):
         # The Dock menu window belongs to DockHelper, whose RenderBox glass reads the framebuffer:
         # without the library there the menu has no background on the RX 580 (issue #15).
         # ControlCenter draws the menu-bar Wi-Fi and Bluetooth icons the same way; without it they are blank.
+        # NotificationCenter draws the desktop widgets the same way; without it they are empty grey tiles.
         self.assertEqual(self.entries(), ['/System/Library/CoreServices/iconservicesagent', self.DOCKHELPER,
-                                          self.CONTROLCENTER])
+                                          self.CONTROLCENTER, self.NOTIFICATIONCENTER])
 
     def test_entries_are_absolute_system_paths(self):
         for e in self.entries():

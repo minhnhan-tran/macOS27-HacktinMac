@@ -1,6 +1,6 @@
 #!/bin/sh
 # golden-gate-native-metal-framebuffer (kc-hook, macpro71 pack): the metal-framebuffer icon fix as an m27 native
-# library, /usr/lib/m27/native/libmetal-framebuffer.dylib, with its program list (.programs: iconservicesagent, DockHelper, ControlCenter),
+# library, /usr/lib/m27/native/libmetal-framebuffer.dylib, with its program list (.programs: iconservicesagent, DockHelper, ControlCenter, NotificationCenter),
 # which m27's native preload loads into the listed programs. On the PC's RX 580 (Metal driver: golden-gate-amd-metal-
 # polaris) it turns the icon service's framebuffer reads into texture reads, so icons are drawn instead of blank.
 # Runs after macos27tool-runtime (which installs /usr/lib/m27 and the libm27 that reads usr/lib/m27/native).

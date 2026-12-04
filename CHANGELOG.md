@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.30] — 2026-12-04
+### Fixed
+- Desktop widgets on the RX 580 (`golden-gate-native-metal-framebuffer` r4): `libmetal-framebuffer` is now loaded
+  into NotificationCenter as well.
+  - NotificationCenter hosts and draws the desktop widgets with RenderBox shaders that read the framebuffer. Without
+    the library, every widget showed as an empty grey tile: the frames were there, the content was not. This is the
+    same root cause as the blank menu-bar icons fixed in 0.5.22 (ControlCenter).
+  - Verified on m27pc after a reboot: NotificationCenter has the library mapped, and the calendar, clock, weather and
+    reminders widgets draw their content.
+  - Row `golden/26B131/native_metal_framebuffer` → artifact `native-metal-framebuffer-26B131-r18-p4`. The library is
+    unchanged; only the `.programs` list grew.
+
 ## [0.5.29] — 2026-12-04
 ### Fixed
 - m27 runtime `generated.lock`: added the missing entry for `src/swiftcall_gen.inc`. It was committed in 0.5.7

@@ -21,7 +21,8 @@ row by `make`, and are root:wheel 0644 in a 0755 folder:
 - **`libmetal-framebuffer.programs`:** the programs to load the library into:
   `/System/Library/CoreServices/iconservicesagent` and the Dock's
   `Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper` (r2) and
-  `ControlCenter.app/Contents/MacOS/ControlCenter` (r3).
+  `ControlCenter.app/Contents/MacOS/ControlCenter` (r3) and
+  `NotificationCenter.app/Contents/MacOS/NotificationCenter` (r4).
 
 The m27 runtime's native preload (m27 0.5.0 and later, from `macos27tool-runtime`) loads the library
 into the programs listed in its `.programs` file. The hook therefore runs after `macos27tool-runtime`.
@@ -55,6 +56,11 @@ NEEDS VALIDATION: the image built with this patch has not booted yet. The same t
 and app icons are drawn.
 
 ## Revisions
+- r4 2026-12-04 Adds NotificationCenter to the program list. The desktop widgets are hosted and drawn by
+  NotificationCenter with RenderBox shaders that read the framebuffer, so on the RX 580 every widget showed as an empty
+  grey tile (the frames were there, the content was not); a 2026-12-03 screenshot on the PC already shows it. On the
+  m27pc PC (RX 580, 26B131), NotificationCenter started with the library draws the widgets' content (calendar, clock,
+  weather, reminders). The library is unchanged (r18).
 - r3 2026-12-04 Adds ControlCenter to the program list. The menu-bar Wi-Fi/network and Bluetooth
   items are ControlCenter's, and their icons are drawn by RenderBox shaders that read the framebuffer, so on the
   RX 580 they came out blank: the items were there (clicking the blank Bluetooth slot opened its popup) but showed

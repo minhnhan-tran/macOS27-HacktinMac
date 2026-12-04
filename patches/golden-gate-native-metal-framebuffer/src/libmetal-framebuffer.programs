@@ -2,3 +2,4 @@
 /System/Library/CoreServices/iconservicesagent
 /System/Library/CoreServices/Dock.app/Contents/XPCServices/DockHelper.xpc/Contents/MacOS/DockHelper
 /System/Library/CoreServices/ControlCenter.app/Contents/MacOS/ControlCenter
+/System/Library/CoreServices/NotificationCenter.app/Contents/MacOS/NotificationCenter
