@@ -5198,3 +5198,30 @@ Whenever any unrelated process exited, `Dock` treated `_CPSEqualProcess == false
 clearing one running indicator dot per process death left-to-right across the Dock. Added `{"__CPSEqualProcess", 'B'}`
 to `src/narrowret_extra.inc`.
 
+
+## WindowManager window-drag lag: per-update bridge overhead (0.5.23–0.5.25)
+
+Symptom: on `m27pc` (RX 580, 26B131), dragging any window was sluggish. `WindowManager` (`arm64e`, translated)
+held one core at 100% and produced 17.2 Core Animation commits/s, against a 75 Hz display. The GPU stayed at 0–1%.
+
+Root cause, from a spindump of the original runtime (273 main-thread samples during a drag): the time was m27's
+own bridging overhead, not translated code (under 1%) and not the framework work WindowManager asked for (17%).
+m27's own code took 62%, and native work it ran for itself took another 21%. Two code paths were the avoidable part:
+
+1. **Cast-walk type facts** (`src/swiftvalue.c` `m27_swift_dyncast_before`/`_after` → `certified_patches` →
+   `collect_patches` → `src/swiftvalue/Enum.c` `enum_cases`, `src/swiftvalue/Common.c` `resilient_string_enum`).
+   These took about 31% of samples. Around every guest `swift_dynamicCast`, the walk re-resolved each enum
+   payload's mangled name with `swift_getTypeByMangledNameInContext2`, per value and per commit. The facts depend
+   only on the type metadata, which is never freed. Fix: compute them once per type in a lock-free memo
+   (`src/swiftvalue/TypeMemo.h`). Unresolved names and the loaded-image check are never memoized (0.5.24 closed a
+   case where a transient "no" was).
+2. **Symbol-cache eviction** (`src/runtime.c` `native_swift_symbol`, asked on every guest call into native code).
+   This took about 6% of samples. The direct-mapped memo indexed by `pc >> 2` aliased functions 16 KB apart, so
+   commits that call across many frameworks kept evicting entries and re-running `dladdr`, a dyld symbol-table
+   scan (`findClosestDefinedSymbol`). Fix: a hashed 4-way set-associative table.
+
+Measured on `m27pc` (dtrace count of `CA::Transaction::commit()` during a 5 s drag, same boot conditions, caches
+rebuilt): 17.2 → 32–34 commits/s, 64–68 → 32–38 ms CPU per commit. In a profile after the fix, `dyld` time is gone
+and the cast walk is down from 31% to 13%. The remaining overhead is per-argument checks in `prepare_arg_in`
+(about 16%: `heap_guest_block`, `m27_image_for_addr`) and Swift witness conversion in `m27_swift_witness_native`
+(about 17%).

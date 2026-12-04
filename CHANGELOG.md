@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.27] — 2026-12-04
+### Fixed
+- m27 runtime Makefile: `OSO` (`-Wl,-oso_prefix,$(CURDIR)/`) is now quoted too. In a checkout whose path contains a
+  space, the `TEST_SWITCHES=1` / `B=build-ts` build failed to link. The guest tests that need the test-switch build
+  (`svfacts`, `svpolicy`, `nativesig`, `eh`, `aotdefault`, `nojit`, …) had been run against the release build, which
+  ignores `M27_SWIFT_VALUE_STRICT` and the other test switches ("ignored (open process)"). That's why they crashed or
+  aborted.
+
+### Docs
+- `tools/macos27tool-runtime/docs/ISSUES.md`: new section "WindowManager window-drag lag: per-update bridge overhead
+  (0.5.23–0.5.25)". It names the root-cause code paths (cast-walk type facts, `native_swift_symbol` memo eviction),
+  the original-code profile split (m27 overhead 82% of the main thread), and the commits/s measurement.
+
 ## [0.5.26] — 2026-12-04
 ### Fixed
 - m27 runtime Makefile: `REPRO` (`-ffile-prefix-map=$(CURDIR)=.`) is now quoted. In a checkout whose path contains

@@ -37,7 +37,7 @@ REPRO     += -DM27_SURVEY_BUILD
 endif
 WARN      := -Wall -Wextra -Wno-unused-parameter -Wno-missing-field-initializers
 CFLAGS    := $(ARCH) -std=gnu11 -O2 -g -ffp-contract=off $(WARN) -Iinclude -Isrc -mcx16 $(REPRO)
-OSO       := -Wl,-oso_prefix,$(CURDIR)/
+OSO       := '-Wl,-oso_prefix,$(CURDIR)/'   # quoted: the checkout path may contain spaces
 # Changing MACOS_MIN in one B rebuilds everything there.
 MIN_STAMP := $(B)/.macos-min-$(MACOS_MIN)
 
