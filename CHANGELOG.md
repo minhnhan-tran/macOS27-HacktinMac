@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.21] — 2026-12-04
+### Added
+- `tools/macos27tool-runtime/tests/guest/metaldevice`: a translated arm64e program must get the same Metal device as
+  native (`MTLCreateSystemDefaultDevice`, `MTLCopyAllDevices`, a cleared 128×128 render target) and a RenderBox
+  `RBDevice`, under JIT, `--interp` and AOT (issue #15). Passes on the M3 and on the RX 580 PC (`AMD Radeon RX 580`,
+  same output as native x86_64). On the PC, a probe injected into the freshly relaunched translated Dock read back
+  `MTLCopyAllDevices` = 1 (`AMD Radeon RX 580`) and `+[RBDevice sharedDefaultDevice]` = `RBDevice`, with no Metal or
+  GPU errors from Dock or DockHelper in the log.
+
 ## [0.5.20] — 2026-12-04
 ### Fixed
 - `golden-gate-native-metal-framebuffer` r2: the Dock's right-click menu had no glass background on the RX 580 (issue #15).
