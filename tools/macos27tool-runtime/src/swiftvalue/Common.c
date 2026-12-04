@@ -659,9 +659,13 @@ static bool scalar_single_enum(const void *type, const void *value, const char *
 /* Frozen String and tuples made solely of String have no fixed payload
  * spare bits in either Darwin64 ABI. Unlike arbitrary aggregate shapes this
  * proof follows exact String identity and every tuple member. */
-static bool string_payload(const void *m, const unsigned char *value, unsigned depth)
+/* *UNRESOLVED is set when the answer may change later in the process (a field
+ * type that does not resolve yet, reflection not available): such a "no" is
+ * not memoized (resilient_string_enum). */
+static bool string_payload(const void *m, const unsigned char *value, unsigned depth, bool *unresolved)
 {
-    if (!m || depth > 8) return false;
+    if (!m) { *unresolved = true; return false; }
+    if (depth > 8) return false;
     const witnesses *v = vwt(m);
     if (!v->size || v->size > 1024 || v->stride != v->size ||
         (v->flags & 255) != 7 || (v->flags & 0x01900000) || v->extra != 0x7fffffff) return false;
@@ -671,7 +675,8 @@ static bool string_payload(const void *m, const unsigned char *value, unsigned d
     count_fn *count = reflect_count_fn();
     offset_fn *offset = reflect_offset_fn();
     field_fn *field = reflect_field_fn();
-    if (!kind || !count || !offset || !field || kind(m) != 0x301) return false;
+    if (!kind || !count || !offset || !field) { *unresolved = true; return false; }
+    if (kind(m) != 0x301) return false;
     intptr_t n = count(m);
     if (n < 1 || n > 64) return false;
     uint64_t end = 0;
@@ -680,9 +685,10 @@ static bool string_payload(const void *m, const unsigned char *value, unsigned d
         const void *child = field(m,i,&info);
         intptr_t at = offset(m,i);
         if (info.free_name) info.free_name(info.name);
-        if (!child || !info.strong || at < 0 || (uint64_t)at != end || end > v->size ||
+        if (!child) { *unresolved = true; return false; }
+        if (!info.strong || at < 0 || (uint64_t)at != end || end > v->size ||
             vwt(child)->size > v->size - end ||
-            !string_payload(child,value ? value + end : NULL,depth + 1)) return false;
+            !string_payload(child,value ? value + end : NULL,depth + 1,unresolved)) return false;
         end += vwt(child)->size;
     }
     return end == v->size;
@@ -712,7 +718,9 @@ static int string_enum_shape(const char *desc)   /* 1 yes, 0 no, -1 unresolved *
     if (u32(fields + 16) || !relative(fields + 20)) return 0;   /* field_type's own refusals */
     const void *payload = field_type(fields + 16,desc);
     if (!payload) return -1;
-    return string_payload(payload,NULL,0) ? 1 : 0;
+    bool unresolved = false;
+    if (string_payload(payload,NULL,0,&unresolved)) return 1;
+    return unresolved ? -1 : 0;
 }
 
 static bool resilient_string_enum(const void *type,const char *desc)
