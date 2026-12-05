@@ -5251,3 +5251,27 @@ Fix:
 - Callees with more than 26 SysV stack slots still need a signature (`M27_KIND_SITEPACK`).
 
 Check: `guest/stackargs` calls a 26-argument native C function (`sh_wide26`).
+
+## imagent abort: IMDPersistenceAgent rejects it (-67050), stale codeid carrier path
+
+Symptom:
+- `imagent` aborted with an Objective-C exception on m27pc about nine times in two days.
+- The crashing call sends `fetchEncodedChatRecordsWithQueryRequest:completionHandler:` (IMDPersistence +0x16a875) to
+  a synchronous XPC proxy. That proxy has already failed: "Received error for synchronous proxy to persistence agent".
+- IMDPersistenceAgent logged "(XPCSupport) Code validity check error: -67050" and "Rejecting connection attempt from
+  client" about 6,200 times in 3 hours. Messages' clients must satisfy `identifier "com.apple.imagent" and anchor
+  apple` (the agent's `_AllowedClients`).
+
+Cause:
+- The `golden-gate-userspace` shared cache on the PC was built before the hao -> m27 rename (6cddf6e7). Its codeid
+  carrier, the `SecCodeCheckValidity` / `SecStaticCodeCheckValidity` hook in Security, therefore reads
+  `/usr/lib/hao/{stub,native}-identities`. `/usr/lib/hao` does not exist, so every m27 stub failed its requirement.
+- `m27_codeid_decide` from this tree (built into a probe that reads `/usr/lib/m27`) accepts the same stub.
+
+Fix on m27pc (2026-12-05):
+- Created `/usr/lib/hao/` on the system volume, with hard links to `/usr/lib/m27/stub-identities` and
+  `native-identities`, then blessed and rebooted.
+- The x86_64 static check now passes, the rejections stopped, and `imagent` no longer reports the proxy error.
+
+Repo follow-up: rebuild the `golden_gate_userspace` cache artifact from this tree so the carrier reads `/usr/lib/m27`,
+then remove the `/usr/lib/hao` links.
