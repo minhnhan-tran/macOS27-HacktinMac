@@ -356,6 +356,12 @@ def root_mode(admitted, rel):
     return 0o755 if admitted[rel][1] & 0o111 else 0o644
 
 
+# Images whose shared cache carries a codeid carrier built before the hao->m27 rename (codeid-carrier-20261117 and
+# older; golden-gate-userspace before r97) read the identity lists from usr/lib/hao. Each list is also installed
+# there, as a copy of its own (never a link: publish replaces by rename, so a hard link would go stale).
+COMPAT_COPIES = {"usr/lib/m27/stub-identities": "usr/lib/hao/stub-identities"}
+
+
 def install_root(admitted, staged, dst, only=None):
     """Install the staged root/ files (those in ONLY, if given) onto DST, root:wheel, 0755 or 0644 (the payload
     file's execute bit), making their directories and usr/lib/m27 (the record's, the AOT caches' parent) 0755.
@@ -364,25 +370,26 @@ def install_root(admitted, staged, dst, only=None):
     plan = []
     for rel in sorted(r for r in staged if r.startswith("root/") and (only is None or r in only)) + [None]:
         name = rel[len("root/"):] if rel else "usr/lib/m27/install.json"
-        d = inside(dst, name)
-        p = dst
-        for part in relative(name)[:-1]:
-            p = os.path.join(p, part)
-            if os.path.lexists(p) and not os.path.isdir(p):
-                raise Unsafe("%s exists and is not a directory" % os.path.relpath(p, dst))
-        if os.path.lexists(d) and not os.path.isfile(d):
-            raise Unsafe("%s is not a regular file (SYSTEM)" % name)
-        plan.append((rel, relative(name)))
+        for each in [name] + ([COMPAT_COPIES[name]] if rel and name in COMPAT_COPIES else []):
+            d = inside(dst, each)
+            p = dst
+            for part in relative(each)[:-1]:
+                p = os.path.join(p, part)
+                if os.path.lexists(p) and not os.path.isdir(p):
+                    raise Unsafe("%s exists and is not a directory" % os.path.relpath(p, dst))
+            if os.path.lexists(d) and not os.path.isfile(d):
+                raise Unsafe("%s is not a regular file (SYSTEM)" % each)
+            plan.append((rel, relative(each), each == name))
     top = os.open(dst, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     n = 0
     try:
-        for rel, parts in plan:
+        for rel, parts, primary in plan:
             dfd = dir_at(top, parts[:-1], create=True)
             try:
                 if rel:
                     with staged.open(rel) as src:
                         publish(dfd, parts[-1], src, root_mode(admitted, rel))
-                    n += 1
+                    n += primary
             finally:
                 os.close(dfd)
     finally:

@@ -42,7 +42,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 | golden-gate-metal-libraries | r23 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131, golden-gate | metallib_repairs_golden_gate 969f39b2 metallib-repairs-26B131-20261112-39a376aa56e7; metal_quad_runtime_golden_gate d0f0f4e3 metal-ballot-runtime-26A428-20261106-e22a06e77430 (m27-patcher 177dc8a1) |
 | golden-gate-metal27 | r6 | dev | oclp-hook | yes | dev-metal27 | metal27_installed ee0a9671 metal27-installed-26B131-20261113-d399c6f3 |
 | golden-gate-model-gates-mbp92 | r1 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131 | - |
-| golden-gate-native-identities | r13 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | golden_gate_userspace 060bd378 payload |
+| golden-gate-native-identities | r14 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | golden_gate_userspace 060bd378 payload |
 | golden-gate-native-metal-framebuffer | r6 | product | oclp-hook | yes | macpro71 | native_metal_framebuffer bcf37f55 native-metal-framebuffer-26B131-r18-p6 |
 | golden-gate-root-launchservices | r5 | experiment | post | no: row root_launchservices_golden_gate | - | root_launchservices_golden_gate - root-launchservices-26B131-not-made-yet |
 | golden-gate-shader-caches | r17 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131 | shader_caches_golden_gate e2d206dc shader-caches-26B131-20261112-3834bc34ea70 |
@@ -54,7 +54,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 | golden-gate-update-policy | r3 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, macpro71 | - |
 | golden-gate-user-seed | r15 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, macpro71 | - |
 | golden-gate-user-template | r11 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, macpro71 | user_template_golden_gate 4e8121b7 user-template-26B131-20261113-96e70e178981 |
-| golden-gate-userspace | r96 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-golden-bootstrap, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | golden_gate_userspace 060bd378 payload; display_state_shim 187c53cd dss_shim.dylib; corewifi_compat ce944f71 corewifi_compat.dylib; display_install_helper - install_dss.py; codeid_carrier 16120d97 codeid-carrier-20261117-002baf5f2e03-ae09c83d (m27-patcher 0ff4a9ae); m27_runtime a5b5961f payload |
+| golden-gate-userspace | r97 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-golden-bootstrap, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | golden_gate_userspace 060bd378 payload; display_state_shim 187c53cd dss_shim.dylib; corewifi_compat ce944f71 corewifi_compat.dylib; display_install_helper - install_dss.py; codeid_carrier 0a97cec5 codeid-carrier-20261205-79fa0238a55c (m27-patcher 0ff4a9ae); m27_runtime a5b5961f payload |
 | golden-gate-wallpaper-export | r1 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, macpro71 | wallpaper_export_golden_gate 089290f7 wallpaper-export-26B131-20261118-f6d4cd4409b6 |
 | golden-gate-wifi-compat | r3 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-golden-bootstrap, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131, golden-gate | io80211_compat c0558983 io80211_compat.dylib (m27-patcher e20a3c31); wifip2p_compat 20822cf1 wifip2p_compat.dylib (m27-patcher 9e30dace) |
 | golden-gate-windowserver-filter | r10 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | windowserver_filter_shim 6cc11d3b windowserver_filter.dylib |
@@ -225,7 +225,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
   - `System/Library/Frameworks/Metal.framework/Versions/A/Metal`: from m27 (row metal27_installed)
 - **golden-gate-model-gates-mbp92** r1
   - `System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64.01`: edited (1 edit) from Apple · RosettaOS x86_64 shared cache (26B131) (row golden_gate_userspace)
-- **golden-gate-native-identities** r13
+- **golden-gate-native-identities** r14
   - `usr/lib/m27/native-identities`: from m27
   - `System/Library/CoreServices/golden-gate-native-identities.json`: from m27
   - `usr/lib/m27/originals/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer`: from Tahoe donor
@@ -273,7 +273,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
   - `Library/User Template/Non_localized/Library/Containers`/ (folder): from every file under it from m27 (row user_template_golden_gate)
   - `Library/User Template/Non_localized/Library/Group Containers`/ (folder): from every file under it from m27 (row user_template_golden_gate)
   - `Library/User Template/Non_localized/Library/Preferences/com.apple.chronod.plist`: from m27 (row user_template_golden_gate)
-- **golden-gate-userspace** r96
+- **golden-gate-userspace** r97
   - `usr/lib/dss_shim.dylib`: from m27 (row display_state_shim)
   - `System/Library/PrivateFrameworks/CoreWiFi.framework/Versions/A/CoreWiFi`: from m27 (row corewifi_compat)
   - `System/Library/LaunchAgents/com.apple.hybridsearchd.plist`: edited (1 edit) from Apple · Golden Gate System volume
@@ -490,7 +490,7 @@ hashes it has. A cell marked * differs from the current one (section 1).
 | Row | 8fb92d5 | b124c40 | e2149e1 | e95b3e5 | b3970b9 | d975f55 | 66d6544 | 6debec1 | d76a07d | e49b304 | 31355fe | 51466eb | d733864 | d0c96b9 |
 |---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
 | appstore_slice_guard | - | 21df0a67* | 21df0a67* | 21df0a67* | 21df0a67* | f61a65ee | f61a65ee | f61a65ee | - | f61a65ee | - | - | - | - |
-| codeid_carrier | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | 16120d97 | 16120d97 | 16120d97 | 16120d97 | 16120d97 |
+| codeid_carrier | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | fdd622b1* | 16120d97* | 16120d97* | 16120d97* | 16120d97* | 16120d97* |
 | corespotlight_compat_shim | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc | 7f7f5fcc |
 | corewifi_compat | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 | ce944f71 |
 | darwin27_kernel | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 | 3c931751 |
@@ -581,19 +581,20 @@ Image 8fb92d5, pushed 2026-11-14 10:11:23 (built 2026-11-14 09:13 from d970c5b3,
 - golden-gate-ids r3 is newer than every image built with it (newest r1).
 - golden-gate-metal-argbuf r12 is newer than every image built with it (newest r10).
 - golden-gate-metal-framebuffer r18 is newer than every image built with it (newest r13).
-- golden-gate-native-identities r13 is newer than every image built with it (newest r11).
+- golden-gate-native-identities r14 is newer than every image built with it (newest r11).
 - golden-gate-shared-cache r11 is newer than every image built with it (newest r4).
 - golden-gate-shared-cache-catalog r5 is newer than every image built with it (newest r1).
 - golden-gate-store r7 is newer than every image built with it (newest r6).
 - golden-gate-update-policy r3 is newer than every image built with it (newest r2).
 - golden-gate-user-seed r15 is newer than every image built with it (newest r14).
-- golden-gate-userspace r96 is newer than every image built with it (newest r90).
+- golden-gate-userspace r97 is newer than every image built with it (newest r90).
 - macos27tool-command r13 is newer than every image built with it (newest r10).
 - macos27tool-opencore r87 is newer than every image built with it (newest r83).
 - macos27tool-runtime r94 is newer than every image built with it (newest r90).
 - macos27tool-runtime-fold r13 is newer than every image built with it (newest r4).
 - metal-compiler-compat r12 is newer than every image built with it (newest r11).
 - metalold-selectors r10 is newer than every image built with it (newest r9).
+- row codeid_carrier 0a97cec5 is in no image yet (images have 16120d97, fdd622b1).
 - row m27_runtime a5b5961f is in no image yet (images have 0d579f6d, 4f9784a2, 76086196, a933237d, d4f8aab6, e0e08c1b, e29b10e5).
 - row m27_runtime_fold 670b1410 is in no image yet (images have 3e4feeb7).
 - row metal_compiler_compat 954ee9d0 is in no image yet (images have 66e1e6dd, e4780509).

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.35] — 2026-12-05
+
+### Fixed
+- imagent abort on 26B131 images: the codeid carrier in their shared cache predates the hao->m27 rename and reads its identity lists from `/usr/lib/hao`, so IMDPersistenceAgent refused imagent (-67050). `m27-install.py` now also installs `stub-identities` at `/usr/lib/hao/` and golden-gate-native-identities r14 writes `native-identities` there too (separate files, not links, so updates rewrite them).
+
+### Changed
+- `pipeline/inputs/common/codeid_carrier` pins codeid-carrier-20261205-79fa0238a55c (reads `/usr/lib/m27`); golden-gate-userspace r97. The next image build uses it.
+
 ## [0.5.34] — 2026-12-05
 ### Fixed
 - A sandboxed process no longer spends 200 ms and logs 200 sandbox denials for every m27 diagnostic line it writes.

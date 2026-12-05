@@ -65,6 +65,7 @@ def make_payload(d, libm27_uuid, stub, guest, aot=(), **meta):
     (d / 'root/usr/libexec/m27').write_bytes(b'launcher')
     (d / 'root/usr/libexec/m27').chmod(0o755)
     (d / 'root/usr/lib/m27/trusted-cdhashes').write_bytes(b'# none\n')
+    (d / 'root/usr/lib/m27/stub-identities').write_bytes(meta.pop('identities', b'# stubs v1\n'))
     for g in aot:
         (d / 'root/usr/lib/m27/aot' / (g + '.aot')).write_bytes(aot_cache(g, libm27_uuid))
     (d / 'embed/stubs/prog.stub').write_bytes(stub)
@@ -154,6 +155,21 @@ class InstallLive(unittest.TestCase):
         self.assertIn('installed already; nothing to do', out)
         self.assertEqual(self.changed(), [])
 
+    def test_identity_list_compat_copy(self):
+        """stub-identities is also installed at usr/lib/hao (read there by codeid carriers built before the hao->m27
+        rename), as a separate file that a later update rewrites too; the copy is not counted as a runtime file"""
+        a, b = self.system / 'usr/lib/m27/stub-identities', self.system / 'usr/lib/hao/stub-identities'
+        self.assertEqual(b.read_bytes(), a.read_bytes())
+        self.assertNotEqual(os.stat(a).st_ino, os.stat(b).st_ino)
+        self.assertEqual(os.stat(b).st_mode & 0o7777, os.stat(a).st_mode & 0o7777)
+        make_payload(self.p2, '1' * 32, self.stub, self.guest, commit='c2', identities=b'# stubs v2\n')
+        rc, out = self.live(self.p2, '--system', self.system)
+        self.assertEqual(rc, 0, out)
+        self.assertEqual(self.changed(), ['usr/lib/hao/stub-identities', 'usr/lib/m27/install.json',
+                                          'usr/lib/m27/stub-identities'], out)
+        self.assertEqual(b.read_bytes(), b'# stubs v2\n')
+        self.assertIn('1 files written', out)
+
     def fresh_record(self, payload):
         """install.json as m27-install.py writes it for PAYLOAD on a copy of the system before any install"""
         d = self.base / 'fresh'
@@ -182,7 +198,7 @@ class InstallLive(unittest.TestCase):
         self.assertEqual(rc, 0, out)
         rec = self.assert_record_as_fresh(self.p2)
         self.assertEqual((rec['installed_files'], rec['payload']['commit'], rec['live']['previous']['commit']),
-                         (3, 'c2', 'c1'))
+                         (4, 'c2', 'c1'))
 
     def test_libm27_swapped_by_hand(self):
         """the state of a Mac whose libm27 was replaced by hand (a live swap made permanent) and whose install.json

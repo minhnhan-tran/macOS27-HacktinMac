@@ -45,6 +45,9 @@ import time
 
 CPU_X86_64 = 0x01000007
 LIST = 'usr/lib/m27/native-identities'
+# The same list for images whose codeid carrier predates the hao->m27 rename (it reads usr/lib/hao); a copy of its
+# own, never a link (_write_new refuses a file with other names).
+COMPAT_LIST = 'usr/lib/hao/native-identities'
 STUBS = 'usr/lib/m27/stub-identities'
 ORIGINALS = 'usr/lib/m27/originals'
 RECORD = 'System/Library/CoreServices/golden-gate-native-identities.json'
@@ -664,6 +667,8 @@ def install(system, sources, owner=(0, 0), programs=None):
     text += [f'{r["observed"]}  {r["reference"]}  x86_64  {ORIGINALS}/{r["path"]}' for r in kept]
     target = system/LIST
     _write_new(target, ('\n'.join(text) + '\n').encode(), owner)
+    _real_folders(system, (system/COMPAT_LIST).parent, owner)
+    _write_new(system/COMPAT_LIST, target.read_bytes(), owner)
     record = dict(list=LIST, rows=kept, skipped=skipped, sources=[str(s) for s in sources],
                   list_sha256=hashlib.sha256(target.read_bytes()).hexdigest())
     return record

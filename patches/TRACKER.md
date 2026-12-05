@@ -37,7 +37,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | golden-gate-metal-libraries | r23 | oclp-hook | product |  | x | x |  |  | **needs** | r23 2026-11-17 `requires`: os 26A428/26B131, donor 25G332/25G342, gpu intel-ivb (the HD 4000), cpu and firmwar |
 | golden-gate-metal27 | r6 | oclp-hook | dev |  |  |  |  |  | **needs** | r6 2026-11-17 `requires`: os 26B131, donor 25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces |
 | golden-gate-model-gates-mbp92 | r1 | oclp-hook | product |  | x |  |  |  | **needs** | r1 2026-11-17 New (GEN1): golden-gate-userspace's model-gates edit, declared for pack mbp92; the 9,2 and its n |
-| golden-gate-native-identities | r13 | oclp-hook | product |  | x | x |  |  | **needs** | r13 2026-11-20 Skip `programs.txt` lines whose inserted libraries are not installed on the System image (belon |
+| golden-gate-native-identities | r14 | oclp-hook | product |  | x | x |  |  | **needs** | r14 2026-12-05 Also write the list to `usr/lib/hao/native-identities` (its own file, not a link) for shared ca |
 | golden-gate-native-metal-framebuffer | r6 | oclp-hook | product |  |  |  |  |  | **needs** | r6 2026-12-04 Adds every arm64e app in /System/Applications and /System/Applications/Utilities on 26B131 (64 a |
 | golden-gate-root-launchservices | r5 | post | experiment | boot-seeds |  |  |  |  | **needs** | r5 2026-11-17 A comment names the test laptop by role, not by model (GEN1, S15). Nothing it installs changes. |
 | golden-gate-shader-caches | r17 | post | product | caches | x |  |  |  | **needs** | r17 2026-11-17 The system accounts' Metal cache files (46, under private/var/folders) are declared `"content": |
@@ -49,7 +49,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | golden-gate-update-policy | r3 | post | product |  | x |  |  |  | ok (r2) | r3 2026-11-18 Validated r2 on hardware (Validation); nothing it installs changes. |
 | golden-gate-user-seed | r15 | post | product | caches | x |  |  |  | **needs** | r15 2026-11-18 seed.zsh takes the LaunchServices store's name from the payload instead of Tahoe's hard-coded ` |
 | golden-gate-user-template | r11 | post | product | caches | x |  |  |  | **needs** | r11 2026-11-17 Leaves out Mail's containers (8 of 336), fixes #47: a schema-0 Mail container was migrated unde |
-| golden-gate-userspace | r96 | oclp-hook | product |  | x | x |  |  | **needs** | r96 2026-11-30 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime b4e39799  |
+| golden-gate-userspace | r97 | oclp-hook | product |  | x | x |  |  | **needs** | r97 2026-12-05 Row `codeid_carrier` now names codeid-carrier-20261205-79fa0238a55c (macos27tool-runtime 50375b |
 | golden-gate-wallpaper-export | r1 | post | product | caches | x |  |  |  | **needs** | r1 2026-11-18 New: the default wallpaper's export for 26B131, so each new account skips WallpaperAgent's 64 s  |
 | golden-gate-wifi-compat | r3 | oclp-hook | product |  | x | x |  |  | **needs** | r3 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
 | golden-gate-windowserver-filter | r10 | oclp-hook | product |  | x | x |  |  | ok (r5) | r10 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated |

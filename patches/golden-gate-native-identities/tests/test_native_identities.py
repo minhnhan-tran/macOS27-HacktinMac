@@ -130,6 +130,11 @@ class NativeIdentitiesTests(unittest.TestCase):
                                 f'usr/lib/m27/originals/usr/bin/kept'])
         self.assertEqual((self.system/ni.LIST).stat().st_mode & 0o7777, 0o644)
         self.assertEqual(len(record['rows']), 1)
+        # the copy at the pre-rename path (codeid carriers before the hao->m27 rename read usr/lib/hao)
+        compat = self.system/ni.COMPAT_LIST
+        self.assertEqual(compat.read_bytes(), (self.system/ni.LIST).read_bytes())
+        self.assertNotEqual(compat.stat().st_ino, (self.system/ni.LIST).stat().st_ino)
+        self.assertEqual(compat.stat().st_mode & 0o7777, 0o644)
         # an installed original is not itself scanned, so a second run gives the same list
         before = (self.system/ni.LIST).read_bytes()
         ni.install(self.system, [self.source], owner=owner, programs=self.kept)

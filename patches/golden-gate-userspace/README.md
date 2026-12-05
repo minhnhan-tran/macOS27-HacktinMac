@@ -394,6 +394,7 @@ are filtered out ... Known network is found nearby but not joined"); after a reb
 auto-joined at boot (airportd runs = 1). Not yet: an image built with r51.
 
 ## Revisions
+- r97 2026-12-05 Row `codeid_carrier` now names codeid-carrier-20261205-79fa0238a55c (macos27tool-runtime 50375be3, after the hao->m27 rename): the carrier reads its identity lists from /usr/lib/m27 instead of /usr/lib/hao; carrier code is otherwise unchanged. Images built before this need the /usr/lib/hao compat copies that macos27tool-runtime installs. No recipe change.
 - r96 2026-11-30 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime b4e39799 (m27-runtime-26B131-20261130-b4e3979). No recipe change.
 - r95 2026-11-23 `cryptex.build_os_image` compacts the unsealed OS image via `compact_image` before sealing, and `cryptex_cache.allocate` / `copy_file` fill every hole (#90) before `install.py` places images into Preboot.
 - r94 2026-11-21 `codeid_carrier.link` also accepts pre-rename `_hao_carrier_*` / `_hao_carrier_original_*` hook symbols.
