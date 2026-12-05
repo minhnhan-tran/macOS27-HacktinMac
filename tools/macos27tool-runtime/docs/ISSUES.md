@@ -5277,3 +5277,19 @@ Fix on m27pc (2026-12-05):
 
 Repo follow-up: rebuild the `golden_gate_userspace` cache artifact from this tree so the carrier reads `/usr/lib/m27`,
 then remove the `/usr/lib/hao` links.
+
+## searchpartyuseragent: duplicate SPDelegatedShareImportContext (guest SPMirrorEntities vs native SPOwner) — open
+
+Symptom: about 8 crash reports in 2 days, usually within minutes of boot.
+- SIGSEGV at address 0x10 in translated code, inside an NSXPC exported-object callback.
+- At startup libobjc logs: `Class SPDelegatedShareImportContext is implemented in both
+  .../SPOwner.framework/.../SPOwner (0x7ff9…) and ?? (0x1aca…)`.
+
+Findings (m27pc, 26B131, M27_VERBOSE=2):
+- The native dlopen of `SPMirrorEntities.framework` fails: it isn't in the x86_64 shared cache. `try_candidate`
+  (runtime.c) falls back to the arm64e guest copy.
+- That guest copy registers a class of the same name as one the native x86_64 SPOwner already provides, so libobjc
+  holds two classes with possibly different layouts.
+- Nothing in m27 unifies guest and native classes of the same name.
+- Not yet proven that the duplicate causes the crash: the faulting guest pc was not captured. Next step: get an
+  `M27_CRASH_TRACE` record from a boot-time crash, set via `launchctl setenv` before the agent starts.
