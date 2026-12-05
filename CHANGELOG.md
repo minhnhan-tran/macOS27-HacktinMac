@@ -16,8 +16,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     wider read stays in mapped memory.
   - New `guest/stackargs` check: a 26-argument native call, 18 of them on the stack. It returned 116592201553 instead
     of 356850 before the fix.
-  - Verified on m27pc after a reboot: Weather runs and shows its locations, WeatherMenu runs, and there are no new
-    crash reports.
+  - Verified on m27pc after a reboot: Weather runs and shows its locations, and there are no new Weather or
+    WeatherMenu crash reports. Launched on its own, the WeatherMenu login item exits without crashing; Weather now
+    shows its own menu-bar scene.
 
 ## [0.5.32] — 2026-12-04
 ### Fixed
