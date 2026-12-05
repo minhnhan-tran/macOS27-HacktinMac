@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.5.38] — 2026-12-05
 
 ### Changed
-- Re-pinned all 24 shared-cache producer rows and `llvm_disasm` to artifacts rebuilt from the renamed tree, so no pinned helper still carries an `org.hao.*` identifier and the disassembler is `libm27-x86-disasm.dylib` (tools/shared-cache r98). `shared_cache_swift_reflection_reader` now comes from the helpers folder.
+- Re-pinned all 22 shared-cache producer rows and `llvm_disasm` to artifacts rebuilt from the renamed tree, so no pinned helper still carries an `org.hao.*` identifier and the disassembler is `libm27-x86-disasm.dylib` (tools/shared-cache r98). `shared_cache_swift_reflection_reader` now comes from the helpers folder.
 
 ## [0.5.37] — 2026-12-05
 
