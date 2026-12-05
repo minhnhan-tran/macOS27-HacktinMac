@@ -174,7 +174,7 @@ void m27_native_call(uint64_t fn, m27_cpu *cpu, uint64_t nstack);
 /* Guest stack words copied to a native callee without a signature: SysV
  * slots 0-1 take x6/x7, slots 2.. these words, so 6 + 2 + 24 = 32 integer
  * arguments. 16 was too few for WeatherKit's x86_64 code at 0x14049b
- * (26C5047e), which reads slot 18 as the source of a Swift value copy and
+ * (26B131), which reads slot 18 as the source of a Swift value copy and
  * got a stale word (Weather / WeatherMenu SIGSEGV at addr 0). A guest stack
  * has the thread-state block mapped above it, so the window stays readable.
  * bridge_x86_64.S has an unrolled fast path for exactly this count. */

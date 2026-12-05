@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Fixed
 - Weather and WeatherMenu no longer crash on launch.
   - Cause: a guest call into a native function with no known signature copied only 16 guest stack words onto the
-    native stack. WeatherKit's x86_64 code at 0x14049b (26C5047e) reads stack slot 18, as the source of a Swift value
+    native stack. WeatherKit's x86_64 code at 0x14049b (26B131) reads stack slot 18, as the source of a Swift value
     copy (`__swift_memcpy16_8`). It got a stale word and faulted at address 0 on a background thread.
   - Fix: the default copy is now `M27_NATIVE_STACK_WORDS` = 24 words (32 integer arguments), with the unrolled fast
     path in `bridge_x86_64.S` widened to match. The guest stack has the thread-state block mapped above it, so the

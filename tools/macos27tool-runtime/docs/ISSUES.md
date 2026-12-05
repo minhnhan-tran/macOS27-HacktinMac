@@ -5232,7 +5232,7 @@ value walk is down from 57.5% to 34%. The remaining overhead is per-argument che
 
 ## Weather / WeatherMenu SIGSEGV: native callee reads past the 16-word stack copy (0.5.33)
 
-Symptom: Weather and WeatherMenu died within seconds of launch on m27pc (26C5047e).
+Symptom: Weather and WeatherMenu died within seconds of launch on m27pc (26B131).
 - `M27_CRASH_TRACE` reported `fault sig=11 addr=0` on a native thread.
 - The crash report showed `__swift_memcpy16_8` called from WeatherKit (x86_64, cache offset 0x14049b), reached through
   `m27_native_call` from translated code.
