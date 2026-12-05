@@ -32,7 +32,7 @@ def compile_probe(name, destination):
                     '-ffile-prefix-map=' + str(ROOT) + '=/source', *extra,
                     str(ROOT / 'tools' / source), '-o', str(destination)], check=True)
     subprocess.run(['codesign', '--force', '--sign', '-', '--timestamp=none',
-                    '--identifier', 'org.hao.' + name, str(destination)], check=True)
+                    '--identifier', 'org.m27.' + name, str(destination)], check=True)
     subprocess.run(['codesign', '--verify', '--strict', str(destination)], check=True)
     return destination
 

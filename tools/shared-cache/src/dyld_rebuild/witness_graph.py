@@ -186,7 +186,7 @@ def compile_replay(toolchain, devkit, output, llvm, name, runtime_object=None):
     subprocess.run(flags+[str(ROOT/'tools/swift-dependency-replay.cpp'),'-L',str(output/'gum'),
                          '-lfrida-gum','-lresolv','-o',str(binary)],check=True)
     from .helper_sign import sign
-    sign(binary, 'org.hao.'+name)
+    sign(binary, 'org.m27.'+name)
     return binary
 
 

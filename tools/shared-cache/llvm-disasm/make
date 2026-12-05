@@ -71,13 +71,13 @@ def build(output, archive, jobs):
     build_dir = work / 'build'
     subprocess.run(['cmake', '-G', 'Unix Makefiles', '-S', str(HERE), '-B', str(build_dir),
                     f'-DLLVM_SOURCE={source}', *options], env=env, check=True)
-    subprocess.run(['cmake', '--build', str(build_dir), '--target', 'hao_x86_disasm',
+    subprocess.run(['cmake', '--build', str(build_dir), '--target', 'm27_x86_disasm',
                     '--parallel', str(jobs)], env=env, check=True)
-    library = output / 'libhao-x86-disasm.dylib'
+    library = output / 'libm27-x86-disasm.dylib'
     shutil.copyfile(build_dir / library.name, library)
     subprocess.run(['strip', '-x', str(library)], check=True)
     subprocess.run(['codesign', '--force', '--sign', '-', '--timestamp=none',
-                    '--identifier', 'org.hao.x86-disasm', str(library)], check=True)
+                    '--identifier', 'org.m27.x86-disasm', str(library)], check=True)
     subprocess.run(['codesign', '--verify', '--strict', str(library)], check=True)
     if set(capture('lipo', '-archs', str(library)).split()) != {'arm64', 'x86_64'}:
         raise SystemExit('unexpected library architecture')

@@ -47,7 +47,7 @@ def build(args):
                         '-output', str(output)], check=True)
         subprocess.run(['strip', '-x', str(output)], check=True)
         subprocess.run(['codesign', '--force', '--sign', '-', '--timestamp=none',
-                        '--identifier', 'org.hao.' + name, str(output)], check=True)
+                        '--identifier', 'org.m27.' + name, str(output)], check=True)
         subprocess.run(['codesign', '--verify', '--strict', str(output)], check=True)
         records[name] = hashlib.sha256(output.read_bytes()).hexdigest()
     (args.output / 'build.json').write_text(json.dumps(dict(outputs=records,

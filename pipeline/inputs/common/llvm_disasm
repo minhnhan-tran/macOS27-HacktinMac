@@ -1,1 +1,3 @@
+# Built before the hao->m27 rename, so the pinned file is still named libhao-x86-disasm.dylib (identifier org.hao.x86-disasm);
+# tools/shared-cache/llvm-disasm/make now writes libm27-x86-disasm.dylib. Re-pin after the next rebuild.
 767edd1c0de8a91193e1d9600070bdf21feff498e0afa66fdfd027ffdbc3f59b store/artifacts/llvm-disasm-universal-llvmorg-21.1.8-20261120/libhao-x86-disasm.dylib

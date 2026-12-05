@@ -24,7 +24,7 @@ def build(a):
         target=a.output/name
         shutil.copy2(source,target)
         from dyld_rebuild.helper_sign import sign
-        sign(target, 'org.hao.'+name)
+        sign(target, 'org.m27.'+name)
         records[name]=hashlib.sha256(target.read_bytes()).hexdigest()
     for name in ('dependency-replay', 'dependency-installed', 'dependency-runtime'):
         binary = compile_replay(a.toolchain, a.devkit, a.output/name, a.llvm, name, a.runtime_object)

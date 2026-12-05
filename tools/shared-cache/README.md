@@ -178,6 +178,7 @@ It retains commands, logs, hashes and elapsed times, then removes the generated 
 identity; installed-image acceptance is separate. Metallib build and test tools are unchanged.
 
 ## Revisions
+- r97 2026-12-05 Finish the hao->m27 rename in the build tooling: helper code-sign identifiers are `org.m27.<name>`, the LLVM disassembler is `libm27-x86-disasm.dylib` (CMake target `m27_x86_disasm`), the witness fixture module is `M27WitnessFixture`, and arch-gate uses `M27_XCRUN_LOG`. Pinned helper and llvm_disasm artifacts built earlier keep their `org.hao.*` names until they are next rebuilt and re-pinned.
 - r96 2026-11-20 Use a universal decoder and pinned serializers, probes and Swift helpers; place the witness runtime
   in Python and verify cross-host cache identity with an Xcode-denying gate. Rosetta Python is a build host.
 - r95 2026-11-20 The decoder follows the process architecture: x86_64 Python (Intel or Rosetta) uses the

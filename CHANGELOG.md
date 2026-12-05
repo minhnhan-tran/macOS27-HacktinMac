@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.37] — 2026-12-05
+
+### Changed
+- Finish the hao->m27 rename in the shared-cache build tooling: code-sign identifiers `org.hao.*` become `org.m27.*` (helpers, consumer/runtime helpers, swift-demangle, witnesses), the LLVM disassembler becomes `libm27-x86-disasm.dylib` (CMake `m27_x86_disasm`), the witness fixture module becomes `M27WitnessFixture`, and arch-gate uses `M27_XCRUN_LOG`. The pinned helper and llvm_disasm artifacts keep their pre-rename names until they are next rebuilt; their pin rows are unchanged.
+
 ## [0.5.36] — 2026-12-05
 
 ### Fixed

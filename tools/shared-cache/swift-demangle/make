@@ -29,7 +29,7 @@ def build(a):
     command += [*map(str,sources),str(llbuild/'lib/libLLVMSupport.a'),str(llbuild/'lib/libLLVMDemangle.a'),
                 '-framework','CoreFoundation','-o',str(binary)]
     subprocess.run(command,check=True)
-    subprocess.run(['codesign','--force','--sign','-','--timestamp=none','--identifier','org.hao.swift-demangle',str(binary)],check=True)
+    subprocess.run(['codesign','--force','--sign','-','--timestamp=none','--identifier','org.m27.swift-demangle',str(binary)],check=True)
     shutil.copyfile(swift/'LICENSE.txt',a.output/'LICENSE.txt')
     record = dict(command=command,sha256=hashlib.sha256(binary.read_bytes()).hexdigest(),
                   sources={str(p):hashlib.sha256(p.read_bytes()).hexdigest() for p in sources})

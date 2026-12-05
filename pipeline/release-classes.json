@@ -683,7 +683,7 @@
   "llvm_disasm": {
    "class": "ours",
    "publish": "file",
-   "reason": "universal libhao-x86-disasm.dylib built from tools/shared-cache/llvm-disasm against pinned llvmorg-21.1.8 (no Apple code)"
+   "reason": "universal libm27-x86-disasm.dylib built from tools/shared-cache/llvm-disasm against pinned llvmorg-21.1.8 (no Apple code)"
   },
   "metal_llvm": {
    "class": "ours",

@@ -45,9 +45,9 @@ def run(args):
     developer.mkdir()
     for name in ('xcrun', 'xcodebuild', 'clang', 'clang++', 'swiftc', 'dwarfdump', 'swift-demangle'):
         path = shim / name
-        path.write_text('#!/bin/sh\nprintf "%s" "$0" >> "$HAO_XCRUN_LOG"\n'
-                        'printf " %s" "$@" >> "$HAO_XCRUN_LOG"\n'
-                        'printf "\\n" >> "$HAO_XCRUN_LOG"\nexit 1\n')
+        path.write_text('#!/bin/sh\nprintf "%s" "$0" >> "$M27_XCRUN_LOG"\n'
+                        'printf " %s" "$@" >> "$M27_XCRUN_LOG"\n'
+                        'printf "\\n" >> "$M27_XCRUN_LOG"\nexit 1\n')
         path.chmod(0o755)
     report = dict(reference=str(args.reference), expected_uuid=args.uuid.lower(), legs=[])
     for arch, toolchain in (('arm64', args.arm_toolchain), ('x86_64', args.x86_toolchain)):
@@ -61,7 +61,7 @@ def run(args):
         env.pop('SHARED_CACHE_DISASM', None)
         if arch == 'x86_64':
             env.update(PATH=str(shim) + ':' + str(Path(sys.executable).parent) + ':/usr/bin:/bin:/usr/sbin:/sbin',
-                       DEVELOPER_DIR=str(developer), HAO_XCRUN_LOG=str(calls))
+                       DEVELOPER_DIR=str(developer), M27_XCRUN_LOG=str(calls))
             env.pop('SDKROOT', None)
         command = ['/usr/bin/arch', '-' + arch, sys.executable, '-I', '-B', str(HERE / 'make'),
                    str(args.image), '--features', args.features,

@@ -69,7 +69,7 @@ def produce(toolchain, devkit, output, llvm):
     binary = output / 'witness-consumer'
     commands = [
         ['xcrun', 'swiftc', '-target', 'x86_64-apple-macos14.0', '-parse-as-library',
-         '-O', '-module-name', 'HaoWitnessFixture', '-emit-object', str(values), '-o', str(object_file)],
+         '-O', '-module-name', 'M27WitnessFixture', '-emit-object', str(values), '-o', str(object_file)],
     ]
     swiftc = Path(subprocess.check_output(['xcrun', '--find', 'swiftc'], text=True).strip())
     flags += [str(cpp), str(object_file), '-L', str(gum), '-lfrida-gum', '-lresolv',

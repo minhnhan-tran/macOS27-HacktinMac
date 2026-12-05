@@ -34,7 +34,7 @@ def build(a):
     subprocess.run(['lipo','-create',str(binary),str(a.output/'relocate'),'-output',str(a.output/'universal')],check=True)
     (a.output/'universal').replace(a.output/'relocate')
     from dyld_rebuild.helper_sign import sign
-    sign(a.output/'relocate', 'org.hao.relocate')
+    sign(a.output/'relocate', 'org.m27.relocate')
     record = json.loads((a.output/'build.json').read_text())
     record.update(arm_devkit_sha256=ARM_SHA256, outputs={n:hashlib.sha256((a.output/n).read_bytes()).hexdigest() for n in ('relocate','runtime.o')})
     (a.output/'build.json').write_text(json.dumps(record,indent=2)+'\n')
