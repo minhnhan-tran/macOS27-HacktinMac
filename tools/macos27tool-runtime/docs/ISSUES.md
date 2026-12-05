@@ -5271,7 +5271,9 @@ Cause:
 Fix on m27pc (2026-12-05):
 - Created `/usr/lib/hao/` on the system volume, with hard links to `/usr/lib/m27/stub-identities` and
   `native-identities`, then blessed and rebooted.
-- The x86_64 static check now passes, the rejections stopped, and `imagent` no longer reports the proxy error.
+- The x86_64 static check of the `imagent` stub now passes. In the first 7 minutes after the reboot IMDPersistenceAgent
+  logged 3 rejections, against about 35 a minute before; which clients those 3 came from was not checked. No
+  `imagent` crash report so far.
 
 Repo follow-up: rebuild the `golden_gate_userspace` cache artifact from this tree so the carrier reads `/usr/lib/m27`,
 then remove the `/usr/lib/hao` links.
