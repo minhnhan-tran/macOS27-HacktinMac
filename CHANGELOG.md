@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.40] — 2026-12-05
+
+### Changed
+- `opencore-macpro71` README r4.1: records that UTBMap has no `model` key (SMBIOS-independent), that MacPro7,1 is a supported model in macOS 27's PlatformSupport.plist, and that no Apple per-model USB port data applies to it.
+
 ## [0.5.39] — 2026-12-05
 
 ### Changed
