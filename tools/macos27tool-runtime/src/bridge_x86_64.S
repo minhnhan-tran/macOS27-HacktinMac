@@ -62,7 +62,8 @@ _m27_native_call:
     movq  CPU_X(7)(%rbx), %rax
     movq  %rax, 8(%rsp)
     movq  CPU_X(31)(%rbx), %r11 /* guest sp */
-    cmpq  $16, %r10             /* the usual count: 128 bytes in eight vector moves (xmm0-7 are loaded below) */
+    cmpq  $24, %r10             /* M27_NATIVE_STACK_WORDS: 192 bytes in twelve vector moves (xmm0-11 are
+                                   caller-saved; xmm0-7 are loaded with the arguments below) */
     jne   5f
     movups   0(%r11), %xmm0
     movups  16(%r11), %xmm1
@@ -72,6 +73,10 @@ _m27_native_call:
     movups  80(%r11), %xmm5
     movups  96(%r11), %xmm6
     movups 112(%r11), %xmm7
+    movups 128(%r11), %xmm8
+    movups 144(%r11), %xmm9
+    movups 160(%r11), %xmm10
+    movups 176(%r11), %xmm11
     movaps %xmm0,  16(%rsp)
     movaps %xmm1,  32(%rsp)
     movaps %xmm2,  48(%rsp)
@@ -80,6 +85,10 @@ _m27_native_call:
     movaps %xmm5,  96(%rsp)
     movaps %xmm6, 112(%rsp)
     movaps %xmm7, 128(%rsp)
+    movaps %xmm8, 144(%rsp)
+    movaps %xmm9, 160(%rsp)
+    movaps %xmm10, 176(%rsp)
+    movaps %xmm11, 192(%rsp)
     jmp   2f
 5:  xorl  %ecx, %ecx
 1:  cmpq  %r10, %rcx

@@ -5229,3 +5229,25 @@ rebuilt): 17.2 → 32–34 commits/s, 64–68 → 32–38 ms CPU per commit. In 
 value walk is down from 57.5% to 34%. The remaining overhead is per-argument checks in `prepare_arg_in`
 (about 16%: `heap_guest_block`, `m27_image_for_addr`) and Swift witness conversion in `m27_swift_witness_native`
 (about 17%).
+
+## Weather / WeatherMenu SIGSEGV: native callee reads past the 16-word stack copy (0.5.33)
+
+Symptom: Weather and WeatherMenu died within seconds of launch on m27pc (26C5047e).
+- `M27_CRASH_TRACE` reported `fault sig=11 addr=0` on a native thread.
+- The crash report showed `__swift_memcpy16_8` called from WeatherKit (x86_64, cache offset 0x14049b), reached through
+  `m27_native_call` from translated code.
+
+Cause:
+- Disassembled from the PC's shared cache: the WeatherKit function at 0x140140 reads its SysV stack arguments up to
+  `[rbp+0xb0]` (slot 20). At 0x14048e it loads slot 18 (`[rbp+0xa0]`) as the source of a value-witness copy.
+- `native_call` called it with `m27_native_invoke(pc, c, 16)`. That copies x6/x7 into slots 0-1 and 16 guest stack
+  words into slots 2-17, so slots 18-20 held whatever the native stack held before.
+
+Fix:
+- `M27_NATIVE_STACK_WORDS` (`include/m27/runtime.h`) is now 24, so slots 0-25 are filled.
+- `bridge_x86_64.S`'s unrolled copy now handles 24 words, using xmm0-11, which are caller-saved.
+- The guest stack top has the thread-state block mapped above it, so reading 64 more bytes past the guest sp cannot
+  fault.
+- Callees with more than 26 SysV stack slots still need a signature (`M27_KIND_SITEPACK`).
+
+Check: `guest/stackargs` calls a 26-argument native C function (`sh_wide26`).

@@ -638,7 +638,7 @@ static inline void native_call(m27_cpu *c, uint64_t pc, const m27_plan *p)
     if (kind == 'Z') { m27_cxxstr_call(c, pc, p->enc); return; }   /* std::string arguments (cxxstr.c) */
     if (kind == 'P') {   /* a C++ constructor or destructor: arm64 returns this, x86_64 nothing */
         uint64_t self = c->x[0];
-        m27_native_invoke(pc, c, 16);
+        m27_native_invoke(pc, c, M27_NATIVE_STACK_WORDS);
         c->x[0] = self;
         return;
     }
@@ -671,7 +671,7 @@ static inline void native_call(m27_cpu *c, uint64_t pc, const m27_plan *p)
     void *lent = p && (p->flags & M27_PLAN_VIEWSELF) ? m27_swift_viewself_call(c, p->native) : NULL;
     uint64_t self = c->x[20];
     if (lent) c->x[20] = (uint64_t)(uintptr_t)lent;
-    if (kind != M27_KIND_SITEPACK || !native_call_stackpack(c, pc, p)) m27_native_invoke(pc, c, 16);
+    if (kind != M27_KIND_SITEPACK || !native_call_stackpack(c, pc, p)) m27_native_invoke(pc, c, M27_NATIVE_STACK_WORDS);
     if (lent) { c->x[20] = self; free(lent); }
     if (mapped) m27_swiftcall_after(c, mapped, pc);
     if (genres_on) m27_swift_genres_result(c, &genres);

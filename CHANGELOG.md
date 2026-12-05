@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.33] — 2026-12-05
+### Fixed
+- Weather and WeatherMenu no longer crash on launch.
+  - Cause: a guest call into a native function with no known signature copied only 16 guest stack words onto the
+    native stack. WeatherKit's x86_64 code at 0x14049b (26C5047e) reads stack slot 18, as the source of a Swift value
+    copy (`__swift_memcpy16_8`). It got a stale word and faulted at address 0 on a background thread.
+  - Fix: the default copy is now `M27_NATIVE_STACK_WORDS` = 24 words (32 integer arguments), with the unrolled fast
+    path in `bridge_x86_64.S` widened to match. The guest stack has the thread-state block mapped above it, so the
+    wider read stays in mapped memory.
+  - New `guest/stackargs` check: a 26-argument native call, 18 of them on the stack. It returned 116592201553 instead
+    of 356850 before the fix.
+  - Verified on m27pc after a reboot: Weather runs and shows its locations, WeatherMenu runs, and there are no new
+    crash reports.
+
 ## [0.5.32] — 2026-12-04
 ### Fixed
 - System apps' Liquid Glass popovers on the RX 580 (`golden-gate-native-metal-framebuffer` r6): `libmetal-framebuffer`

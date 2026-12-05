@@ -24,6 +24,17 @@
 }
 @end
 
+long sh_wide26(long a0, long a1, long a2, long a3, long a4, long a5, long a6, long a7, long a8, long a9, long a10,
+               long a11, long a12, long a13, long a14, long a15, long a16, long a17, long a18, long a19, long a20,
+               long a21, long a22, long a23, long a24, long a25)
+{
+    long v[26] = {a0, a1, a2, a3, a4, a5, a6, a7, a8, a9, a10, a11, a12,
+                  a13, a14, a15, a16, a17, a18, a19, a20, a21, a22, a23, a24, a25};
+    long s = 0;
+    for (int i = 0; i < 26; i++) s += (i + 1) * v[i];
+    return s;
+}
+
 long sh_call_mix12(sh_mix12_t b)
 {
     return b(-5, -300, 70000, -1099511627776L, 200, 65000, -7, -2, -123456, 'z', 60000, 99);
