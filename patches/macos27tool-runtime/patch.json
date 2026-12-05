@@ -1,5 +1,5 @@
 {
- "revision": 94,
+ "revision": 95,
  "pack": "base",
  "stage": "oclp-hook",
  "inputs": [
@@ -77,6 +77,18 @@
     "kind": "m27",
     "row": "m27_runtime",
     "note": "stub cdhash, Apple arm64 slice cdhash, architecture and path of every stub, read by the code identity carrier (payload root)"
+   },
+   "install": {
+    "mode": "0644",
+    "owner": "root:wheel"
+   }
+  },
+  {
+   "path": "usr/lib/hao/stub-identities",
+   "origin": {
+    "kind": "m27",
+    "row": "m27_runtime",
+    "note": "copy of usr/lib/m27/stub-identities (its own file, not a link) written by tools/m27-install.py COMPAT_COPIES: codeid carriers built before the hao->m27 rename read the lists from /usr/lib/hao"
    },
    "install": {
     "mode": "0644",

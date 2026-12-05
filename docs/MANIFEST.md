@@ -60,7 +60,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 | golden-gate-windowserver-filter | r10 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | windowserver_filter_shim 6cc11d3b windowserver_filter.dylib |
 | macos27tool-command | r13 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, macpro71 | python_x86_64 0d6a4a29 cpython-3.12.14+20260924-x86_64-apple-darwin-install_only.tar.gz |
 | macos27tool-opencore | r87 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | m27_runtime a5b5961f payload; kernel_repair_efi acc92dff kernel-repairs-26B131-r44; kernel_repair_binding 8f87fb25 kernel-binding-26B131-r44; intel_commpage_abi 9e389c17 commpage_abi.hpp |
-| macos27tool-runtime | r94 | product | oclp-hook | yes | alpha-v0.1.0, dev-alpha-v0.1.0, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | m27_runtime a5b5961f payload |
+| macos27tool-runtime | r95 | product | oclp-hook | yes | alpha-v0.1.0, dev-alpha-v0.1.0, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | m27_runtime a5b5961f payload |
 | macos27tool-runtime-fold | r13 | product | oclp-hook | yes | alpha-v0.1.0-fold, dev-beta-candidate-fold, dev-bs-test-fold | m27_runtime_fold 670b1410 payload |
 | macos27tool-runtime-fold-catalog | r4 | experiment | oclp-hook | yes | dev-bs-test-fold-catalog | m27_runtime_fold_catalog 2046947d payload |
 | metal-compiler-compat | r12 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131 | metal_compiler_compat 954ee9d0 compiler-service (m27-patcher f479d6c7) |
@@ -227,6 +227,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
   - `System/Volumes/Preboot/Cryptexes/OS/System/Library/dyld/dyld_shared_cache_x86_64.01`: edited (1 edit) from Apple · RosettaOS x86_64 shared cache (26B131) (row golden_gate_userspace)
 - **golden-gate-native-identities** r14
   - `usr/lib/m27/native-identities`: from m27
+  - `usr/lib/hao/native-identities`: from m27
   - `System/Library/CoreServices/golden-gate-native-identities.json`: from m27
   - `usr/lib/m27/originals/System/Library/PrivateFrameworks/SkyLight.framework/Versions/A/Resources/WindowServer`: from Tahoe donor
   - `usr/lib/m27/originals/System/Library/Frameworks/CoreServices.framework/Versions/A/Frameworks/Metadata.framework/Versions/A/Support/corespotlightd`: from Apple
@@ -336,13 +337,14 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
   - `EFI/OC/Kexts/IntelCommpage.kext`/ (folder): from every file under it from m27 · IntelCommpage.kext (row kernel_repair_efi)
   - `EFI/OC/Kexts/M27Exec.kext`/ (folder): from every file under it from m27 · M27Exec.kext (row m27_runtime)
   - `EFI/OC/Kexts/M27Exec.kext/Contents/MacOS/M27Exec`: edited (1 edit) from m27 · M27Exec.kext's executable (row m27_runtime)
-- **macos27tool-runtime** r94
+- **macos27tool-runtime** r95
   - `usr/libexec/m27`: from m27 (row m27_runtime)
   - `usr/lib/m27/libm27.dylib`: from m27 (row m27_runtime)
   - `usr/lib/m27/libm27_identity.dylib`: from m27 (row m27_runtime)
   - `usr/lib/m27/libm27_async_contract.dylib`: from m27 (row m27_runtime)
   - `usr/lib/m27/async-contract.json`: from m27 (row m27_runtime)
   - `usr/lib/m27/stub-identities`: from m27 (row m27_runtime)
+  - `usr/lib/hao/stub-identities`: from m27 (row m27_runtime)
   - `usr/lib/m27/trusted-cdhashes`: from m27 (row m27_runtime)
   - `usr/lib/m27/if`/ (folder): from every file under it from m27 (row m27_runtime)
   - `usr/lib/m27/aot-list`: from m27 (row m27_runtime)
@@ -590,7 +592,7 @@ Image 8fb92d5, pushed 2026-11-14 10:11:23 (built 2026-11-14 09:13 from d970c5b3,
 - golden-gate-userspace r97 is newer than every image built with it (newest r90).
 - macos27tool-command r13 is newer than every image built with it (newest r10).
 - macos27tool-opencore r87 is newer than every image built with it (newest r83).
-- macos27tool-runtime r94 is newer than every image built with it (newest r90).
+- macos27tool-runtime r95 is newer than every image built with it (newest r90).
 - macos27tool-runtime-fold r13 is newer than every image built with it (newest r4).
 - metal-compiler-compat r12 is newer than every image built with it (newest r11).
 - metalold-selectors r10 is newer than every image built with it (newest r9).

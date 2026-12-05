@@ -49,6 +49,7 @@ Earlier: earlier payloads booted Golden Gate through translated launchd to the d
 Gate-first image booted with its network services up; the current profile needs a fresh image and application pass.
 
 ## Revisions
+- r95 2026-12-05 Declare `usr/lib/hao/stub-identities`: tools/m27-install.py also installs the stub list there (its own file, not a link) for codeid carriers built before the hao->m27 rename.
 - r94 2026-11-30 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime b4e39799 (m27-runtime-26B131-20261130-b4e3979). No recipe change.
 - r93 2026-11-25 `src/kc-hook.sh`: stage `TMPDIR` on `$(dirname "$1")/preboot` (or `$(dirname "$1")/data` root) rather than `data/private/var/tmp` (`/private` is firmlinked into `system`, so `m27-install.py` `legacy_stubs(system)` walked the staged unbound stubs under `data/private/var/tmp` and failed with 964 errors).
 - r92 2026-11-25 `src/kc-hook.sh`: prefer `$(dirname "$1")/data/private/var/tmp` over `/private/var/tmp` for `TMPDIR` (Recovery's `/private/var/tmp` is a 2.5 GiB tmpfs that runs out of space when staging ~3.5 GiB of AOT caches, while the target `Data` volume has full disk space and ownership enabled).

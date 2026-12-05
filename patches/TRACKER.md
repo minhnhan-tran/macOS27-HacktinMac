@@ -55,7 +55,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | golden-gate-windowserver-filter | r10 | oclp-hook | product |  | x | x |  |  | ok (r5) | r10 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated |
 | macos27tool-command | r13 | post | product |  | x |  |  |  | **needs** | r13 2026-11-22 make.sh stages tools/acquire/acquire alongside tools/macOS27Tool so `m27 cache-rebuild` has its |
 | macos27tool-opencore | r87 | post | product |  | x | x |  |  | **needs** | r87 2026-11-30 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime b4e39799  |
-| macos27tool-runtime | r94 | oclp-hook | product |  | x | x |  |  | **needs** | r94 2026-11-30 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime b4e39799  |
+| macos27tool-runtime | r95 | oclp-hook | product |  | x | x |  |  | **needs** | r95 2026-12-05 Declare `usr/lib/hao/stub-identities`: tools/m27-install.py also installs the stub list there ( |
 | macos27tool-runtime-fold | r13 | oclp-hook | product |  |  |  |  |  | **needs** | r13 2026-11-25 `src/kc-hook.sh`: stage `TMPDIR` on `$(dirname "$1")/preboot` (or `$(dirname "$1")/data` root)  |
 | macos27tool-runtime-fold-catalog | r4 | oclp-hook | experiment |  |  |  |  |  | **needs** | r4 2026-11-25 `src/kc-hook.sh`: stage `TMPDIR` on `$(dirname "$1")/preboot` (or `$(dirname "$1")/data` root) r |
 | metal-compiler-compat | r12 | oclp-hook | product |  | x |  |  |  | **needs** | r12 2026-11-18 Row metal_compiler_compat is the same tools/live-text build at 46289f6d: build.json records com |

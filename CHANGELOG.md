@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.36] — 2026-12-05
+
+### Fixed
+- The `/usr/lib/hao` identity-list copies added in 0.5.35 are now declared in patch.json (macos27tool-runtime r95, golden-gate-native-identities), so the image manifests account for them; the native-identities declaration test counts the copy.
+
 ## [0.5.35] — 2026-12-05
 
 ### Fixed

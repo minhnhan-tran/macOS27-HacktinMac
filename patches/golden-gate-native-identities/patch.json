@@ -19,6 +19,16 @@
    ]
   },
   {
+   "path": "usr/lib/hao/native-identities",
+   "origin": {
+    "kind": "m27",
+    "note": "copy of usr/lib/m27/native-identities (its own file, not a link) written by src/native_identities.py install for codeid carriers built before the hao->m27 rename; root:wheel 0644"
+   },
+   "after": [
+    "overlays"
+   ]
+  },
+  {
    "path": "System/Library/CoreServices/golden-gate-native-identities.json",
    "origin": {
     "kind": "m27",
