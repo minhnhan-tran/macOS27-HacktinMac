@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.34] — 2026-12-05
+### Fixed
+- A sandboxed process no longer spends 200 ms and logs 200 sandbox denials for every m27 diagnostic line it writes.
+  - Cause: the shared m27 log lock retried a failed `flock` up to 200 times, 1 ms apart, whatever the error.
+  - WebKit's WebContent sandbox denies `flock` with EPERM. On m27pc that made WebContent the top source of sandbox
+    denials since boot (`deny(1) file-lock`).
+  - Fix: both lock loops now retry only while the lock is actually held by someone else (EWOULDBLOCK).
+
 ## [0.5.33] — 2026-12-05
 ### Fixed
 - Weather and WeatherMenu no longer crash on launch.

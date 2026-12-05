@@ -2109,9 +2109,10 @@ static int diag_log_open(const char *dir, bool mk, int *lock)
     int lfd = diag_lock_open(dfd);
     if (lfd < 0) { int le = errno; close(dfd); errno = le; return -1; }
     /* the lock is held for a few system calls; a holder that is stopped (one of this user's own processes) must
-     * not stop every process's startup */
+     * not stop every process's startup. Only a held lock (EWOULDBLOCK) is worth waiting for: a sandbox that denies
+     * flock (WebKit's WebContent, EPERM) would otherwise cost 200 ms and 200 denial reports per log line. */
     bool locked = false;
-    for (int k = 0; k < 200 && !(locked = flock(lfd, LOCK_EX | LOCK_NB) == 0); k++) nanosleep(&(struct timespec){0, 1000000}, NULL);
+    for (int k = 0; k < 200 && !(locked = flock(lfd, LOCK_EX | LOCK_NB) == 0) && errno == EWOULDBLOCK; k++) nanosleep(&(struct timespec){0, 1000000}, NULL);
     if (!locked) { close(lfd); close(dfd); errno = EAGAIN; return -1; }
     int fd = openat(dfd, "console.log", O_RDWR | O_APPEND | O_NOFOLLOW | O_CLOEXEC), e = errno;
     struct stat st;
@@ -2177,7 +2178,7 @@ static int diag_file_put(int fd, const char *b, size_t n)
         nanosleep(&(struct timespec){0, 100000}, NULL);
     }
     bool locked = false;
-    for (int k = 0; k < 200 && !(locked = flock(lfd, LOCK_EX | LOCK_NB) == 0); k++) nanosleep(&(struct timespec){0, 1000000}, NULL);
+    for (int k = 0; k < 200 && !(locked = flock(lfd, LOCK_EX | LOCK_NB) == 0) && errno == EWOULDBLOCK; k++) nanosleep(&(struct timespec){0, 1000000}, NULL);
     if (!locked) { __atomic_store_n(&diag_put_owner, NULL, __ATOMIC_RELEASE); return 0; }
     uint64_t lim = m27_diag_log_cap > DIAG_CAP_LINE ? m27_diag_log_cap - DIAG_CAP_LINE : 0;
     bool ok = fstat(fd, &st) == 0, full = ok && (uint64_t)st.st_size + n >= lim;
