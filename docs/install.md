@@ -44,8 +44,8 @@ Mac Pro.
    that must be made on this Mac, and writes the USB installer.
 
    Keep the USB installer with you between making it and installing: anyone who can change it can change what it installs. macOS27Tool install checks it against its manifest first, which catches damage and casual edits. Once it matches, the install shows the USB installer's version (`USB installer  macOS27Tool 0.5.47, dev 80f76ec7, kit 2026-12-06T19:20:01`: the tool's version, the release, or the commit of a development drive, and when its kit was written).
-3. On the Mac Pro, hold Option at startup and choose **EFI Boot**. Expect a silent pause of several minutes
-   before the Apple logo. In the Recovery, open Utilities > Terminal and run `/Volumes/M27/install`.
+3. Start the PC from the USB drive (its firmware's boot menu, F11 on MSI boards) and choose **m27 Installer** in the
+   OpenCore picker. Expect a silent pause of several minutes before the Apple logo. In the Recovery, open Utilities > Terminal and run `/Volumes/M27/install`.
 4. After the first start-up, run once:
 
    ```sh

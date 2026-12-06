@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [0.5.49] — 2026-12-06
 
 ### Changed
-- `docs/install.md`: the Requirements target and the install steps name the Mac Pro 7,1 (`MacPro7,1`, the `macpro71` profile), the current development target, instead of the MacBook Pro (13-inch, Mid 2012).
+- `docs/install.md`: the Requirements target and the install steps name the Mac Pro 7,1 (`MacPro7,1`, the `macpro71` profile), the current development target, instead of the MacBook Pro (13-inch, Mid 2012); step 3 starts the PC from the USB drive and picks **m27 Installer** in the OpenCore picker (not Option > EFI Boot, which is Apple firmware).
 
 ## [0.5.48] — 2026-12-06
 
