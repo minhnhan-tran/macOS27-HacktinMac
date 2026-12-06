@@ -16,7 +16,8 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | dev-keepawake | r3 | post | dev |  |  |  |  |  | **needs** | r3 2026-11-17 Declares its scope (`requires`, docs/requires.md): power settings and a launchd job: no build or |
 | dev-session | r2 | post | dev |  |  |  |  |  | **needs** | r2 2026-11-18 The test account's Setup Assistant record is complete, so the per-user Setup Assistant does not  |
 | golden-gate-amd-media-gl | r3 | oclp-hook | product |  |  |  |  |  | **needs** | r3 2026-12-03 Restores OpenCL GPU compute on AMD Polaris (`AMD Radeon RX 580 Compute Engine`): adds 23 Tahoe 2 |
-| golden-gate-amd-metal-polaris | r2 | oclp-hook | product |  |  |  |  |  | **needs** | r2 2026-12-04 Managed buffers created Shared (src/managed_to_shared.py): fixes the Liquid Glass ABAB flicker ( |
+| golden-gate-amd-metal-polaris | r3 | oclp-hook | product |  |  |  |  |  | **needs** | r3 2026-12-06 AMDMTLBronzeDriver gets a weak dependency on `/usr/lib/m27/native/libmetal-framebuffer.dylib` (t |
+| golden-gate-applehda | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-12-05 Initial (product, not validated): Apple's AppleHDA.kext 600.2 from KDK 25A5279m (rows kdk_25a527 |
 | golden-gate-appstore-slices | r6 | post | diagnostic |  |  | x |  |  | **needs** | r6 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |
 | golden-gate-av1-encoder-x86 | r4 | oclp-hook | product |  | x |  |  |  | **needs** | r4 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
 | golden-gate-corespotlight-compat | r9 | oclp-hook | product |  | x | x |  |  | ok (r4) | r9 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |

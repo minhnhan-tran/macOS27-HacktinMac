@@ -46,16 +46,8 @@
     "payload": false,
     "proven": true,
     "sha256": "54c07b4c0c0587dc53fa4b37dec98526993eb4eae392938164f42157b4e90378"
-   },
-   {
-    "date": "2026-11-15 16:25:50",
-    "now": "there",
-    "path": "/usr/lib/m27/libm27-imessage-wifi-test.dylib",
-    "payload": false,
-    "proven": false,
-    "sha256": "d5aa7a8c7e8e0e021378886337324a4b61ea7733fb4b7739751f3038d9c28dd4"
    }
   ],
-  "trials": 18
+  "trials": 19
  }
 }

@@ -47,8 +47,18 @@ class FatEsp(unittest.TestCase):
         subprocess.run(['hdiutil', 'create', '-quiet', '-size', '64m', '-fs', 'MS-DOS FAT32', '-volname', 'M27TEST',
                         '-layout', 'NONE', str(cls.image)], check=True)
         cls.mount.mkdir()
-        subprocess.run(['hdiutil', 'attach', '-quiet', '-nobrowse', '-mountpoint', str(cls.mount), str(cls.image)],
-                       check=True, stderr=subprocess.DEVNULL)
+        # Attach without DiskArbitration's mount, then mount the device as FAT: diskarbitrationd's own FAT mount goes
+        # through FSKit on macOS 27 with m27 (the test PC) and fails there with 0x48, while msdosfs mounts it fine.
+        out = subprocess.run(['hdiutil', 'attach', '-nobrowse', '-nomount', str(cls.image)], check=True,
+                             capture_output=True, text=True).stdout
+        cls.device = next(line.split()[0] for line in out.splitlines() if line.startswith('/dev/'))
+        if subprocess.run(['/sbin/mount', '-t', 'msdos', '-o', 'nobrowse', cls.device, str(cls.mount)],
+                          stderr=subprocess.DEVNULL).returncode != 0:
+            subprocess.run(['diskutil', 'mount', '-mountOptions', 'nobrowse', '-mountPoint', str(cls.mount), cls.device],
+                           check=True, stdout=subprocess.DEVNULL)
+        if not os.path.ismount(cls.mount):
+            subprocess.run(['hdiutil', 'detach', '-quiet', '-force', cls.device])
+            raise RuntimeError('%s did not mount at %s' % (cls.device, cls.mount))
         # PATH as in the stick's Recovery (golden-assemble.sh M27_RECOVERY_COMMANDS)
         cls.bin = root / 'recovery-only'; cls.bin.mkdir()
         for line in LIST.read_text().splitlines():
@@ -64,7 +74,7 @@ class FatEsp(unittest.TestCase):
 
     @classmethod
     def tearDownClass(cls):
-        subprocess.run(['hdiutil', 'detach', '-quiet', '-force', str(cls.mount)], stderr=subprocess.DEVNULL)
+        subprocess.run(['hdiutil', 'detach', '-quiet', '-force', cls.device], stderr=subprocess.DEVNULL)
         subprocess.run(['/bin/chmod', '-N', str(cls.source / 'EFI/OC')])   # the fixture's ACL denies its removal
         cls.tmp.cleanup()
 

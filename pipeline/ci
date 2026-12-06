@@ -134,7 +134,12 @@ def run_suite(tree, d):
 
 def check_doctor(tree):
     """macOS27Tool doctor --for ci in TREE: (ok, its checks one per line). Its warnings are shown; only a failure stops."""
-    rc, out = run(tree, PY, '-I', 'tools/macOS27Tool/macOS27Tool', 'doctor', '--for', 'ci', '--log', 'json')
+    # The CI checks run in a checkout on any Mac (the build Mac, macOS 27 with m27): not the build-Mac-only doctor's
+    # front door (M27_ANYWHERE: tools/macOS27Tool/macOS27Tool), only its --for ci checks.
+    p = subprocess.run([str(c) for c in (PY, '-I', 'tools/macOS27Tool/macOS27Tool', 'doctor', '--for', 'ci', '--log', 'json')],
+                       cwd=tree, env=dict(env(), M27_ANYWHERE='1'), capture_output=True, text=True, errors='replace',
+                       stdin=subprocess.DEVNULL)
+    rc, out = p.returncode, p.stdout + p.stderr
     lines = []
     for line in out.splitlines():
         try:

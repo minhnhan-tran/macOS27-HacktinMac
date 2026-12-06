@@ -1,0 +1,4 @@
+# Apple's AppleHDA.kext 600.2 (KDK 25A5279m, row kdk_25a5279m), Apple-signed and untouched, built by
+# patches/golden-gate-applehda/make. Apple binaries: never committed. macpro71 pack only.
+# hash: without build.json
+0d94ed6d96f8c370360fe5adce875e3c74dadbdf9437213b18a70e2829cdceb6 store/artifacts/applehda-25A5279m-r1

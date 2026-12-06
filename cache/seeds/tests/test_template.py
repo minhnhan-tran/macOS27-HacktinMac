@@ -4,6 +4,7 @@ import os
 import plistlib
 import sqlite3
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
@@ -103,7 +104,7 @@ class Home:
 
 
 def template(harvest, out):
-    return subprocess.run(['python3.14', '-I', str(TEMPLATE), str(harvest), '--out', str(out)],
+    return subprocess.run([sys.executable, '-I', str(TEMPLATE), str(harvest), '--out', str(out)],
                           capture_output=True, text=True)
 
 

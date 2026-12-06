@@ -18,6 +18,7 @@ import re
 import runpy
 import shutil
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -38,7 +39,7 @@ def inc():
             raise AssertionError(f'{new} is not the Metal cut in inputs.json')
         with tempfile.TemporaryDirectory() as t:
             out = Path(t, 'layouts.inc')
-            subprocess.run(['python3.14', '-I', str(TOOL / 'abi.py'), 'layouts', old, new, '--out', str(out)],
+            subprocess.run([sys.executable, '-I', str(TOOL / 'abi.py'), 'layouts', old, new, '--out', str(out)],
                            check=True, capture_output=True)
             _INC.append(out.read_text())
     return _INC[0]

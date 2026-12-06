@@ -7,7 +7,7 @@ when it is stale. `patches.py manifest --record RUN` adds a build, `--laptop NAM
 
 ## 1. Installable
 
-68 patches: 63 installable, 3 undeclared (files not declared), 2 with a row missing.
+69 patches: 64 installable, 3 undeclared (files not declared), 2 with a row missing.
 
 Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 
@@ -21,7 +21,8 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 | dev-keepawake | r3 | dev | post | yes | dev-alpha-v0.1.0, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27 | - |
 | dev-session | r2 | dev | post | yes | dev-alpha-v0.1.0, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27 | dev_session_config 8786bcbc session.conf |
 | golden-gate-amd-media-gl | r3 | product | oclp-hook | yes | macpro71 | amd_media_gl 3cd29bbc amd-media-gl-25G342-r3 |
-| golden-gate-amd-metal-polaris | r2 | product | oclp-hook | yes | macpro71 | amd_metal_polaris 87f6c437 amd-metal-polaris-25G342-r2 |
+| golden-gate-amd-metal-polaris | r3 | product | oclp-hook | yes | macpro71 | amd_metal_polaris 87fe55a1 amd-metal-polaris-25G342-r3 |
+| golden-gate-applehda | r1 | product | oclp-hook | yes | macpro71 | applehda 0d94ed6d applehda-25A5279m-r1; tahoe_kmutil 8117f099 kmutil; tahoe_kc_builder a8653d9b libKernelCollectionBuilder.dylib |
 | golden-gate-appstore-slices | r6 | diagnostic | post | yes | dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-metal27, golden-gate | appstore_slice_guard f61a65ee appstore-slices-20261114-5b3f353e7405 (m27-patcher 1ee6d4a8) |
 | golden-gate-av1-encoder-x86 | r4 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131 | - |
 | golden-gate-corespotlight-compat | r9 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | corespotlight_compat_shim 7f7f5fcc corespotlight_compat.dylib (m27-patcher 177dc8a1) |
@@ -145,12 +146,15 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
   - `System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64.plist`: from Tahoe donor (row amd_media_gl)
   - `System/Library/LaunchAgents/com.apple.cvmsCompAgent3425AMD_x86_64_1.plist`: from Tahoe donor (row amd_media_gl)
   - `System/Library/KernelCollections/SystemKernelExtensions.kc`: edited (1 edit) from m27 · darwin27-kernel's System kernel collection (linked on the target by its kc-hook, or its prelinked copy)
-- **golden-gate-amd-metal-polaris** r2
+- **golden-gate-amd-metal-polaris** r3
   - `System/Library/Extensions/AMDMTLBronzeDriver.bundle/Contents/MacOS/AMDMTLBronzeDriver`: from Tahoe donor (row amd_metal_polaris)
   - `System/Library/Extensions/AMDShared.bundle/Contents/MacOS/AMDShared`: from Tahoe donor (row amd_metal_polaris)
   - `System/Library/Extensions/AMDShared.bundle/Contents/PlugIns/libSC.dylib`: from Tahoe donor (row amd_metal_polaris)
   - `System/Library/Extensions/AMDShared.bundle/Contents/PlugIns/libAMDIL902.dylib`: from Tahoe donor (row amd_metal_polaris)
   - `System/Library/Extensions/AMDShared.bundle/Contents/PlugIns/libGCNASM.dylib`: from Tahoe donor (row amd_metal_polaris)
+- **golden-gate-applehda** r1
+  - `System/Library/Extensions/AppleHDA.kext`: from Apple · AppleHDA 600.2 (macOS 26.0 beta 1, 25A5279m)
+  - `System/Library/KernelCollections/SystemKernelExtensions.kc`: edited (1 edit) from m27 · darwin27-kernel's System kernel collection (set order: its hook ran first)
 - **golden-gate-appstore-slices** r6
   - `usr/local/libexec/m27-slice-guard`: from m27 (row appstore_slice_guard)
   - `Library/LaunchDaemons/org.m27.slice-guard.plist`: from m27

@@ -42,6 +42,9 @@ import subprocess
 import sys
 import time
 
+# Recipes after darwin27-kernel that link the System kernel collection again (pipeline/prelinked_kc.py RELINKERS).
+KC_RELINKERS = ('golden-gate-applehda',)
+
 # Copies onto the FAT ESP carry data only. A Recovery runs no doubleagentd, the daemon that stores a FAT volume's
 # extended attributes and ACLs, so ditto's --rsrc/--extattr/--acl (and its defaults) fail there with "Attribute not
 # found" (bench2 rerun3: boot-and-esp, 90 min into a QEMU install). A full macOS writes them as ._ files instead.
@@ -637,6 +640,11 @@ class Assembler:
                 (self.work/'kc').mkdir(mode=0o755,exist_ok=True)
                 for name in ('BootKernelExtensions.kc','BootKernelExtensions.kc.elides','SystemKernelExtensions.kc'):
                     self.run('ditto',self.mounts['system']/'System/Library/KernelCollections'/name,self.work/'kc'/name)
+            elif hook['name'] in KC_RELINKERS and (self.work/'kc').is_dir():
+                # A recipe that links the System collection again (golden-gate-applehda): the kit's prelinked SystemKC
+                # is the one it linked, before any recipe edits that collection in place (pipeline/prelinked_kc.py).
+                self.run('ditto',self.mounts['system']/'System/Library/KernelCollections/SystemKernelExtensions.kc',
+                         self.work/'kc'/'SystemKernelExtensions.kc')
 
     def cache_hooks(self):
         hooks = self.config['hooks']

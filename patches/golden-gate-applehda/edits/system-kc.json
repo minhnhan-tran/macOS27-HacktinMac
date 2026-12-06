@@ -1,0 +1,41 @@
+{
+ "format": 1,
+ "path": "System/Library/KernelCollections/SystemKernelExtensions.kc",
+ "origin": {
+  "kind": "m27",
+  "name": "darwin27-kernel's System kernel collection (set order: its hook ran first)",
+  "note": "relinked whole with the same Tahoe kmutil, BootKC and elides, after AppleHDA.kext is installed; before golden-gate-amd-media-gl edits AMDSupport in place"
+ },
+ "applied_by": "installer",
+ "sign": null,
+ "edits": [
+  {
+   "id": "relink-system-collection-with-applehda",
+   "kind": "op",
+   "op": "kc.link",
+   "args": {
+    "tool": "kmutil",
+    "tool_row": "tahoe_kmutil",
+    "tool_note": "copied to builder scratch and re-signed ad hoc; it runs only while linking",
+    "builder_row": "tahoe_kc_builder",
+    "builder_note": "every host (an Intel m27 image, Golden Gate's Recovery, the arm64 builder VM): kmutil links in the running system's libKernelCollectionBuilder, Golden Gate's, which refuses x86_64, so src/kmutil_builder.py makes the copy a thin x86_64 kmutil that loads Tahoe's from the row (under Rosetta on arm64), as darwin27-kernel's hook does",
+    "subcommand": "create",
+    "arch": "x86_64",
+    "allow_missing_kdk": true,
+    "root": "the image's System volume (-R)",
+    "kernel": "System/Library/Kernels/kernel",
+    "kernel_row": "darwin27_kernel",
+    "variant": "release",
+    "build_directory": "/.darwin27-kc-build",
+    "build_directory_note": "inside the System volume while linking and removed after; its path is linked into the BootKC, so changing it changes the bytes macos27tool-opencore's repairs are bound to",
+    "kexts": "as darwin27-kernel: every kext kmutil finds under the root, now with AppleHDA.kext 600.2 (row applehda) and its plug-ins in System/Library/Extensions",
+    "name": "sys",
+    "boot_collection": "darwin27-kernel's BootKernelExtensions.kc, copied to the build directory and left unchanged (checked)",
+    "system_collection": "SystemKernelExtensions.kc (-S, in the build directory)",
+    "elide_identifiers": "every identifier in System/Library/KernelCollections/BootKernelExtensions.kc.elides (--elide-identifier), so no driver is in both collections",
+    "prelinked": "a prelinked kit's SystemKC (darwin27-kernel installs it) was linked in a builder VM after this recipe, so it already holds com.apple.driver.AppleHDA; the hook then only installs the bundle"
+   },
+   "reason": "Tahoe 25G3xx and Golden Gate ship no x86 AppleHDA.kext; without it AppleALC (layout-id 1) has nothing to patch and the ALC892 has no analog outputs or inputs"
+  }
+ ]
+}

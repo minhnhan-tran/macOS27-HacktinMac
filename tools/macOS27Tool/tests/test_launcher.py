@@ -57,7 +57,14 @@ class Launcher(unittest.TestCase):
     def test_as_a_user_it_runs_python_from_path(self):
         r = subprocess.run([str(M27), 'help'], capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
-        self.assertIn('create-installer', r.stdout)
+        # The help lists this host's own front door (frontdoor.INSTEAD): create-installer on a build Mac, verify on
+        # macOS 27 with m27 (the test PC), install on the USB installer.
+        door = {'build': 'create-installer', 'installer': 'install', 'installed': 'verify'}
+        self.assertTrue(any('  %s ' % c in r.stdout for c in door.values()), r.stdout)
+        if 'this Mac (the build Mac)' in r.stdout:
+            self.assertIn('create-installer', r.stdout)
+        elif 'macOS 27 with m27' in r.stdout:
+            self.assertIn('  verify ', r.stdout)
 
 
 if __name__ == '__main__':

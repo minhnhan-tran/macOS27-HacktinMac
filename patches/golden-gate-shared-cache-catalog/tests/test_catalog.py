@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import unittest
 
@@ -28,7 +29,7 @@ class Recipe(unittest.TestCase):
             for module in ('cryptex.py', 'model_gates.py', 'prespecialization.py', 'swift_refs.py'):
                 self.assertTrue((fold/'build/userspace'/module).is_file(), module)
             # fold.py finds that staged userspace (not the checkout's) when run from the staged folder
-            out = subprocess.run(['python3.14', '-I', '-c', 'import sys; sys.argv = ["fold"]; '
+            out = subprocess.run([sys.executable, '-I', '-c', 'import sys; sys.argv = ["fold"]; '
                                   f'sys.path.insert(0, "{fold}"); import fold; print(fold.USERSPACE)'],
                                  check=True, capture_output=True, text=True)
             self.assertEqual(out.stdout.strip(), str((fold/'build/userspace').resolve()))

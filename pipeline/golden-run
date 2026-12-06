@@ -560,8 +560,9 @@ def run(recipe_path, repository, work=None, record=None, base=None, timeout=1440
             # The Boot and System KCs a VM build of this same tree linked (pipeline/prelinked_kc.py): a VM build stores
             # its own after the guest ends; a kit carries them, because the stick's Recovery cannot link them.
             kc_folder=next(folder for stage,name,folder in set_order(share) if name=='darwin27-kernel')
+            kc_relinkers=[(name,folder) for stage,name,folder in set_order(share) if name in PRELINKED['RELINKERS']]
             kc_lines=PRELINKED['lines'](recipe,share,lambda item:lockrows['key_line'](
-                item,str(store),[str(golden_lock),str(build_lock),str(common)]),kc_folder)
+                item,str(store),[str(golden_lock),str(build_lock),str(common)]),kc_folder,kc_relinkers)
             state['prelinked_kc']=dict(key=PRELINKED['key_of'](kc_lines))
             if kit_only and link_on_target:
                 # No prelinked collections: darwin27-kernel's hook links them in the install, as root, with Tahoe's

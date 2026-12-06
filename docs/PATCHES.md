@@ -9,7 +9,7 @@ A file made on the target lists what it is made *after* there. A *seed* file is 
 changes after install (`"content": "seed"` with a `"reason"`): `macOS27Tool verify` checks it is there with its
 attributes, not its bytes.
 
-65 of 68 patches declare their files so far.
+66 of 69 patches declare their files so far.
 
 ## darwin27-kernel
 
@@ -137,13 +137,22 @@ Revision r3, status product. [Recipe](../patches/golden-gate-amd-media-gl/README
 
 ## golden-gate-amd-metal-polaris
 
-Revision r2, status product. [Recipe](../patches/golden-gate-amd-metal-polaris/README.md)
+Revision r3, status product. [Recipe](../patches/golden-gate-amd-metal-polaris/README.md)
 
 - `System/Library/Extensions/AMDMTLBronzeDriver.bundle/Contents/MacOS/AMDMTLBronzeDriver`: whole file from Tahoe donor (row amd_metal_polaris). New file over a Tahoe 25G342 dyld cache image: the Polaris (RX 470-590) Metal driver, cut by tools/cache-dylib, Managed buffers created Shared (src/managed_to_shared.py); 27 has no AMD Metal driver. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDShared.bundle/Contents/MacOS/AMDShared`: whole file from Tahoe donor (row amd_metal_polaris). New file over a Tahoe 25G342 dyld cache image: AMD's shared shader-compiler front end, loaded by AMDMTLBronzeDriver. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDShared.bundle/Contents/PlugIns/libSC.dylib`: whole file from Tahoe donor (row amd_metal_polaris). New file over a Tahoe 25G342 dyld cache image: AMD shader compiler, linked by AMDShared. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDShared.bundle/Contents/PlugIns/libAMDIL902.dylib`: whole file from Tahoe donor (row amd_metal_polaris). New file over a Tahoe 25G342 dyld cache image: AMD IL compiler, linked by AMDShared. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDShared.bundle/Contents/PlugIns/libGCNASM.dylib`: whole file from Tahoe donor (row amd_metal_polaris). New file over a Tahoe 25G342 dyld cache image: GCN assembler, linked by libAMDIL902. Installed mode 0755, owner root:wheel, flags restricted.
+
+## golden-gate-applehda
+
+Revision r1, status product. [Recipe](../patches/golden-gate-applehda/README.md)
+
+- `System/Library/Extensions/AppleHDA.kext`: whole file from Apple · AppleHDA 600.2 (macOS 26.0 beta 1, 25A5279m). Bundle copied whole from row applehda (Kernel Debug Kit 25A5279m, patches/golden-gate-applehda/make), Apple-signed and unchanged; its IOHDAFamily, AppleHDAController, DspFuncLib, AppleHDAHardwareConfigDriver, AppleMikeyDriver and AppleHDAHALPlugIn plug-ins inside.
+- `System/Library/KernelCollections/SystemKernelExtensions.kc`: from m27 · darwin27-kernel's System kernel collection (set order: its hook ran first); 1 edit, applied by the installer. Installed mode 0644, owner root:wheel.
+  1. `relink-system-collection-with-applehda`: kc.link (applied by Tahoe's kmutil).
+     Tahoe 25G3xx and Golden Gate ship no x86 AppleHDA.kext; without it AppleALC (layout-id 1) has nothing to patch and the ALC892 has no analog outputs or inputs.
 
 ## golden-gate-appstore-slices
 

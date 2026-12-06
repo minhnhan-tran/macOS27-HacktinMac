@@ -5,6 +5,18 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.43] — 2026-12-06
+
+### Added
+- `golden-gate-applehda` r1 (macpro71 pack, issue #17): Apple's AppleHDA.kext 600.2 from Kernel Debug Kit 25A5279m (new rows `kdk_25a5279m`, download, and `applehda`, made on the Mac by `patches/golden-gate-applehda/make`), Apple-signed and unchanged, installed into System/Library/Extensions; its hook relinks the System kernel collection with Tahoe kmutil as darwin27-kernel does, before golden-gate-amd-media-gl edits it. AppleALC layout 1 then drives the ALC892's analog outputs and inputs without OCLP root patching. Live-tested on m27pc (27.2.1): AppleHDA loaded, Built-in Output/Line Output/Line Input/Microphone present, playback works.
+
+### Fixed
+- `golden-gate-amd-metal-polaris` patch.json revision 3, matching its r3 README entry (0.5.42 left it at 2, so `patches.py check` failed).
+- Host-independent tests on m27pc (Intel, macOS 27 with m27): `test_golden_image` / `test_golden_target` no longer assume the arm64 builder's `bless --mount` snapshot form; `test_launcher` accepts the help of whichever front door the host has (`verify` on macOS 27 with m27); `pipeline/ci`'s doctor check runs with `M27_ANYWHERE`, so CI passes in a checkout on any Mac. `test_fat_esp` attaches with `-nomount` and mounts the FAT image itself (`mount -t msdos`, falling back to `diskutil mount`): on macOS 27 with m27, diskarbitrationd's FAT mount goes through FSKit and fails with 0x48. `test_codeid_carrier`'s refusal tests skip on a cache the recipe already linked (the test PC's own). The `golden-gate-shared-cache-catalog`, `cache/seeds` and `metal-adapter` tests run their helpers with `sys.executable` instead of a hard-coded `python3.14`. `pipeline/laptops.json`: laptop2's unlisted trial swap (`libm27-imessage-wifi-test`) counted under trials, as `manifest.py` records them.
+
+### Changed
+- `pipeline/prelinked_kc.py` / `golden-image.py` / `golden-run`: a set holding a recipe that relinks the System collection (`RELINKERS`: golden-gate-applehda) keys its prelinked collections on that recipe's rows and hook too, and the builder VM captures the SystemKC that recipe linked. Sets without one keep their keys.
+
 ## [0.5.42] — 2026-12-06
 
 ### Fixed

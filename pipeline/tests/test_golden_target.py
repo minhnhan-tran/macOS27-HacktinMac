@@ -31,6 +31,17 @@ fixture.golden = golden   # the fake reads nothing from golden; keep one module 
 
 # A fixed process environment, so the recorded environments do not depend on the host running the test.
 ENVIRONMENT = {'PATH': '/usr/bin:/bin:/usr/sbin:/sbin', 'HOME': '/var/root', 'LANG': 'C'}
+# Every recorded sequence is the arm64 builder VM's: golden.snapshot_command takes Intel bless's form on x86_64, so the
+# whole module runs as that builder on any host (an Intel Mac, the macOS 27 test PC).
+ARM64_BUILDER = patch.object(golden.os, 'uname', lambda: os.uname_result(('Darwin', 'builder', '25.0.0', '', 'arm64')))
+
+
+def setUpModule():
+    ARM64_BUILDER.start()
+
+
+def tearDownModule():
+    ARM64_BUILDER.stop()
 
 
 class RecordingCommands(fixture.FakeCommands):

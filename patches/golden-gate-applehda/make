@@ -1,0 +1,51 @@
+#!/bin/sh
+# Makes row applehda: Apple's x86_64 AppleHDA.kext (600.2, macOS 26.0 beta 1 25A5279m), untouched and Apple-signed, under
+# OUT/root/System/Library/Extensions/AppleHDA.kext. Tahoe 25A5279m was the last x86 build that shipped it (26.0 beta 2
+# dropped it; 25G3xx has none). Taken from Apple's Kernel Debug Kit 25A5279m (row kdk_25a5279m), not from OCLP: OCLP's
+# copy (its "Modern Audio" support files) thins and re-signs the HAL plug-in.
+# The bundle carries its own IOHDAFamily, AppleHDAController, DspFuncLib, AppleHDAHardwareConfigDriver and
+# AppleMikeyDriver plug-ins and the universal AppleHDAHALPlugIn; its libraries (IOAudioFamily, vecLib, IOGraphicsFamily,
+# IONDRVSupport, IOPCIFamily, IOACPIFamily, AppleSMBusController, OSvKernDSPLib) are in Tahoe 25G342's extensions layer.
+# Usage: patches/golden-gate-applehda/make OUT   (OUT under store/artifacts; prints the row hash)
+set -eu
+OUT=${1:?usage: patches/golden-gate-applehda/make OUT}
+cd "$(dirname "$0")/../.."
+KDK=$(awk '!/^#/ && NF {print $2; exit}' pipeline/inputs/25G342/kdk_25a5279m)
+[ ! -e "$OUT" ] || { echo "make: $OUT exists" >&2; exit 1; }
+[ -f "$KDK" ] || { echo "make: $KDK missing (row kdk_25a5279m)" >&2; exit 1; }
+W=$(mktemp -d "${TMPDIR:-/tmp}/applehda.XXXXXX")
+trap 'hdiutil detach -quiet "$W/mnt" 2>/dev/null || :; rm -rf "$W"' EXIT
+mkdir -p "$W/mnt" "$W/x" "$OUT/root/System/Library/Extensions"
+hdiutil attach -quiet -nobrowse -readonly -mountpoint "$W/mnt" "$KDK"
+pkgutil --expand "$W/mnt/KernelDebugKit.pkg" "$W/pkg"
+hdiutil detach -quiet "$W/mnt"
+python3 -I pipeline/unpack/pbzx.py "$W/pkg/KDK.pkg/Payload" > "$W/payload.cpio"
+(cd "$W/x" && cpio -idm --quiet './System/Library/Extensions/AppleHDA.kext*' < "$W/payload.cpio")
+K=$W/x/System/Library/Extensions/AppleHDA.kext
+[ -f "$K/Contents/MacOS/AppleHDA" ] || { echo "make: no AppleHDA.kext in $KDK" >&2; exit 1; }
+[ "$(plutil -extract CFBundleVersion raw -o - "$K/Contents/Info.plist")" = 600.2 ] ||
+    { echo "make: AppleHDA is not 600.2" >&2; exit 1; }
+# Every Mach-O must carry Apple's own signature (not ad hoc, not OCLP's): the kexts link into the System KC unchanged.
+find "$K" -type f -perm -u+x | while read -r f; do
+    codesign -dvv "$f" 2>&1 | grep -qx 'Authority=Software Signing' ||
+        { echo "make: $f is not signed by Apple (Software Signing)" >&2; exit 1; }
+done
+ditto "$K" "$OUT/root/System/Library/Extensions/AppleHDA.kext"
+python3 -I - "$OUT" "$KDK" <<'PY'
+import hashlib, json, os, sys
+out, kdk = sys.argv[1], sys.argv[2]
+h = hashlib.sha256()
+with open(kdk, 'rb') as f:
+    for b in iter(lambda: f.read(1 << 20), b''):
+        h.update(b)
+root = os.path.join(out, 'root')
+files = {}
+for d, _, names in os.walk(root):
+    for n in names:
+        p = os.path.join(d, n)
+        files[os.path.relpath(p, root)] = hashlib.sha256(open(p, 'rb').read()).hexdigest()
+json.dump({'kdk': os.path.basename(kdk), 'kdk_sha256': h.hexdigest(), 'bundle_version': '600.2',
+           'files': files}, open(os.path.join(out, 'build.json'), 'w'), indent=1, sort_keys=True)
+sys.path.insert(0, 'pipeline'); import lock
+print(lock.content_sha256(out, without=('build.json',)), out)
+PY

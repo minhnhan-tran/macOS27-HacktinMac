@@ -9,8 +9,9 @@ They are valid for a kit when the System tree darwin27-kernel links around is th
 them. KEY covers what shapes that tree up to then: the input rows (Golden Gate's filesystem, the Darwin 27 kernel,
 the KDK, the Tahoe donors and OCLP's hardware artifact, Tahoe's kmutil and kernel collection builder), the OCLP
 revision and target, the assembly sources the base layers run (golden-pristine.sh, golden-layout.py,
-kdk_intel_payload.py, fl, the donor and hardware tools) and darwin27-kernel's own hook. golden-image.py's
-orchestration is not in it.
+kdk_intel_payload.py, fl, the donor and hardware tools) and darwin27-kernel's own hook, plus, for a set holding a
+recipe that links the System collection again (RELINKERS: golden-gate-applehda), that recipe's rows and hook: its
+SystemKC is the one captured. golden-image.py's orchestration is not in it.
 
 Store: store/cache/kc/KEY/ with the three files and entry.json {key, lines, files {name: {sha256, size}}, record}.
 golden-run puts a VM build's collections there; golden-run --stage-kit copies them into the kit's darwin27-kernel
@@ -26,6 +27,9 @@ FILES = ('BootKernelExtensions.kc', 'BootKernelExtensions.kc.elides', 'SystemKer
 ROWS = ('golden_gate_userspace', 'darwin27_kernel', 'kdk', 'tahoe_kmutil', 'tahoe_kc_builder')
 SOURCES = ('golden-pristine.sh', 'golden-layout.py', 'kdk_intel_payload.py', 'fl', 'hardware', 'tahoe-donors')
 HOOK_FILES = ('kc-hook.sh', 'kmutil_builder.py', 'members.py')
+# Recipes after darwin27-kernel that link the System collection again, with the rows their hook adds to the tree: a
+# set holding one keys (and the builder VM captures) the SystemKC as that recipe linked it (golden-image.py).
+RELINKERS = {'golden-gate-applehda': ('applehda',)}
 KEEP = 3
 
 
@@ -50,9 +54,10 @@ def tree_lines(root, name):
     return out
 
 
-def lines(recipe, share, key_line, hook_folder):
+def lines(recipe, share, key_line, hook_folder, relinkers=()):
     """The key lines of a staged kit SHARE (golden-run's share). KEY_LINE(item) is pipeline/lock.py's key_line bound to
-    the store and the recipe's lock folders; HOOK_FOLDER is darwin27-kernel's folder name in SHARE/hooks."""
+    the store and the recipe's lock folders; HOOK_FOLDER is darwin27-kernel's folder name in SHARE/hooks; RELINKERS the
+    (name, folder) of the set's RELINKERS recipes, in set order (none: the lines of a set without one are unchanged)."""
     share = Path(share)
     out = [key_line('row:' + row) for row in ROWS + tuple(recipe['inputs'][role] for role in sorted(recipe['inputs']))]
     out.append('oclp %s' % recipe['oclp'])
@@ -61,6 +66,11 @@ def lines(recipe, share, key_line, hook_folder):
         out += tree_lines(share / 'assembly-source', name)
     for name in HOOK_FILES:
         out += tree_lines(share / 'hooks' / hook_folder, name)
+    for recipe_name, folder in relinkers:
+        out.append('relinker %s' % recipe_name)
+        out += [key_line('row:' + row) for row in RELINKERS[recipe_name]]
+        for name in HOOK_FILES:
+            out += tree_lines(share / 'hooks' / folder, name)
     return out
 
 

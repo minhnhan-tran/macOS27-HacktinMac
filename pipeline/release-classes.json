@@ -719,6 +719,21 @@
     "installer"
    ],
    "reason": "Tahoe (25G342) RX 580 VideoToolbox drivers, GL shader compiler, and OpenCL 3425AMD LLVM/CL2 libraries cut from Tahoe's x86_64h OS cache by tools/cache-dylib, extensions-layer GL driver and installer OpenCL/3425AMD binaries relabelled x86_64, plus Tahoe CVMServer, OpenCL AMD bitcode/PCH resources, and 3425AMD LaunchAgents (patches/golden-gate-amd-media-gl/make); Apple binaries: kept in the store, never published"
+  },
+  "kdk_25a5279m": {
+   "class": "download",
+   "name": "Kernel_Debug_Kit_26.0_build_25A5279m.dmg",
+   "url": "https://github.com/dortania/KdkSupportPkg/releases/download/25A5279m/Kernel_Debug_Kit_26.0_build_25A5279m.dmg",
+   "sha256": "eb2e2b7dd534282c45c2d295e8b9a68f82cc6e5d52984949ca9be0685ca90cb1",
+   "reason": "Apple's Kernel Debug Kit 26.0 beta 1 (25A5279m) as mirrored by KdkSupportPkg: the last x86 build with Apple's AppleHDA.kext (row applehda)"
+  },
+  "applehda": {
+   "class": "made-on-mac",
+   "producer": "patches/golden-gate-applehda/make",
+   "inputs": [
+    "kdk_25a5279m"
+   ],
+   "reason": "Apple's AppleHDA.kext 600.2 (with its IOHDAFamily, AppleHDAController, DspFuncLib, AppleHDAHardwareConfigDriver, AppleMikeyDriver plug-ins and HAL plug-in), Apple-signed and untouched, from KDK 25A5279m (patches/golden-gate-applehda/make); Apple binaries: kept in the store, never published"
   }
  }
 }

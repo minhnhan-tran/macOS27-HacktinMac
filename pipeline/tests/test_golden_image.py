@@ -103,6 +103,12 @@ class FakeCommands:
         return b''
 
 
+def is_snapshot(x):
+    """The snapshot bless as this host takes it (golden.snapshot_command: --mount on the arm64 builder VM, --folder
+    --bootefi on Intel), never the earlier label bless that also starts 'bless --folder'."""
+    return x[:1]==['bless'] and x[-1:]==['--create-snapshot']
+
+
 class GoldenImageTests(unittest.TestCase):
     def setUp(self):
         self.temp=tempfile.TemporaryDirectory(prefix='golden-image-test-');self.addCleanup(self.temp.cleanup)
@@ -225,7 +231,7 @@ class GoldenImageTests(unittest.TestCase):
         at=lambda p:next(i for i,x in enumerate(a) if p(x))
         selectors=at(lambda x:x in installs[:1])
         self.assertLess(at(lambda x:hooks['m27'] in x),selectors);self.assertLess(selectors,at(lambda x:hooks['metal'] in x))
-        self.assertLess(at(lambda x:x[:2]==['bless','--mount']),at(lambda x:x in installs[1:]))   # posts: after the snapshot
+        self.assertLess(at(lambda x:is_snapshot(x)),at(lambda x:x in installs[1:]))   # posts: after the snapshot
         steps=[row['name'] for row in record['steps']]
         self.assertIn('overlay selectors',steps);self.assertIn('overlay esp',steps);self.assertNotIn('recipe selectors',steps)
         self.assertEqual(record['status'],'assembled')
@@ -275,7 +281,7 @@ class GoldenImageTests(unittest.TestCase):
         version=next(i for i,x in enumerate(a) if i>update and x[0]=='ditto')
         self.assertLess(remount,version)
         self.assertIn(['diskutil','unmount',record['volumes']['preboot']],a[update:remount])
-        snapshot=next(i for i,x in enumerate(a) if x[:2]==['bless','--mount'])
+        snapshot=next(i for i,x in enumerate(a) if is_snapshot(x))
         pre=str(Path(self.config['work'])/'mnt/preboot')
         self.assertIn(['diskutil','unmount',pre],a[version:snapshot])
         self.assertTrue(any(i>snapshot and x[:2]==['diskutil','mount'] and x[-1]==record['volumes']['preboot'] for i,x in enumerate(a)))

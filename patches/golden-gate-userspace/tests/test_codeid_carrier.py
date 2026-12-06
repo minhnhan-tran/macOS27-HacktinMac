@@ -45,6 +45,18 @@ def host_cache():
     return HOST_CACHE
 
 
+def stock_cache():
+    """This Mac's x86_64 cache with Security's free tails still empty: Apple's (Rosetta's on an arm64 Mac). A macOS 27
+    with m27 (the test PC) runs a cache this recipe already linked, whose tails hold the carrier."""
+    cache = carrier.Cache(host_cache())
+    try:
+        carrier._region(cache, cache.image(carrier.SECURITY), 'text')
+    except carrier.Unsupported as e:
+        cache.close()
+        raise unittest.SkipTest('needs a stock x86_64 shared cache (%s: an m27 image already carries the carrier)' % e)
+    return cache
+
+
 class ShapeTests(unittest.TestCase):
     def test_prologue_takes_whole_instructions(self):
         self.assertEqual(carrier._prologue(bytes.fromhex('554889e54157415641554154')), 6)
@@ -99,7 +111,7 @@ class RefusalTests(unittest.TestCase):
     """Objects the carrier cannot place safely stop the link."""
     @classmethod
     def setUpClass(cls):
-        cls.cache = carrier.Cache(host_cache())
+        cls.cache = stock_cache()
         cls.tmp = tempfile.TemporaryDirectory(prefix='codeid-refuse-')
 
     @classmethod
