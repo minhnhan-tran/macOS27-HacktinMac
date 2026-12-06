@@ -1,0 +1,116 @@
+"""pipeline/stick-update: which runs, drives and checkouts it refuses before writing, and the stick.json it writes."""
+import contextlib, datetime, importlib.machinery, importlib.util, io, json, os, subprocess, tempfile, unittest
+from pathlib import Path
+
+TOP = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
+_loader = importlib.machinery.SourceFileLoader('stick_update', os.path.join(TOP, 'pipeline', 'stick-update'))
+_spec = importlib.util.spec_from_loader('stick_update', _loader)
+assert _spec is not None
+SU = importlib.util.module_from_spec(_spec)
+_loader.exec_module(SU)
+
+A, B = 'a' * 64, 'b' * 64
+
+
+class StickUpdate(unittest.TestCase):
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.top = Path(self.tmp.name)
+        row = self.top / 'pipeline' / 'inputs' / 'golden' / '26B131' / 'm27_runtime'
+        row.parent.mkdir(parents=True)
+        row.write_text('# m27 runtime payload\n- store/artifacts/m27-runtime-x/payload\n%s store/artifacts/m27-runtime-x/payload\n' % A)
+        self.rid = 'golden-26B131-20261206-184759-0a4e5c'
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def make_run(self, status='committed', runtime=A, work=True):
+        r = self.top / 'store' / 'runs' / self.rid
+        r.mkdir(parents=True, exist_ok=True)
+        w = self.top / 'store' / 'tmp' / self.rid
+        (w / 'share').mkdir(parents=True, exist_ok=True)
+        (w / 'share' / 'kit.json').write_text(json.dumps({'assembly': 'macpro71-26B131'}))
+        (r / 'build.json').write_text(json.dumps({'status': status, 'work': str(w) if work else None}))
+        (r / 'inputs.json').write_text(json.dumps({'m27_runtime': {'sha256': runtime}}))
+        return w / 'share'
+
+    def test_a_committed_run_gives_its_share(self):
+        share = self.make_run()
+        build, got = SU.run_share(self.top, self.rid)
+        self.assertEqual(got, share)
+        self.make_run(work=False)            # no work recorded: the default store/tmp/RUN/share
+        self.assertEqual(SU.run_share(self.top, self.rid)[1], share)
+
+    def test_a_run_that_did_not_commit_is_refused(self):
+        self.make_run(status='failed')
+        with self.assertRaisesRegex(SU.Refused, 'not committed'):
+            SU.run_share(self.top, self.rid)
+
+    def test_a_run_without_a_kit_is_refused(self):
+        share = self.make_run()
+        (share / 'kit.json').unlink()
+        with self.assertRaisesRegex(SU.Refused, 'no kit'):
+            SU.run_share(self.top, self.rid)
+
+    def test_the_pinned_runtime_is_the_rows_sealed_hash(self):
+        self.make_run()
+        build, _ = SU.run_share(self.top, self.rid)
+        self.assertEqual(SU.pinned_runtime(self.top, build), A)
+        self.assertEqual(SU.run_runtime(self.top, self.rid), A)
+        self.make_run(runtime=B)             # a run from before the re-pin carries another payload
+        self.assertNotEqual(SU.run_runtime(self.top, self.rid), SU.pinned_runtime(self.top, build))
+
+    def test_an_unsealed_row_is_refused(self):
+        row = self.top / 'pipeline' / 'inputs' / 'golden' / '26B131' / 'm27_runtime'
+        row.write_text('# m27 runtime\n- store/artifacts/m27-runtime-x/payload\n')
+        with self.assertRaisesRegex(SU.Refused, 'not sealed'):
+            SU.pinned_runtime(self.top, {})
+
+    def test_only_a_mounted_external_volume_that_is_not_hacktinvm_is_accepted(self):
+        with tempfile.TemporaryDirectory() as m:
+            ok = {'MountPoint': m, 'Internal': False, 'RemovableMediaOrExternalDevice': True, 'VolumeName': 'M27'}
+            SU.check_drive(ok, m)
+            for bad, why in ((dict(ok, Internal=True, RemovableMediaOrExternalDevice=False), 'internal'),
+                             (dict(ok, VolumeName='HacktinVM'), 'HacktinVM'),
+                             (dict(ok, MountPoint='/Volumes/Other'), 'not a mounted volume')):
+                with self.assertRaisesRegex(SU.Refused, why):
+                    SU.check_drive(bad, m)
+
+    def test_a_drive_that_is_not_plugged_in_is_refused(self):
+        with tempfile.TemporaryDirectory() as m:
+            with self.assertRaisesRegex(SU.Refused, 'not a mounted volume'):
+                SU.volume(Path(m) / 'M27')
+
+    def test_the_record_keeps_the_drive_and_drops_what_write_kit_recomputes(self):
+        old = {'assembly': 'macpro71-26B131', 'boot_rewritten': '2026-11-24T10:51:04', 'created': '2026-11-22T21:35:50',
+               'kit_bytes': 1, 'hard_links': [], 'kit_json_sha256': 'x', 'schema': 3}
+        rec = SU.new_record(old, self.rid, 'macpro71g-20261206b 8d49f8d', 'dev, unproven',
+                            now=datetime.datetime(2026, 12, 6, 19, 20, 1))
+        self.assertEqual(rec['boot_rewritten'], '2026-11-24T10:51:04')
+        self.assertEqual(rec['created'], '2026-11-22T21:35:50')
+        for k in ('kit_bytes', 'hard_links', 'kit_json_sha256', 'schema'):
+            self.assertNotIn(k, rec)
+        self.assertEqual(rec['kit_updated'], '2026-12-06T19:20:01')
+        self.assertEqual(rec['kit_source'], self.rid + ', image macpro71g-20261206b 8d49f8d (dev, unproven)')
+
+    def test_main_refuses_a_stale_runtime_before_writing(self):
+        self.make_run(runtime=B)
+        with tempfile.TemporaryDirectory() as m:
+            Path(m, 'stick.json').write_text(json.dumps({'assembly': 'macpro71-26B131'}))
+            Path(m, 'kit').mkdir()
+            info = {'MountPoint': m, 'Internal': False, 'RemovableMediaOrExternalDevice': True, 'VolumeName': 'M27',
+                    'ParentWholeDisk': 'disk99', 'DeviceIdentifier': 'disk99s3'}
+            SU.volume, old_volume = (lambda mount: info), SU.volume
+            err = io.StringIO()
+            try:
+                with contextlib.redirect_stderr(err), contextlib.redirect_stdout(io.StringIO()):
+                    rc = SU.main([self.rid, '--mount', m], top=self.top)
+            finally:
+                SU.volume = old_volume
+            self.assertEqual(rc, SU.REFUSED)
+            self.assertIn('the row pins', err.getvalue())
+            self.assertTrue(Path(m, 'kit').is_dir())     # nothing removed
+
+
+if __name__ == '__main__':
+    unittest.main()

@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.48] — 2026-12-06
+
+### Added
+- `docs/stick-update.md`: the runtime → golden image → stick procedure used for 0.5.46 (payload from a clean HEAD worktree, `pipeline/latest` re-pin, builder-VM golden run with `VM_DISK_NEED_GB=8 M27_DISK_FLOOR_GB=5 MACOS27_LOCAL_PINS=…` on the 119 GB HacktinVM, stick update keeping its EFI partition), linked from `docs/building.md`.
+- `pipeline/stick-update RUN`: writes a committed golden run's kit to an existing USB installer's M27 volume (`kit/`, `m27/`, `stick.json`, manifest) via `stick.write_kit`, never the EFI partition or M27BOOT; as root it hashes the EFI partition before and after (exit 5 if it changed). Refuses (exit 2, nothing written) a run that did not commit, a drive that is not mounted / internal / HacktinVM / for another assembly, a run whose `m27_runtime` is not the payload pinned now (#18), and uncommitted changes that would ship in `m27/`. Tests `pipeline/tests/test_stick_update.py`.
+
 ## [0.5.47] — 2026-12-06
 
 ### Added

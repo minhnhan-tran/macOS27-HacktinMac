@@ -1,0 +1,212 @@
+#!/usr/bin/env python3
+"""stick-update RUN [--mount /Volumes/M27] [--dry-run] [--allow-dirty] [--allow-stale-runtime] [--note TEXT]
+
+Put the kit of a finished golden run on an existing USB installer, in place: only M27's kit/ and m27/ (and the
+launchers, release.json, stick.json and the manifest that stick.write_kit writes) are rewritten. The drive is not
+erased or partitioned, and its EFI partition and M27BOOT are never written, so the OpenCore EFI the PC boots from
+stays exactly as it is. Run as root and the EFI partition is also hashed before and after, and a change stops with
+exit 5 (it cannot happen through this tool; the hash proves it).
+
+RUN is a run id under store/runs (golden-26B131-YYYYMMDD-HHMMSS-xxxxxx); its build.json must say committed and its
+share (WORK/share, kept after the run) must hold kit.json. Refused, exit 2, before anything is written:
+  - M27 is not a mounted volume, or is on an internal disk, or is HacktinVM (the builder VM + golden image disk);
+  - the drive's stick.json is missing or names another assembly than the kit;
+  - the run's m27_runtime is not the payload the row pins now (pipeline/inputs/golden/<build>/m27_runtime): a stale
+    runtime (#18). --allow-stale-runtime ships it anyway;
+  - this checkout has uncommitted changes to tracked files: m27/ is copied from the working tree, so they would ship.
+    --allow-dirty ships them anyway.
+--dry-run prints what would be written and stops. Steps: docs/stick-update.md.
+"""
+import datetime
+import hashlib
+import json
+import os
+import plistlib
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+TOP = Path(__file__).resolve().parent.parent
+# stick.json keys write_kit recomputes for the new kit; everything else (boot, basesystem, created …) is kept
+RECOMPUTED = ('kit_json_sha256', 'kit_bytes', 'hard_links', 'made_on_drive', 'kit_files_verified', 'release_sha256',
+              'kernel_collections', 'schema')
+REFUSED, EFI_CHANGED = 2, 5
+
+
+class Refused(Exception):
+    pass
+
+
+def run_share(top, run):
+    """The committed run RUN's record and the share its kit is in."""
+    rec = Path(top) / 'store' / 'runs' / run / 'build.json'
+    try:
+        build = json.loads(rec.read_text())
+    except (OSError, ValueError) as e:
+        raise Refused('no run record %s (%s)' % (rec, e))
+    if build.get('status') != 'committed':
+        raise Refused('run %s is %s, not committed' % (run, build.get('status')))
+    shares = [Path(build['work']) / 'share'] if build.get('work') else []
+    shares.append(Path(top) / 'store' / 'tmp' / run / 'share')
+    for share in shares:
+        if (share / 'kit.json').is_file():
+            return build, share
+    raise Refused('run %s has no kit: no kit.json in %s' % (run, ', '.join(map(str, shares))))
+
+
+def pinned_runtime(top, build):
+    """sha256 of the m27_runtime payload the row for BUILD's golden lock pins now (the row's sealed line)."""
+    rows = sorted((Path(top) / 'pipeline' / 'inputs' / 'golden').glob('*/m27_runtime'))
+    if len(rows) != 1:
+        raise Refused('expected one pipeline/inputs/golden/*/m27_runtime row, found %d' % len(rows))
+    for line in reversed(rows[0].read_text().splitlines()):
+        word = line.split(' ', 1)[0]
+        if len(word) == 64 and all(ch in '0123456789abcdef' for ch in word):
+            return word
+    raise Refused('%s is not sealed (no sha256 line): run pipeline/lock.py seal' % rows[0])
+
+
+def run_runtime(top, run):
+    try:
+        return json.loads((Path(top) / 'store' / 'runs' / run / 'inputs.json').read_text())['m27_runtime']['sha256']
+    except (OSError, ValueError, KeyError, TypeError):
+        return None
+
+
+def dirty(top):
+    try:
+        out = subprocess.run(['git', '-C', str(top), 'status', '--porcelain', '--untracked-files=no'],
+                             capture_output=True, text=True, check=True).stdout
+    except (OSError, subprocess.CalledProcessError) as e:
+        raise Refused('cannot tell whether %s has uncommitted changes (%s)' % (top, e))
+    return [line[3:] for line in out.splitlines() if line.strip()]
+
+
+def volume(mount):
+    """diskutil's facts for the volume at MOUNT (DeviceIdentifier, ParentWholeDisk, Internal, VolumeName, MountPoint)."""
+    if not os.path.ismount(mount):
+        raise Refused('%s is not a mounted volume (plug the USB installer in)' % mount)
+    try:
+        out = subprocess.run(['diskutil', 'info', '-plist', str(mount)], capture_output=True, check=True).stdout
+        return plistlib.loads(out)
+    except (OSError, subprocess.CalledProcessError, plistlib.InvalidFileException) as e:
+        raise Refused('diskutil cannot describe %s (%s)' % (mount, e))
+
+
+def check_drive(info, mount):
+    """Refuse a MOUNT that is not a mounted volume on an external drive, or that is HacktinVM."""
+    if os.path.realpath(info.get('MountPoint') or '') != os.path.realpath(mount):
+        raise Refused('%s is not a mounted volume' % mount)
+    if info.get('Internal') or not info.get('RemovableMediaOrExternalDevice', not info.get('Internal')):
+        raise Refused('%s is on an internal disk (%s): this tool only writes a USB installer' %
+                      (mount, info.get('ParentWholeDisk')))
+    if (info.get('VolumeName') or '') == 'HacktinVM':
+        raise Refused('%s is HacktinVM, the builder VM disk, not a USB installer' % mount)
+
+
+def efi_partition(whole):
+    """/dev/diskNsM of the EFI partition on the whole disk WHOLE, or None."""
+    out = subprocess.run(['diskutil', 'list', '-plist', whole], capture_output=True, check=True).stdout
+    for d in plistlib.loads(out).get('AllDisksAndPartitions', []):
+        for p in d.get('Partitions', []):
+            if p.get('Content') == 'EFI':
+                return p['DeviceIdentifier']
+    return None
+
+
+def efi_sha256(part):
+    """sha256 of the raw EFI partition PART (root only), else None."""
+    if part is None or os.geteuid() != 0:
+        return None
+    h = hashlib.sha256()
+    with open('/dev/r' + part, 'rb') as f:
+        for chunk in iter(lambda: f.read(1 << 20), b''):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def new_record(old, run, image, note=None, now=None):
+    """stick.json for the new kit: the drive's record without what write_kit recomputes, plus when and from what."""
+    rec = {k: v for k, v in old.items() if k not in RECOMPUTED}
+    rec['kit_updated'] = (now or datetime.datetime.now()).isoformat(timespec='seconds')
+    rec['kit_source'] = '%s, image %s%s' % (run, image, ' (%s)' % note if note else '')
+    return rec
+
+
+def image_name(build):
+    repo = build.get('repository')
+    if not repo:
+        return '?'
+    try:
+        head = subprocess.run(['git', '-C', repo, 'log', '-1', '--format=%h'], capture_output=True, text=True,
+                              check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        head = '?'
+    return '%s %s' % (Path(repo).name, head)
+
+
+def main(argv, top=TOP):
+    import argparse
+    p = argparse.ArgumentParser(prog='stick-update', description=__doc__.split('\n\n')[1])
+    p.add_argument('run')
+    p.add_argument('--mount', default='/Volumes/M27')
+    p.add_argument('--dry-run', action='store_true')
+    p.add_argument('--allow-dirty', action='store_true')
+    p.add_argument('--allow-stale-runtime', action='store_true')
+    p.add_argument('--note', help='added to stick.json kit_source, e.g. "local pins store/local-pins-20261205.json"')
+    a = p.parse_args(argv)
+    mount = Path(a.mount)
+    try:
+        build, share = run_share(top, a.run)
+        kit = json.loads((share / 'kit.json').read_text())
+        info = volume(mount)
+        check_drive(info, mount)
+        try:
+            old = json.loads((mount / 'stick.json').read_text())
+        except (OSError, ValueError) as e:
+            raise Refused('%s has no readable stick.json (%s): not a USB installer made by create-installer' % (mount, e))
+        if old.get('assembly') != kit.get('assembly'):
+            raise Refused('the drive is for %s, the kit for %s' % (old.get('assembly'), kit.get('assembly')))
+        have, want = run_runtime(top, a.run), pinned_runtime(top, build)
+        if have != want and not a.allow_stale_runtime:
+            raise Refused('run %s carries m27_runtime %s, the row pins %s: rebuild the golden image after the '
+                          're-pin (or --allow-stale-runtime)' % (a.run, (have or '?')[:12], want[:12]))
+        changed = dirty(top)
+        if changed and not a.allow_dirty:
+            raise Refused('uncommitted changes would ship in m27/: %s (commit them, or --allow-dirty)' %
+                          ', '.join(changed[:6]))
+    except Refused as e:
+        print('stick-update: refused: %s; nothing was written' % e, file=sys.stderr)
+        return REFUSED
+    efi = efi_partition(info['ParentWholeDisk'])
+    rec = new_record(old, a.run, image_name(build), a.note)
+    print('drive   %s (%s on %s), EFI %s left as is' % (mount, info.get('DeviceIdentifier'), info.get('ParentWholeDisk'), efi))
+    print('kit     %s (%s)' % (share, kit.get('assembly')))
+    print('record  kit_source %s' % rec['kit_source'])
+    if a.dry_run:
+        print('dry run: nothing written')
+        return 0
+    before = efi_sha256(efi)
+    print('EFI     sha256 %s' % (before or 'not hashed (run as root to hash it before and after)'), flush=True)
+    sys.path.insert(0, str(top / 'tools' / 'macOS27Tool' / 'src'))
+    import stick
+    for d in ('kit', 'm27'):
+        print('removing %s' % d, flush=True)
+        shutil.rmtree(mount / d, ignore_errors=True)
+    print('writing kit (about 30 GB; ~35 min at USB 3.0 stick speed)', flush=True)
+    r = stick.write_kit(mount, share, top, release=None, record=rec)
+    print('verified %s files, kit_bytes %s, hard_links %d' % (r['kit_files_verified'], r['kit_bytes'], len(r['hard_links'])))
+    bad = stick.check_manifest(mount)
+    print('check_manifest %s' % (bad or 'ok'))
+    after = efi_sha256(efi)
+    if before and after != before:
+        print('stick-update: the EFI partition %s changed: %s -> %s' % (efi, before, after), file=sys.stderr)
+        return EFI_CHANGED
+    if before:
+        print('EFI     sha256 %s (unchanged)' % after)
+    return 1 if bad else 0
+
+
+if __name__ == '__main__':
+    sys.exit(main(sys.argv[1:]))

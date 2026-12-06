@@ -163,6 +163,10 @@ image commit ~23 GB; an assembly can say more with `disk_need_gb`), a kit alone 
 it boots, and each refuses when it would leave less than 150 GB free (`M27_DISK_FLOOR_GB`). `M27_DISK_CHECK=COMMAND`
 hands the decision to a host-wide guard (`COMMAND check --need GB --who NAME --what TEXT`, exit 3 = refused).
 
+To update an existing USB installer in place (runtime payload, re-pin, golden image on the builder VM with the small-disk
+overrides `VM_DISK_NEED_GB` and `M27_DISK_FLOOR_GB`, then `pipeline/stick-update`, which keeps the drive's EFI partition),
+see [updating the USB installer](stick-update.md).
+
 `golden-run` (also with `--stage-kit`, which the USB installer's kit comes from) and `release-cut --write` refuse to start
 while a live swap proven on a laptop has no resolution. The swapper records the proof when a bench pass or the owner
 shows the swap works: `python3.14 -I pipeline/swaps.py proven LAPTOP-PATH --evidence "bench ITEM"` (or
