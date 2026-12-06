@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.44] — 2026-12-06
+
+### Fixed
+- Test suites pass on m27pc (Intel, macOS 27, Python 3.14) with zero failures: `pipeline/tests` (631), `tools/macOS27Tool`, `live-text`, `metal-argbuf`, `shared-cache`, `ssdimg`, `display-fixes`.
+- `pipeline/ci`: the in-tree doctor runs under the interpreter its own place needs (`tools/macOS27Tool/data/host.json`: build 3.14, kit 3.12), so `test_doctor_runs_in_the_tree` no longer depends on the host's place.
+- `tools/shared-cache`: the Xcode-less fallback to the Command Line Tools' libLTO (only when Xcode's is absent); the x86_64 decode leg of `EquivalenceTests` uses a universal python3 (an arm64-only interpreter cannot run under `arch -x86_64`).
+- `tools/live-text`: the two recognition tests assert the Rosetta/Apple-silicon result and skip on native Intel, where x86_64 Espresso uses its GPU backend and returns different text.
+- `tools/metal-argbuf`: the Metal probe tests run libargbuf under Rosetta on Apple silicon and skip on native Intel (AMD GPU, Metal 2; the shim aborts there).
+
 ## [0.5.43] — 2026-12-06
 
 ### Added

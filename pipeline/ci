@@ -132,11 +132,33 @@ def run_suite(tree, d):
     return rc == 0, note + '\n' + out
 
 
+def doctor_python(tree):
+    """The interpreter the in-tree doctor runs under, the same one its check_python wants for this host's place: 3.14
+    for a build Mac, the kit's 3.12 for an installed Mac (frontdoor.where). Falls back to this interpreter if absent."""
+    fd = Path(tree) / 'tools/macOS27Tool/src'
+    sys.path.insert(0, str(fd))
+    try:
+        import frontdoor
+        place = frontdoor.where(top=Path(tree))
+    finally:
+        sys.path.remove(str(fd))
+    prof = json.loads((Path(tree) / 'tools/macOS27Tool/data/host.json').read_text())
+    want = prof['python']['build' if place == 'build' else 'kit']
+    if '%d.%d' % sys.version_info[:2] == want:
+        return PY
+    # An installed Mac's kit interpreter is the one its m27 launcher runs (/usr/local/bin/m27 -> lib/m27/python).
+    kit = Path('/usr/local/lib/m27/python/bin/python%s' % want)
+    return str(kit) if kit.exists() else (shutil.which('python%s' % want) or PY)
+
+
 def check_doctor(tree):
     """macOS27Tool doctor --for ci in TREE: (ok, its checks one per line). Its warnings are shown; only a failure stops."""
     # The CI checks run in a checkout on any Mac (the build Mac, macOS 27 with m27): not the build-Mac-only doctor's
     # front door (M27_ANYWHERE: tools/macOS27Tool/macOS27Tool), only its --for ci checks.
-    p = subprocess.run([str(c) for c in (PY, '-I', 'tools/macOS27Tool/macOS27Tool', 'doctor', '--for', 'ci', '--log', 'json')],
+    # The doctor's python check wants the interpreter of the place it runs in (build: 3.14; installed/kit: 3.12), so run
+    # it under the one that place needs, found on this host: this CI interpreter when it matches, else one on PATH.
+    want = doctor_python(tree)
+    p = subprocess.run([str(c) for c in (want, '-I', 'tools/macOS27Tool/macOS27Tool', 'doctor', '--for', 'ci', '--log', 'json')],
                        cwd=tree, env=dict(env(), M27_ANYWHERE='1'), capture_output=True, text=True, errors='replace',
                        stdin=subprocess.DEVNULL)
     rc, out = p.returncode, p.stdout + p.stderr

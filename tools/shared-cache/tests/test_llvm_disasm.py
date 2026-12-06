@@ -55,9 +55,29 @@ class SelectionTests(unittest.TestCase):
             lookup.assert_not_called()
         with patch.dict(os.environ, {}, clear=True), patch.object(x86, 'row_library', return_value=Path('/row/library')):
             self.assertEqual(x86.default_library(), Path('/row/library'))
-        with patch.dict(os.environ, {}, clear=True), patch.object(x86, 'row_library', return_value=None):
+        with patch.dict(os.environ, {}, clear=True), patch.object(x86, 'row_library', return_value=None), \
+                patch.object(Path, 'exists', lambda self: str(self) == x86.LTO):
             self.assertEqual(x86.default_library(), Path(x86.LTO))
 
+    def test_default_falls_back_to_clt_libLTO_only_without_xcode(self):
+        # On a Mac without Xcode (the Intel test PC) the CLT's libLTO stands in; with Xcode installed it is not used.
+        def present(*paths):
+            return patch.object(Path, 'exists', lambda self: str(self) in paths)
+        with patch.dict(os.environ, {}, clear=True), patch.object(x86, 'row_library', return_value=None), \
+                present(x86.LTO_CLT):
+            self.assertEqual(x86.default_library(), Path(x86.LTO_CLT))
+        with patch.dict(os.environ, {}, clear=True), patch.object(x86, 'row_library', return_value=None), \
+                present(x86.LTO, x86.LTO_CLT):
+            self.assertEqual(x86.default_library(), Path(x86.LTO))
+
+
+def universal_python():
+    """A python3 whose binary carries an x86_64 slice (the system's), or None."""
+    for candidate in ('/usr/bin/python3', '/Library/Developer/CommandLineTools/usr/bin/python3'):
+        if Path(candidate).exists() and 'x86_64' in subprocess.run(['lipo', '-archs', candidate], capture_output=True,
+                                                                  text=True).stdout:
+            return candidate
+    return None
 
 
 class EquivalenceTests(unittest.TestCase):
@@ -65,9 +85,14 @@ class EquivalenceTests(unittest.TestCase):
         library = x86.row_library()
         if library is None or not Path(x86.LTO).exists():
             self.skipTest('standalone decoder and Xcode libLTO both required')
+        # The x86_64 leg needs an interpreter that can run as x86_64: an arm64-only one (Homebrew's) cannot.
+        x86_python = universal_python()
+        if x86_python is None:
+            self.skipTest('no x86_64-capable python3 for the x86_64 decode leg')
         results = []
-        for arch, path in (('arm64', library), ('x86_64', library), ('arm64', Path(x86.LTO))):
-            output = subprocess.check_output(['arch', '-' + arch, sys.executable, '-I', '-B',
+        for arch, python, path in (('arm64', sys.executable, library), ('x86_64', x86_python, library),
+                                   ('arm64', sys.executable, Path(x86.LTO))):
+            output = subprocess.check_output(['arch', '-' + arch, python, '-I', '-B',
                                               str(Path(__file__).resolve()), '--decode', str(path)], text=True)
             results.append(json.loads(output))
         for index, raw in enumerate(CORPUS):

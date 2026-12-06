@@ -9,6 +9,7 @@ detector (no Apple file is stored in git) and is skipped when that or Rosetta is
 """
 import json
 import os
+import platform
 from pathlib import Path
 import subprocess
 import tempfile
@@ -21,6 +22,13 @@ import runtime
 HOST_DETECTOR = Path('/System/Library/PrivateFrameworks/TextRecognition.framework/Versions/A/Resources/'
                      'cr_td_model_v3_e5.mlmodelc.bundle')
 LINES = ['Live Text on Intel', 'HD Graphics 4000']
+
+
+# The two recognition tests below assert the Rosetta result: on native Intel the same x86_64 Espresso uses its GPU
+# backend and returns different text, so they run on Apple silicon and under Rosetta only.
+NATIVE_INTEL = platform.machine() == 'x86_64' and \
+    subprocess.run(['sysctl', '-n', 'sysctl.proc_translated'], capture_output=True, text=True).stdout.strip() != '1'
+SKIP_NATIVE_INTEL = unittest.skipIf(NATIVE_INTEL, 'native Intel: x86_64 Espresso uses its GPU backend, not the Rosetta result')
 
 
 class DetectorTests(unittest.TestCase):
@@ -135,10 +143,12 @@ class RuntimeTests(unittest.TestCase):
         return result
 
     @unittest.skipUnless(HOST_DETECTOR.is_dir(), 'host has no TextRecognition detector')
+    @SKIP_NATIVE_INTEL
     def test_recognizes_text_with_the_runtime(self):
         self.recognize(self.root/'home')
 
     @unittest.skipUnless(HOST_DETECTOR.is_dir(), 'host has no TextRecognition detector')
+    @SKIP_NATIVE_INTEL
     def test_recognizes_text_past_undeletable_stale_cache_entries(self):
         """diag#0017: empty e5 cache entries whose folders deny delete. e5rt's remove_all() of such an entry fails
         (EACCES), it throws, and TextRecognition's compile fails with Code 11 on every request; the policy removes

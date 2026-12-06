@@ -16,6 +16,14 @@ SRC = HERE.parent / 'src' / 'device'
 X86 = ['-arch', 'x86_64', '-mmacosx-version-min=11.7']
 
 
+# These probes run libargbuf under Rosetta on Apple silicon (its shim models Apple's GPU). On native Intel the host's
+# GPU is not an Apple family (the Intel test PC has an AMD RX 580, Metal 2) and the shim aborts, so they skip there.
+NATIVE_INTEL = platform.machine() == 'x86_64' and \
+    subprocess.run(['sysctl', '-n', 'sysctl.proc_translated'], capture_output=True, text=True).stdout.strip() != '1'
+SKIP_NATIVE_INTEL = unittest.skipIf(NATIVE_INTEL, 'native Intel: libargbuf runs under Rosetta on Apple silicon only')
+
+
+@SKIP_NATIVE_INTEL
 @unittest.skipUnless(platform.system() == 'Darwin', 'needs macOS (x86_64 build, Rosetta)')
 class PlacementHeap(unittest.TestCase):
     def run_probe(self, env, probe_src='placement_probe.m', args=()):

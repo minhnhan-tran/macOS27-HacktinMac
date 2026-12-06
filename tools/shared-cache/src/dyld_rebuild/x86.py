@@ -14,6 +14,8 @@ import struct
 from .exports import require
 
 LTO = '/Applications/Xcode.app/Contents/Developer/Toolchains/XcodeDefault.xctoolchain/usr/lib/libLTO.dylib'
+# Same LLVM libLTO, shipped by the Command Line Tools (a Mac without Xcode, e.g. the Intel test PC).
+LTO_CLT = '/Library/Developer/CommandLineTools/usr/lib/libLTO.dylib'
 
 
 REPO = Path(__file__).resolve().parents[4]
@@ -43,6 +45,9 @@ def default_library():
     override = os.environ.get('SHARED_CACHE_DISASM')
     if override is not None:
         return Path(override)
+    # Xcode's libLTO is the reference; the CLT copy is used only where Xcode is not installed.
+    if not Path(LTO).exists() and Path(LTO_CLT).exists():
+        return row_library() or Path(LTO_CLT)
     return row_library() or Path(LTO)
 
 
