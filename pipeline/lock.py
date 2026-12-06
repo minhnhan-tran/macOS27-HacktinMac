@@ -52,7 +52,9 @@ LOCAL_PINS_ENV = 'MACOS27_LOCAL_PINS'
 
 
 def pin_key(lock, name):
-    return os.path.relpath(os.path.abspath(lock), TOP) + '/' + name
+    # realpath on both sides: the stage reaches the lock folder through the /tmp/m27repo symlink while TOP is the
+    # real checkout, and an unresolved relpath gave ../../../../../tmp/... so the local pin was never found
+    return os.path.relpath(os.path.realpath(lock), os.path.realpath(TOP)) + '/' + name
 
 
 def local_pins():

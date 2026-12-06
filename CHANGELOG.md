@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.45] — 2026-12-06
+
+### Fixed
+- `pipeline/lock.py` `pin_key`: the local-pin key is built from resolved paths, so a lock folder reached through a symlinked checkout (the golden run's `/tmp/m27repo`) finds its `MACOS27_LOCAL_PINS` entry. Before, the input stage rejected `kernel_repair_efi` against the tracked `acc92dff…` even with the latest local pin set. Input stage passes with `c1189459…`.
+
 ## [0.5.44] — 2026-12-06
 
 ### Fixed

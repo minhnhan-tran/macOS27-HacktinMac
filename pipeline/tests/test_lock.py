@@ -383,7 +383,7 @@ class LocalPins(unittest.TestCase):
         self.row = self.d / 'x.lock'
         self.row.write_text('shim %s %s\ntree - %s\n' % ('0' * 64, self.f, self.f))
         self.pins = self.d / 'pins.json'
-        self.key = os.path.relpath(self.row, TOP) + '/shim'
+        self.key = os.path.relpath(os.path.realpath(self.row), os.path.realpath(TOP)) + '/shim'
 
     def run_lock(self, *args, pins=True):
         env = dict(os.environ)
@@ -402,6 +402,16 @@ class LocalPins(unittest.TestCase):
         r = self.run_lock('path', self.row, 'shim')
         self.assertEqual((r.returncode, r.stdout.strip()), (0, str(self.f)), r.stderr)
         self.assertEqual(self.row.read_text(), before)
+
+    def test_a_pin_is_found_when_the_lock_folder_is_reached_through_a_symlink(self):
+        """The stage passes the lock folder through a symlinked checkout path; the pin key must not depend on it."""
+        real = self.d / 'real'; real.mkdir()
+        row = real / 'x.lock'; row.write_text('shim %s %s\ntree - %s\n' % ('0' * 64, self.f, self.f))
+        link = self.d / 'link'; link.symlink_to(real, target_is_directory=True)
+        key = os.path.relpath(os.path.realpath(row), os.path.realpath(TOP)) + '/shim'
+        self.pins.write_text(json.dumps({key: self.sha}))
+        r = self.run_lock('path', link / 'x.lock', 'shim')
+        self.assertEqual((r.returncode, r.stdout.strip()), (0, str(self.f)), r.stderr)
 
     def test_a_pin_for_a_changed_artifact_still_fails(self):
         self.pins.write_text(json.dumps({self.key: self.sha}))
