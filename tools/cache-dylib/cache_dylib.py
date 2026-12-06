@@ -826,11 +826,13 @@ class Extraction:
             if fix[0] == 'bind':
                 path = self.dependencies[fix[1] - 1][1]
                 binds.setdefault(path, set()).add(fix[2])
-        return dict(image=self.image.path, install_name=self.install_name, stats=self.stats,
-                    dependencies=[dict(path=p, weak=c == dsc.LC_LOAD_WEAK_DYLIB, reexport=c == dsc.LC_REEXPORT_DYLIB)
-                                  for c, p in self.dependencies],
-                    added_weak_dylibs=self.weak_dylibs,
-                    binds={p: sorted(n) for p, n in sorted(binds.items())})
+        record = dict(image=self.image.path, install_name=self.install_name, stats=self.stats,
+                      dependencies=[dict(path=p, weak=c == dsc.LC_LOAD_WEAK_DYLIB, reexport=c == dsc.LC_REEXPORT_DYLIB)
+                                    for c, p in self.dependencies],
+                      binds={p: sorted(n) for p, n in sorted(binds.items())})
+        if self.weak_dylibs:   # only with --weak-dylib, so a report without it is the one r10 wrote
+            record['added_weak_dylibs'] = self.weak_dylibs
+        return record
 
 
 def symbol_table(segments, regular):

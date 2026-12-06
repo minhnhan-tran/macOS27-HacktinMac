@@ -93,7 +93,7 @@ CACHE_DYLIB_TAHOE_CACHE=store/inputs/25G342/os-cryptex-x86_64h python3.14 -I -B 
 ```
 
 ## Revisions
-- r11 2026-12-06 `extract --weak-dylib PATH` (repeatable) adds an LC_LOAD_WEAK_DYLIB after the image's own dylib commands, so its bind ordinals keep their meaning; the header room it needs comes from the same informational-section drop as the rest of the header (golden-gate-amd-metal-polaris r3). Without the option the output is byte for byte as before (AMDMTLBronzeDriver r2 remade identical).
+- r11 2026-12-06 `extract --weak-dylib PATH` (repeatable) adds an LC_LOAD_WEAK_DYLIB after the image's own dylib commands, so its bind ordinals keep their meaning; the header room it needs comes from the same informational-section drop as the rest of the header (golden-gate-amd-metal-polaris r3). Without the option the image and its report are byte for byte as before (AMDMTLBronzeDriver r2 remade identical; the report gains `added_weak_dylibs` only when the option is given).
 - r10 2026-11-27 Symbol-table section numbers follow the section headers the header keeps. Numbered before
   `fit_header` dropped one, every later section's symbols pointed one header too far: Tahoe 25G342's
   `AMDMTLBronzeDriver` (its `__TEXT,__const` dropped) had five `__DATA` symbols in section 32 of 31, and
