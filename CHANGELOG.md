@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.49] — 2026-12-06
+
+### Changed
+- `docs/install.md`: the Requirements target and the install steps name the Mac Pro 7,1 (`MacPro7,1`, the `macpro71` profile), the current development target, instead of the MacBook Pro (13-inch, Mid 2012).
+
 ## [0.5.48] — 2026-12-06
 
 ### Added

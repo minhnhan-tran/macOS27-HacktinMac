@@ -1,19 +1,19 @@
 # Install
 
 > [!WARNING]
-> Developer preview, and this path is still being validated. Installing erases the MacBook Pro's internal disk.
+> Developer preview, and this path is still being validated. Installing erases the Mac Pro's internal disk.
 
 Making the USB installer yourself is in progress: parts made on another macOS version may differ in signature; the
 graphics parts need Xcode's Metal toolchain.
 
 macOS27Tool installs macOS 27 on an Intel Mac. You make a USB installer on any Mac, then install from it on the
-MacBook Pro.
+Mac Pro.
 
 ## Requirements
 
 | Part | Requirement |
 |---|---|
-| Target | MacBook Pro (13-inch, Mid 2012), the first supported model. Its internal disk is erased. |
+| Target | Mac Pro 7,1 (`MacPro7,1`, the `macpro71` profile), the current development target: an Intel PC booted with this model's SMBIOS (the setup is in [building](building.md)); not a real Mac Pro. Its internal disk is erased. |
 | Build Mac | Any Mac, Intel or Apple silicon, on its normal macOS, with no SIP or AMFI changes. It needs Xcode with its Metal toolchain and Python 3.14 (python.org's build: run its Install Certificates once). `sudo ./macOS27Tool` runs only that Python, and only while it is root's alone; `./macOS27Tool doctor` checks this and prints the fix. |
 | USB drive | 64 GB or larger. It is erased. |
 | Free disk | About 26 GB on the build Mac at the peak. macOS27Tool downloads about 3.6 GB and reads about 35 GB of Apple's IPSW and installer in parts. |
@@ -44,7 +44,7 @@ MacBook Pro.
    that must be made on this Mac, and writes the USB installer.
 
    Keep the USB installer with you between making it and installing: anyone who can change it can change what it installs. macOS27Tool install checks it against its manifest first, which catches damage and casual edits. Once it matches, the install shows the USB installer's version (`USB installer  macOS27Tool 0.5.47, dev 80f76ec7, kit 2026-12-06T19:20:01`: the tool's version, the release, or the commit of a development drive, and when its kit was written).
-3. On the MacBook Pro, hold Option at startup and choose **EFI Boot**. Expect a silent pause of several minutes
+3. On the Mac Pro, hold Option at startup and choose **EFI Boot**. Expect a silent pause of several minutes
    before the Apple logo. In the Recovery, open Utilities > Terminal and run `/Volumes/M27/install`.
 4. After the first start-up, run once:
 
