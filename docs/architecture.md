@@ -11,7 +11,7 @@ flowchart TD
     F[Fixes in this repository] --> IMAGE
     H[macos27tool-runtime payload] --> IMAGE
     IMAGE --> VM[QEMU boot check]
-    VM --> MAC[MacBookPro9,2]
+    VM --> MAC[Mac Pro 7,1 PC: macpro71]
 ```
 
 ## The installed system

@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.50] — 2026-12-06
+
+### Changed
+- `docs/`: the current target is the Mac Pro 7,1 (`macpro71`) throughout: `architecture.md` diagram target, `building.md` build example (`macpro71-26B131.json`, with the MacBook Pro 9,2 assembly noted as the older alpha target), and `PATCHES.md` regenerated (golden-gate-userspace r98, macos27tool-opencore r88, macos27tool-runtime r96).
+
 ## [0.5.49] — 2026-12-06
 
 ### Changed

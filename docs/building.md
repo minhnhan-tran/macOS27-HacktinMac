@@ -115,12 +115,14 @@ account's first login are slower.
 
 ## 2. Build
 
+The current development target is the Mac Pro 7,1 (`macpro71`):
+
 ```sh
-python3.14 -I pipeline/golden-run pipeline/assemblies/mbp92-26B131.json --repo /path/to/image-repository
+python3.14 -I pipeline/golden-run pipeline/assemblies/macpro71-26B131.json --repo /path/to/image-repository
 ```
 
-The [assembly](../pipeline/assemblies/mbp92-26B131.json) selects target, OS and donor
-builds, image sizes, donor rows and the patch set.
+The [assembly](../pipeline/assemblies/macpro71-26B131.json) selects target, OS and donor builds, image sizes, donor rows
+and the patch set. The `mbp92-26B131.json` assembly is the older MacBook Pro 9,2 target (alpha), built the same way.
 
 ### Choosing a profile
 
