@@ -109,8 +109,11 @@ class Output:
 
 
 class Extraction:
-    def __init__(self, cache, path, install_name=None):
+    def __init__(self, cache, path, install_name=None, weak_dylibs=()):
         self.cache = cache
+        # extra LC_LOAD_WEAK_DYLIBs, after the image's own dylib commands so bind ordinals keep their meaning; dyld
+        # loads each when present and skips it when not (golden-gate-amd-metal-polaris: libmetal-framebuffer)
+        self.weak_dylibs = list(weak_dylibs)
         self.image = cache.image(path)
         if self.image.cputype != 0x01000007:
             raise ExtractError(f'{path}: not an x86_64 image')
@@ -773,6 +776,7 @@ class Extraction:
             for cmd, body in img.commands:
                 if cmd in (dsc.LC_BUILD_VERSION, dsc.LC_SOURCE_VERSION) or cmd in dsc.DYLIB_COMMANDS:
                     commands.append(body)
+            commands.extend(dylib_command(dsc.LC_LOAD_WEAK_DYLIB, p) for p in self.weak_dylibs)
             for kind, at, size in extra_cmds:
                 commands.append(struct.pack('<IIII', kind, 16, lo(at), size))
             return commands
@@ -825,6 +829,7 @@ class Extraction:
         return dict(image=self.image.path, install_name=self.install_name, stats=self.stats,
                     dependencies=[dict(path=p, weak=c == dsc.LC_LOAD_WEAK_DYLIB, reexport=c == dsc.LC_REEXPORT_DYLIB)
                                   for c, p in self.dependencies],
+                    added_weak_dylibs=self.weak_dylibs,
                     binds={p: sorted(n) for p, n in sorted(binds.items())})
 
 
@@ -944,10 +949,17 @@ def build_trie(entries):
     return bytes(out)
 
 
-def extract(cache_dir, arch, path, out, install_name=None):
+def dylib_command(cmd, path, current=0, compatibility=0):
+    """A dylib_command (LC_LOAD_DYLIB family) naming PATH, padded to 8 bytes."""
+    name = path.encode() + b'\0'
+    name += b'\0' * (-(24 + len(name)) % 8)
+    return struct.pack('<6I', cmd, 24 + len(name), 24, 2, current, compatibility) + name
+
+
+def extract(cache_dir, arch, path, out, install_name=None, weak_dylibs=()):
     cache = dsc.Cache(cache_dir, arch)
     try:
-        job = Extraction(cache, path, install_name)
+        job = Extraction(cache, path, install_name, weak_dylibs)
         data = job.build()
         Path(out).write_bytes(data)
         Path(out).chmod(0o755)
@@ -970,9 +982,11 @@ def main(argv=None):
     e.add_argument('out')
     e.add_argument('--install-name')
     e.add_argument('--report')
+    e.add_argument('--weak-dylib', dest='weak_dylibs', action='append', default=[], metavar='PATH',
+                   help='add an LC_LOAD_WEAK_DYLIB for PATH (repeatable)')
     args = parser.parse_args(argv)
     try:
-        record = extract(args.cache_dir, args.arch, args.image, args.out, args.install_name)
+        record = extract(args.cache_dir, args.arch, args.image, args.out, args.install_name, args.weak_dylibs)
     except ExtractError as error:
         sys.exit(f'MISSING/unsupported: {error}')
     text = json.dumps(record, indent=2) + '\n'

@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.42] — 2026-12-06
+
+### Fixed
+- Safari's Downloads popover (and other native x86_64 programs) drew Liquid Glass with a clear background on the RX 580 (#19): `golden-gate-amd-metal-polaris` r3 weak-links AMDMTLBronzeDriver to m27's native `libmetal-framebuffer.dylib`, so every Metal client loads the fix. Row `amd_metal_polaris` re-pinned to `amd-metal-polaris-25G342-r3`.
+
+### Added
+- `tools/cache-dylib` r11: `extract --weak-dylib PATH`.
+
 ## [0.5.40] — 2026-12-05
 
 ### Changed

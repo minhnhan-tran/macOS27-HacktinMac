@@ -23,6 +23,33 @@ import dsc  # noqa: E402
 COREWIFI = '/System/Library/PrivateFrameworks/CoreWiFi.framework/Versions/A/CoreWiFi'
 
 
+class WeakDylib(unittest.TestCase):
+    """r11 --weak-dylib: an LC_LOAD_WEAK_DYLIB in the dylib_command layout dyld reads, padded to 8 bytes."""
+    def test_command_layout(self):
+        path = '/usr/lib/m27/native/libmetal-framebuffer.dylib'
+        body = cache_dylib.dylib_command(dsc.LC_LOAD_WEAK_DYLIB, path)
+        cmd, size, offset = struct.unpack_from('<3I', body)
+        self.assertEqual((cmd, size, len(body) % 8, offset), (0x80000018, len(body), 0, 24))
+        self.assertEqual(body[offset:].split(b'\0')[0].decode(), path)
+        self.assertEqual(len(body), 72)   # the size added_weak_dylibs needs in the header
+
+    def test_cli_takes_repeatable_weak_dylibs(self):
+        class Seen(Exception):
+            pass
+        seen = {}
+
+        def stub(*args):
+            seen['args'] = args
+            raise Seen
+        real, cache_dylib.extract = cache_dylib.extract, stub
+        try:
+            with self.assertRaises(Seen):
+                cache_dylib.main(['extract', 'C', 'x86_64h', '/S/L/E/X', 'out', '--weak-dylib', '/a', '--weak-dylib', '/b'])
+        finally:
+            cache_dylib.extract = real
+        self.assertEqual(list(seen['args'][-1]), ['/a', '/b'])
+
+
 class Encoding(unittest.TestCase):
     def test_uleb_sleb(self):
         for value in (0, 1, 127, 128, 300, 1 << 40):

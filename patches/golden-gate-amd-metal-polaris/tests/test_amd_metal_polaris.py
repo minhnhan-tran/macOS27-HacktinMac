@@ -90,6 +90,25 @@ class Sets(unittest.TestCase):
         with self.assertRaises(SystemExit):
             m2s.patch(blob + olds[0])   # refuses an ambiguous match
 
+    def test_make_adds_the_weak_framebuffer_dependency_to_the_driver_only(self):
+        """r3 (issue #19): AMDMTLBronzeDriver weak-links m27's native metal-framebuffer, so every Metal client on the
+        RX 580 (native Safari included) gets the Liquid Glass fix; the other images are extracted unchanged."""
+        make = (UNIT / 'make').read_text()
+        self.assertIn('FB=/usr/lib/m27/native/libmetal-framebuffer.dylib', make)
+        self.assertIn('[ "$n" != AMDMTLBronzeDriver ] || set -- --weak-dylib "$FB"', make)
+        driver = artifact() / 'root/System/Library/Extensions/AMDMTLBronzeDriver.bundle/Contents/MacOS/AMDMTLBronzeDriver'
+        if not driver.is_file():
+            self.skipTest('artifact not in this store')
+        blob = driver.read_bytes()
+        ncmds = int.from_bytes(blob[16:20], 'little'); off = 32; weak = []
+        for _ in range(ncmds):
+            cmd, size = int.from_bytes(blob[off:off + 4], 'little'), int.from_bytes(blob[off + 4:off + 8], 'little')
+            if cmd == 0x80000018:
+                at = off + int.from_bytes(blob[off + 8:off + 12], 'little')
+                weak.append(blob[at:off + size].split(b'\0')[0].decode())
+            off += size
+        self.assertEqual(weak, ['/usr/lib/m27/native/libmetal-framebuffer.dylib'])
+
     def test_only_the_macpro71_set_holds_the_recipe(self):
         holders = sorted(p.name for p in (TOP / 'pipeline/sets').glob('*.txt')
                          if any(line.split('#')[0].split() == [NAME] for line in p.read_text().splitlines()))

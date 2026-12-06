@@ -60,5 +60,6 @@ NEEDS VALIDATION: not booted. Symbol-level only: whether the Tahoe driver works 
 whether 27 maps the ad hoc signed driver into WindowServer, only a boot on the PC shows.
 
 ## Revisions
+- r3 2026-12-06 AMDMTLBronzeDriver gets a weak dependency on `/usr/lib/m27/native/libmetal-framebuffer.dylib` (tools/cache-dylib r11 `--weak-dylib`): every Metal client on the RX 580 loads the Liquid Glass fix, including native x86_64 programs m27 never runs in (Safari's Downloads popover, issue #19); in m27 programs it is the image m27's native preload maps, so it loads once; where the file is missing dyld skips it. Only the driver changes; its bind ordinals and fixups are those of r2 (11 dependencies, now 12). Checked on m27pc (26B131, RX 580) after a live install and reboot: Safari, Finder, Dock and LocalSend map it, Safari's Downloads popover draws frosted glass, no new crash reports from it.
 - r2 2026-12-04 Managed buffers created Shared (src/managed_to_shared.py): fixes the Liquid Glass ABAB flicker (Issue #1); row amd-metal-polaris-25G342-r2.
 - r1 2026-11-27 Initial (product, not validated): Tahoe 25G342's AMDMTLBronzeDriver, AMDShared, libSC, libAMDIL902, libGCNASM from row amd_metal_polaris, macpro71 pack.
