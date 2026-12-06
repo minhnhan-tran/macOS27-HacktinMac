@@ -763,7 +763,35 @@ def check_drive(a, c):
                       untouched='nothing was erased',
                       options=['make the USB installer again with macOS27Tool create-installer, and keep it with you until '
                                'the install'])
+    version = installer_version(top)
+    c.event('drive.version', version=version)
+    c.print('USB installer  %s' % version, 'quiet')   # shown at every level, like the disk to be erased
     return True
+
+
+def installer_version(top):
+    """The version line shown once the USB installer TOP matched its manifest: this macOS27Tool's version, the release
+    it carries (release.json), else the commit create-installer recorded (a development drive), and when its kit was
+    written (stick.json kit_updated, else created)."""
+    import report as REP
+    parts = ['macOS27Tool %s' % REP.VERSION]
+    try:
+        r = json.loads((top / 'release.json').read_text())
+        release = r.get('version') or r.get('release')
+    except (OSError, ValueError, AttributeError):
+        release = None
+    try:
+        st = json.loads((top / 'stick.json').read_text())
+        st = st if isinstance(st, dict) else {}
+    except (OSError, ValueError):
+        st = {}
+    if release:
+        parts.append('release %s' % release)
+    elif st.get('m27_commit'):
+        parts.append('dev %s' % str(st['m27_commit'])[:8])
+    if st.get('kit_updated') or st.get('created'):
+        parts.append('kit %s' % (st.get('kit_updated') or st.get('created')))
+    return ', '.join(parts)
 
 
 def keep_awake():

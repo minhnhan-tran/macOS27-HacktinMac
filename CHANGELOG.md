@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.47] — 2026-12-06
+
+### Added
+- `/Volumes/M27/install` shows the USB installer's version once the drive has been checked against its manifest, before the erase statement: `USB installer  macOS27Tool <version>[, release <v> | dev <commit>][, kit <when>]` (from `release.json` / `stick.json`; also a `drive.version` event). `builder.installer_version`; test `test_install_shows_the_usb_installer_version_after_its_manifest_check`.
+
 ## [0.5.46] — 2026-12-06
 
 ### Changed

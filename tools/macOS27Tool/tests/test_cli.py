@@ -701,6 +701,30 @@ class BuilderTest(unittest.TestCase):
             self.assertIn('was not erased', x.exception.what)
             self.assertEqual(ran, [])                    # the assembler never ran
 
+    def test_install_shows_the_usb_installer_version_after_its_manifest_check(self):
+        sys.path.insert(0, str(TOOL / 'src'))
+        import stick as STICK
+        import report as REP
+        host = FakeMac(root_device='disk9s1', **self.RELAXED)
+        with tempfile.TemporaryDirectory() as d:
+            top = Path(d) / 'M27'; kit = top / 'kit'; kit.mkdir(parents=True)
+            (kit / 'kit.json').write_text('{}'); (top / 'install').write_text('x')
+            (top / 'stick.json').write_text(json.dumps({'m27_commit': '80f76ec79b83e65b', 'kit_updated': '2026-12-06T19:20:01'}))
+            STICK.write_manifest(top)
+            c, out = console('quiet')
+            ran, run = self.fake_run()
+            self.assertEqual(BUILD.install(ns(disk='disk0', dry_run=False, confirm='ERASE', kit=str(kit)), c, host, run=run), 0)
+            evs = [e['ev'] for e in c.events]
+            self.assertLess(evs.index('drive.check'), evs.index('drive.version'))
+            self.assertLess(evs.index('drive.version'), evs.index('statement'))
+            want = 'macOS27Tool %s, dev 80f76ec7, kit 2026-12-06T19:20:01' % REP.VERSION
+            self.assertEqual(c.events[evs.index('drive.version')]['version'], want)
+            self.assertIn('USB installer  ' + want, out.getvalue())
+            (top / 'release.json').write_text(json.dumps({'version': 'v0.1.0'}))    # a release drive names its release
+            self.assertEqual(BUILD.installer_version(top), 'macOS27Tool %s, release v0.1.0, kit 2026-12-06T19:20:01' % REP.VERSION)
+            (top / 'stick.json').write_text('not json'); (top / 'release.json').unlink()
+            self.assertEqual(BUILD.installer_version(top), 'macOS27Tool %s' % REP.VERSION)
+
     def test_install_checks_the_usb_installer_and_shows_the_statement_first(self):
         sys.path.insert(0, str(TOOL / 'src'))
         import stick as STICK
