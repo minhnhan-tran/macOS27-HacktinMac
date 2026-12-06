@@ -49,6 +49,7 @@ Earlier: earlier payloads booted Golden Gate through translated launchd to the d
 Gate-first image booted with its network services up; the current profile needs a fresh image and application pass.
 
 ## Revisions
+- r96 2026-12-06 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 43189da7 (m27-runtime-26B131-20261206-43189da, m27 0.5.45; libm27 ACD90883): carries the runtime fixes 0.5.18–0.5.35 missing from the Nov 30 b4e39799 payload (#18). No recipe change.
 - r95 2026-12-05 Declare `usr/lib/hao/stub-identities`: tools/m27-install.py also installs the stub list there (its own file, not a link) for codeid carriers built before the hao->m27 rename.
 - r94 2026-11-30 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime b4e39799 (m27-runtime-26B131-20261130-b4e3979). No recipe change.
 - r93 2026-11-25 `src/kc-hook.sh`: stage `TMPDIR` on `$(dirname "$1")/preboot` (or `$(dirname "$1")/data` root) rather than `data/private/var/tmp` (`/private` is firmlinked into `system`, so `m27-install.py` `legacy_stubs(system)` walked the staged unbound stubs under `data/private/var/tmp` and failed with 964 errors).

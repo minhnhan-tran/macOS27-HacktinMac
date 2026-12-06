@@ -1,7 +1,7 @@
-# m27 runtime payload for the unfolded 26B131 x86_64 cache (A family, 262FA161), from macos27tool-runtime b4e39799
-# (m27 0.5.x: the iconservicesagent _ISProcessIsRoot fix and the native preload of usr/lib/m27/native, proven on
-# the MSI B460M PC with an RX 580): libm27 2CE6BA7B (1c18579f); no embed, no AOT; dyld fixed. Built by m27-image-payload
-# --no-embed --require-dyld-fix from golden-gate-userspace's filesystem.dmg (owners off, so setuid programs are read).
+# m27 runtime payload for the unfolded 26B131 x86_64 cache (A family, 262FA161), from macos27tool-runtime 43189da7
+# (m27 0.5.45: runtime fixes 0.5.18–0.5.35 for #18 — Weather/WeatherMenu crash, sandboxed WebContent log-lock slowdown, …;
+# replaces the Nov 30 b4e39799 payload): libm27 ACD90883 (ad00ea47); no embed, no AOT; dyld fixed. Built by m27-image-payload
+# --no-embed --require-dyld-fix --source <clean HEAD worktree> from golden-gate-userspace's filesystem.dmg (owners off).
 # hash: without root/usr/lib/m27/aot  # made on the user's Mac after the first boot (made_on_mac_files)
-# check: payload os_build=26B131 layout_version=1 manifest_sha256=f3d846a861f17308369dfdac2dd8d774e121ee97381562970a7385f24f24fec1
-a5b5961fe9fd499560d66ac8c31a788ff9d77cd6b88719a8b2328e02f4fca053 store/artifacts/m27-runtime-26B131-20261130-b4e3979/payload
+# check: payload os_build=26B131 layout_version=1 manifest_sha256=c5c8f5039d49119c0b5448b0d3b5b3f8cd3ce953ef3f1a0269ea002982c80aeb
+40caf5e0bc4738d896e51b77523e7c4f78d95c7a3b072566f495916e49891b8e store/artifacts/m27-runtime-26B131-20261206-43189da/payload

@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.46] — 2026-12-06
+
+### Changed
+- Re-pinned `pipeline/inputs/golden/26B131/m27_runtime` to `m27-runtime-26B131-20261206-43189da` (`40caf5e0…`, manifest `c5c8f503…`), built by `m27-image-payload --no-embed --require-dyld-fix` from a clean worktree of 43189da7 against golden-gate-userspace's `filesystem.dmg`. Images and the USB kit now carry the runtime fixes 0.5.18–0.5.35 (#18) instead of the Nov 30 `b4e39799` payload. golden-gate-userspace r98, macos27tool-opencore r88, macos27tool-runtime r96.
+
 ## [0.5.45] — 2026-12-06
 
 ### Fixed
