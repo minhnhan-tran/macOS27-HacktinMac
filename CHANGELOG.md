@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.2] — 2026-12-07
+
+### Fixed
+- In a numbered list (the disk picker) a choice that cannot be taken shows its `-` under the numbers' last digit, not one column right of it, so its row lines up with the table.
+
+### Added
+- `docs/images/install-console-0.6.png`: the 0.6 install console (fake disks and copy, rendered with `M27_RECORD`).
+
 ## [0.6.1] — 2026-12-07
 
 ### Fixed

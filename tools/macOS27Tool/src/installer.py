@@ -80,7 +80,7 @@ def choose(c, key, question, choices, default=1):
     n = 0
     for label, value in choices:
         if value is None:
-            c.print('     -  ' + label, 'quiet')
+            c.print('    -  ' + label, 'quiet')        # under the numbers' last digit
         else:
             n += 1
             c.print('  %3d  %s' % (n, label), 'quiet')
