@@ -19,6 +19,7 @@ golden-gate-applehda              # macpro71 only: Apple's AppleHDA.kext 600.2 (
 golden-gate-amd-media-gl          # macpro71 (amd-polaris) only: Tahoe 25G342's RX 580 VideoToolbox drivers + GL shader compiler cut from its x86_64h cache into the code-less AMD bundles, and the GL driver relabelled x86_64 (hardware H.264/HEVC encode/decode, accelerated OpenGL)
 golden-gate-native-metal-framebuffer      # the RX 580 icon fix as m27 native library for iconservicesagent (blank Dock/app icons otherwise); after macos27tool-runtime (usr/lib/m27, the libm27 that loads usr/lib/m27/native)
 golden-gate-native-identities     # Apple originals of the native programs the image re-signed ad hoc + /usr/lib/m27/native-identities, for golden-gate-userspace's code identity carrier. Last oclp-hook: after every recipe that re-signs
+golden-gate-ntfs-noauto           # NTFS volumes are not auto-mounted: 27's NTFS is FSKit-only and its lifs mount never returns, stalling DiskArbitration (Setup Assistant stuck at Language, #20)
 # post entries (apply.sh, after the snapshot, System read-only):
 # The four seed/cache entries are optional ("optional": "caches"): skipped when their harvest rows are missing, or with
 # golden-run --skip-optional caches (docs/building.md, Optional cache recipes).
@@ -33,5 +34,4 @@ golden-gate-update-policy         # Background Security Improvements (splats) an
 golden-gate-deep-sleep-off        # deep sleep (standby, autopoweroff, hibernation) off by default, diag#79: a one-time pmset daemon on Data
 golden-gate-unsupported-daemons   # Apple services this hardware cannot run (Apple Intelligence: modelmanagerd, modelcatalogd) disabled by launchd override on Data, diag#19
 golden-gate-fat-kext-mount        # FAT and exFAT mount with the msdosfs/exfat kexts, not FSKit (Tahoe lifs.kext does not speak 27's LiveFS protocol): DiskArbitration pref on Data
-golden-gate-ntfs-noauto           # NTFS volumes are not auto-mounted: 27's NTFS is FSKit-only and its lifs mount never returns, stalling DiskArbitration (Setup Assistant stuck at Language, #20)
 macos27tool-command                       # the m27 command on the Mac: bundled CPython + tools/macOS27Tool under /usr/local/lib/m27, /usr/local/bin/m27

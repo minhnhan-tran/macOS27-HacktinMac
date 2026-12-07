@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.6] — 2026-12-07
+
+### Fixed
+- `golden-gate-ntfs-noauto` is an oclp-hook recipe but was listed after post recipes (behind `golden-gate-fat-kext-mount`), so golden-run refused the macpro71 set: "a post recipe precedes an oclp-hook recipe". It now follows the last oclp-hook, `golden-gate-native-identities`, in the macpro71 set and `pipeline/order.txt`. `test_shipped_golden_sets_are_in_run_order` now covers the macpro71 set too, and fails on the old order.
+
 ## [0.6.5] — 2026-12-07
 
 ### Changed
