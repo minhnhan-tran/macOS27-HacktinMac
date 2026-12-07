@@ -1,0 +1,57 @@
+{
+ "format": 1,
+ "path": "System/Library/Filesystems/ntfs.fs/Contents/Info.plist",
+ "origin": {
+  "kind": "apple",
+  "name": "Golden Gate System volume"
+ },
+ "applied_by": "installer",
+ "edits": [
+  {
+   "id": "ntfs-noauto-basic-data",
+   "kind": "op",
+   "op": "plist.set",
+   "args": {
+    "key": [
+     "FSMediaTypes",
+     "EBD0A0A2-B9E5-4433-87C0-68B6B72699C7",
+     "autodiskmount"
+    ],
+    "value": false
+   },
+   "reason": "DiskArbitration does not auto-mount a volume that this media type matches (DAProbe.c: a candidate with autodiskmount = false clears _kDADiskStateMountAutomatic): macOS 27 mounts NTFS only through FSKit (FSImplementation [\"UserFS\"], no ntfs.kext), and that mount never returns in lifs.kext, so every later DiskArbitration request, the Setup Assistant RAM disk included, waits behind it (#20)"
+  },
+  {
+   "id": "ntfs-noauto-partitionless",
+   "kind": "op",
+   "op": "plist.set",
+   "args": {
+    "key": [
+     "FSMediaTypes",
+     "Partitionless",
+     "autodiskmount"
+    ],
+    "value": false
+   },
+   "reason": "DiskArbitration does not auto-mount a volume that this media type matches (DAProbe.c: a candidate with autodiskmount = false clears _kDADiskStateMountAutomatic): macOS 27 mounts NTFS only through FSKit (FSImplementation [\"UserFS\"], no ntfs.kext), and that mount never returns in lifs.kext, so every later DiskArbitration request, the Setup Assistant RAM disk included, waits behind it (#20)"
+  },
+  {
+   "id": "ntfs-noauto-windows-ntfs",
+   "kind": "op",
+   "op": "plist.set",
+   "args": {
+    "key": [
+     "FSMediaTypes",
+     "Windows_NTFS",
+     "autodiskmount"
+    ],
+    "value": false
+   },
+   "reason": "DiskArbitration does not auto-mount a volume that this media type matches (DAProbe.c: a candidate with autodiskmount = false clears _kDADiskStateMountAutomatic): macOS 27 mounts NTFS only through FSKit (FSImplementation [\"UserFS\"], no ntfs.kext), and that mount never returns in lifs.kext, so every later DiskArbitration request, the Setup Assistant RAM disk included, waits behind it (#20)"
+  }
+ ],
+ "sign": null,
+ "expect": {
+  "3abb8a56538c605893b59c4efaa3431f83259535d09f00c8fae0038c690c6ed6": "6501f3ee811b7523d5dd6313eb823f4a078d8a9c9e1e597b5dd1c7f9c442f8dc"
+ }
+}

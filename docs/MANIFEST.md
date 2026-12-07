@@ -7,7 +7,7 @@ when it is stale. `patches.py manifest --record RUN` adds a build, `--laptop NAM
 
 ## 1. Installable
 
-69 patches: 64 installable, 3 undeclared (files not declared), 2 with a row missing.
+70 patches: 65 installable, 3 undeclared (files not declared), 2 with a row missing.
 
 Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 
@@ -45,6 +45,7 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 | golden-gate-model-gates-mbp92 | r1 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131 | - |
 | golden-gate-native-identities | r14 | product | oclp-hook | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, generic, golden-gate-26B131, golden-gate, macpro71 | golden_gate_userspace 060bd378 payload |
 | golden-gate-native-metal-framebuffer | r6 | product | oclp-hook | yes | macpro71 | native_metal_framebuffer bcf37f55 native-metal-framebuffer-26B131-r18-p6 |
+| golden-gate-ntfs-noauto | r1 | product | oclp-hook | yes | macpro71 | - |
 | golden-gate-root-launchservices | r5 | experiment | post | no: row root_launchservices_golden_gate | - | root_launchservices_golden_gate - root-launchservices-26B131-not-made-yet |
 | golden-gate-shader-caches | r17 | product | post | yes | alpha-v0.1.0-fold, alpha-v0.1.0, dev-alpha-v0.1.0, dev-beta-candidate-fold, dev-bs-test-fold-catalog, dev-bs-test-fold, dev-bs-test, dev-lite-alpha-v0.1.0, dev-metal27, golden-gate-26B131 | shader_caches_golden_gate e2d206dc shader-caches-26B131-20261112-3834bc34ea70 |
 | golden-gate-shared-cache | r11 | product | oclp-hook | yes | alpha-v0.1.0-fold, dev-beta-candidate-fold, dev-bs-test-fold | rebuilt_cache 22489f4a rebuilt-cache-fold-in-26B131-20261118-5aacad92 |
@@ -241,6 +242,8 @@ Undeclared: opencore-generic, opencore-macpro71, opencore-mbp92.
 - **golden-gate-native-metal-framebuffer** r6
   - `usr/lib/m27/native/libmetal-framebuffer.dylib`: from m27 (row native_metal_framebuffer)
   - `usr/lib/m27/native/libmetal-framebuffer.programs`: from m27 (row native_metal_framebuffer)
+- **golden-gate-ntfs-noauto** r1
+  - `System/Library/Filesystems/ntfs.fs/Contents/Info.plist`: edited (3 edits) from Apple · Golden Gate System volume
 - **golden-gate-root-launchservices** r5
   - `private/var/db/auth.db`: from m27 (row root_launchservices_golden_gate)
   - `private/var/folders/zz/zyxvpxvq6csfxvn_n0000000000000/0/com.apple.LaunchServices.dv/com.apple.LaunchServices-35651614-v2.csstore`: from m27 (row root_launchservices_golden_gate)

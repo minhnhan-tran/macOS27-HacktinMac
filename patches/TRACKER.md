@@ -40,6 +40,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | golden-gate-model-gates-mbp92 | r1 | oclp-hook | product |  | x |  |  |  | **needs** | r1 2026-11-17 New (GEN1): golden-gate-userspace's model-gates edit, declared for pack mbp92; the 9,2 and its n |
 | golden-gate-native-identities | r14 | oclp-hook | product |  | x | x |  |  | **needs** | r14 2026-12-05 Also write the list to `usr/lib/hao/native-identities` (its own file, not a link) for shared ca |
 | golden-gate-native-metal-framebuffer | r6 | oclp-hook | product |  |  |  |  |  | **needs** | r6 2026-12-04 Adds every arm64e app in /System/Applications and /System/Applications/Utilities on 26B131 (64 a |
+| golden-gate-ntfs-noauto | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-12-07 New: NTFS volumes are not auto-mounted (`autodiskmount = false` on ntfs.fs's media types), so |
 | golden-gate-root-launchservices | r5 | post | experiment | boot-seeds |  |  |  |  | **needs** | r5 2026-11-17 A comment names the test laptop by role, not by model (GEN1, S15). Nothing it installs changes. |
 | golden-gate-shader-caches | r17 | post | product | caches | x |  |  |  | **needs** | r17 2026-11-17 The system accounts' Metal cache files (46, under private/var/folders) are declared `"content": |
 | golden-gate-shared-cache | r11 | oclp-hook | product |  |  |  |  |  | **needs** | r11 2026-11-19 The folded OS cryptex is copied into an image sized to what it holds before it is sealed |

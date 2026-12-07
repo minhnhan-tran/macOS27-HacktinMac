@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.3] — 2026-12-07
+
+### Fixed
+- macpro71: a fresh install with an NTFS disk attached (e.g. a Windows disk) no longer stops at Setup Assistant's Language pane with Next disabled (#20). New recipe `golden-gate-ntfs-noauto` (oclp-hook) sets `autodiskmount = false` on ntfs.fs's media types. macOS 27 mounts NTFS only through FSKit, that mount never returns in `lifs.kext`, and DiskArbitration, which handles requests one at a time, held the RAM disk Setup Assistant attaches behind it. NTFS volumes no longer mount by themselves. Listed in the macpro71 set and `pipeline/order.txt`, right after `golden-gate-fat-kext-mount`; `docs/PATCHES.md`, `docs/MANIFEST.md` and `patches/TRACKER.md` regenerated.
+
 ## [0.6.2] — 2026-12-07
 
 ### Fixed

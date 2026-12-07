@@ -1,0 +1,29 @@
+{
+ "revision": 1,
+ "pack": "macpro71",
+ "stage": "oclp-hook",
+ "status": "product",
+ "validated": false,
+ "files": [
+  {
+   "path": "System/Library/Filesystems/ntfs.fs/Contents/Info.plist",
+   "edits": "edits/ntfs-info.json",
+   "install": {
+    "mode": "0644",
+    "owner": "root:wheel",
+    "flags": [
+     "restricted"
+    ]
+   }
+  }
+ ],
+ "requires": {
+  "os": [
+   "26B131"
+  ],
+  "donor": "any",
+  "cpu": "any",
+  "gpu": "any",
+  "firmware": "any"
+ }
+}

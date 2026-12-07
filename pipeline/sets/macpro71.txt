@@ -33,4 +33,5 @@ golden-gate-update-policy         # Background Security Improvements (splats) an
 golden-gate-deep-sleep-off        # deep sleep (standby, autopoweroff, hibernation) off by default, diag#79: a one-time pmset daemon on Data
 golden-gate-unsupported-daemons   # Apple services this hardware cannot run (Apple Intelligence: modelmanagerd, modelcatalogd) disabled by launchd override on Data, diag#19
 golden-gate-fat-kext-mount        # FAT and exFAT mount with the msdosfs/exfat kexts, not FSKit (Tahoe lifs.kext does not speak 27's LiveFS protocol): DiskArbitration pref on Data
+golden-gate-ntfs-noauto           # NTFS volumes are not auto-mounted: 27's NTFS is FSKit-only and its lifs mount never returns, stalling DiskArbitration (Setup Assistant stuck at Language, #20)
 macos27tool-command                       # the m27 command on the Mac: bundled CPython + tools/macOS27Tool under /usr/local/lib/m27, /usr/local/bin/m27

@@ -9,7 +9,7 @@ A file made on the target lists what it is made *after* there. A *seed* file is 
 changes after install (`"content": "seed"` with a `"reason"`): `macOS27Tool verify` checks it is there with its
 attributes, not its bytes.
 
-66 of 69 patches declare their files so far.
+67 of 70 patches declare their files so far.
 
 ## darwin27-kernel
 
@@ -373,6 +373,18 @@ Revision r6, status product. [Recipe](../patches/golden-gate-native-metal-frameb
 
 - `usr/lib/m27/native/libmetal-framebuffer.dylib`: whole file from m27 (row native_metal_framebuffer). The metal-framebuffer fix (patches/golden-gate-metal-framebuffer r18, FB_SYSTEM build) as an m27 native library, signed ad hoc. Installed mode 0644, owner root:wheel.
 - `usr/lib/m27/native/libmetal-framebuffer.programs`: whole file from m27 (row native_metal_framebuffer). The programs m27's native preload loads the library into: /System/Library/CoreServices/iconservicesagent, the Dock's DockHelper, ControlCenter, NotificationCenter, Maps and the system apps. Installed mode 0644, owner root:wheel.
+
+## golden-gate-ntfs-noauto
+
+Revision r1, status product. [Recipe](../patches/golden-gate-ntfs-noauto/README.md)
+
+- `System/Library/Filesystems/ntfs.fs/Contents/Info.plist`: from Apple · Golden Gate System volume; 3 edits, applied by the installer. Installed mode 0644, owner root:wheel, flags restricted.
+  1. `ntfs-noauto-basic-data`: plist.set FSMediaTypes:EBD0A0A2-B9E5-4433-87C0-68B6B72699C7:autodiskmount = false.
+     DiskArbitration does not auto-mount a volume that this media type matches (DAProbe.c: a candidate with autodiskmount = false clears _kDADiskStateMountAutomatic): macOS 27 mounts NTFS only through FSKit (FSImplementation ["UserFS"], no ntfs.kext), and that mount never returns in lifs.kext, so every later DiskArbitration request, the Setup Assistant RAM disk included, waits behind it (#20).
+  2. `ntfs-noauto-partitionless`: plist.set FSMediaTypes:Partitionless:autodiskmount = false.
+     DiskArbitration does not auto-mount a volume that this media type matches (DAProbe.c: a candidate with autodiskmount = false clears _kDADiskStateMountAutomatic): macOS 27 mounts NTFS only through FSKit (FSImplementation ["UserFS"], no ntfs.kext), and that mount never returns in lifs.kext, so every later DiskArbitration request, the Setup Assistant RAM disk included, waits behind it (#20).
+  3. `ntfs-noauto-windows-ntfs`: plist.set FSMediaTypes:Windows_NTFS:autodiskmount = false.
+     DiskArbitration does not auto-mount a volume that this media type matches (DAProbe.c: a candidate with autodiskmount = false clears _kDADiskStateMountAutomatic): macOS 27 mounts NTFS only through FSKit (FSImplementation ["UserFS"], no ntfs.kext), and that mount never returns in lifs.kext, so every later DiskArbitration request, the Setup Assistant RAM disk included, waits behind it (#20).
 
 ## golden-gate-root-launchservices
 
