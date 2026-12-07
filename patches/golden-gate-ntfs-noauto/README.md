@@ -13,7 +13,7 @@ Stage `oclp-hook`.
   is still probed and named, but nothing mounts it at boot or when it is plugged in.
 - `edits/ntfs-info.json` sets `autodiskmount = false` on each of ntfs.fs's three media types: the GPT basic data
   partition `EBD0A0A2-…`, `Partitionless` and MBR `Windows_NTFS`. `src/kc-hook.sh` applies it through
-  `src/noauto.py`. The script keeps the file's own format and key order, as the edit engine's `plist.set` does, and
+  `src/noauto.py` (it carries the expect pair itself, since the builder stages only `src/`). The script keeps the file's own format and key order, as the edit engine's `plist.set` does, and
   stops unless the result is the spec's `expect` file. It also refuses a bundle that isn't FSKit-only or whose media
   types differ, e.g. if an `ntfs.kext` comes back.
 - The FAT and exFAT partitions (the EFI system partitions, the stick's M27BOOT) are handled separately, by

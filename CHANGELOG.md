@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.4] — 2026-12-07
+
+### Fixed
+- `golden-gate-ntfs-noauto`'s hook read the expect pair from `../edits/ntfs-info.json`, but the builder stages only a recipe's `src/` (`share/hooks/NN-name/`), so the golden build would have stopped there. `noauto.py` now carries the pair itself, and the tests require it to equal the spec's and nothing in `src/` to reach outside it.
+
 ## [0.6.3] — 2026-12-07
 
 ### Fixed

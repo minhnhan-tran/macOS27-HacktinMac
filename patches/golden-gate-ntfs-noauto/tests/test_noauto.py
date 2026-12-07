@@ -34,6 +34,16 @@ class Spec(unittest.TestCase):
         self.assertEqual(SPEC['path'], noauto.PLIST)
         self.assertEqual(PATCH['stage'], 'oclp-hook')
 
+    def test_hook_expect_is_the_spec_expect(self):
+        self.assertEqual(noauto.EXPECT, SPEC['expect'])
+
+    def test_hook_needs_only_src(self):
+        # the builder stages a recipe's src/ alone (hooks/NN-name/), so nothing in src may reach outside it
+        for f in (HERE / 'src').iterdir():
+            text = f.read_text()
+            self.assertNotIn('parent.parent', text, f.name)
+            self.assertNotIn('edits/', text.replace('(edits/ntfs-info.json)', ''), f.name)
+
 
 class Noauto(unittest.TestCase):
     def test_sets_false_on_every_type_and_keeps_format_and_order(self):
