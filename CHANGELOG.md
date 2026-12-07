@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.52] — 2026-12-07
+
+### Changed
+- Re-pinned `pipeline/inputs/golden/26B131/m27_runtime` to `m27-runtime-26B131-20261207-76c9fed` (`37b9a9e0…`), an embed-mode payload: `m27-image-payload --require-dyld-fix --x86-cache` (Rosetta's x86_64 cache 262FA161) `--cryptex OS= --cryptex App=` from a clean worktree of 76c9feda, as `docs/stick-update.md` now says. It lists 963 programs (required `sbin/launchd` and `usr/libexec/xpcproxy`, whose stub carries `com.apple.apfs.get-dev-by-role`; 24 in the OS cryptex, 2 in the App cryptex), so the 0.5.51 `stick-update` completion fills their stubs. The 0.5.50 pin (43189da7, `--no-embed`) listed none. Revision bumps for the patches that take it: golden-gate-userspace r99, macos27tool-opencore r89, macos27tool-runtime r97; `docs/PATCHES.md`, `docs/MANIFEST.md` and `patches/TRACKER.md` regenerated.
+
 ## [0.5.51] — 2026-12-07
 
 ### Fixed

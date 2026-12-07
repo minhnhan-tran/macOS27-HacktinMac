@@ -1,7 +1,8 @@
-# m27 runtime payload for the unfolded 26B131 x86_64 cache (A family, 262FA161), from macos27tool-runtime 43189da7
-# (m27 0.5.45: runtime fixes 0.5.18–0.5.35 for #18 — Weather/WeatherMenu crash, sandboxed WebContent log-lock slowdown, …;
-# replaces the Nov 30 b4e39799 payload): libm27 ACD90883 (ad00ea47); no embed, no AOT; dyld fixed. Built by m27-image-payload
-# --no-embed --require-dyld-fix --source <clean HEAD worktree> from golden-gate-userspace's filesystem.dmg (owners off).
+# m27 runtime payload for the unfolded 26B131 x86_64 cache (A family, 262FA161), from macos27tool-runtime 76c9feda
+# (m27 0.5.51; replaces the Dec 6 43189da7 --no-embed payload, whose empty program list left fresh installs without
+# launchd's stub): libm27 as 43189da7; embed mode, 963 programs (required sbin/launchd, usr/libexec/xpcproxy; OS cryptex 24,
+# App 2), no AOT; dyld fixed. Built by m27-image-payload --require-dyld-fix --x86-cache <rosetta.dmg>/System/Library/dyld
+# --cryptex OS=<os.dmg> --cryptex App=<app.dmg> --source <clean HEAD worktree> from filesystem.dmg (owners off).
 # hash: without root/usr/lib/m27/aot  # made on the user's Mac after the first boot (made_on_mac_files)
-# check: payload os_build=26B131 layout_version=1 manifest_sha256=c5c8f5039d49119c0b5448b0d3b5b3f8cd3ce953ef3f1a0269ea002982c80aeb
-40caf5e0bc4738d896e51b77523e7c4f78d95c7a3b072566f495916e49891b8e store/artifacts/m27-runtime-26B131-20261206-43189da/payload
+# check: payload os_build=26B131 layout_version=1 manifest_sha256=37b9a9e0e4d41191fe6d1fb41305ddec9bd6d3d9f14a194468717890d1cf3b21
+d77051493c4650d47dee79e0d3c9bafe4801c075735b7d92c46ac1ddc053f461 store/artifacts/m27-runtime-26B131-20261207-76c9fed/payload

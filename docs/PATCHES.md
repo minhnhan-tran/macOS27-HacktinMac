@@ -470,7 +470,7 @@ Revision r11, status product. [Recipe](../patches/golden-gate-user-template/READ
 
 ## golden-gate-userspace
 
-Revision r98, status product. [Recipe](../patches/golden-gate-userspace/README.md)
+Revision r99, status product. [Recipe](../patches/golden-gate-userspace/README.md)
 
 - `usr/lib/dss_shim.dylib`: whole file from m27 (row display_state_shim). New file: the display-state shim (tools/display-state-shim), installed by the display installer helper; WindowServer loads it. Installed mode 0755, owner root:wheel.
 - `System/Library/PrivateFrameworks/CoreWiFi.framework/Versions/A/CoreWiFi`: whole file from m27 (row corewifi_compat). The CoreWiFi compatibility library (src/corewifi), installed under the framework's own name in front of Tahoe's CoreWiFi from the native donors; it re-exports Tahoe's, kept as CoreWiFiTahoe.dylib. Installed mode 0755, owner root:wheel, flags restricted.
@@ -664,7 +664,7 @@ Revision r13, status product. [Recipe](../patches/macos27tool-command/README.md)
 
 ## macos27tool-opencore
 
-Revision r88, status product. [Recipe](../patches/macos27tool-opencore/README.md)
+Revision r89, status product. [Recipe](../patches/macos27tool-opencore/README.md)
 
 - `EFI/OC/config.plist`: from OCLP · OCLP's OpenCore config.plist for the target's model, as pipeline/stages/build-efi.py generates it; 5 edits, applied by the installer. Made after `System/Library/KernelCollections/BootKernelExtensions.kc` (kc.bind reads it).
   1. `kernel-repairs`: kc.bind (applied by tools/kc-binder, against the target's linked BootKC).
@@ -691,7 +691,7 @@ Revision r88, status product. [Recipe](../patches/macos27tool-opencore/README.md
 
 ## macos27tool-runtime
 
-Revision r96, status product. [Recipe](../patches/macos27tool-runtime/README.md)
+Revision r97, status product. [Recipe](../patches/macos27tool-runtime/README.md)
 
 - `usr/libexec/m27`: whole file from m27 (row m27_runtime). The m27 launcher that runs ARM64 programs on Intel (payload root/usr/libexec/m27, copied by m27-install.py). Installed mode 0755, owner root:wheel, flags restricted.
 - `usr/lib/m27/libm27.dylib`: whole file from m27 (row m27_runtime). M27 runtime library (payload root). Installed mode 0755, owner root:wheel.

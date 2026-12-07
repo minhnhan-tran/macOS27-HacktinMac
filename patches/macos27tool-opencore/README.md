@@ -294,6 +294,7 @@ reference profile. The IOSurface probes and the IntelCommpage SSE and Sandbox ad
 Golden Gate boot to the desktop on the laptop was not yet proven.
 
 ## Revisions
+- r89 2026-12-07 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 76c9feda (m27-runtime-26B131-20261207-76c9fed). No recipe change.
 - r88 2026-12-06 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 43189da7 (m27-runtime-26B131-20261206-43189da, m27 0.5.45; libm27 ACD90883): carries the runtime fixes 0.5.18–0.5.35 missing from the Nov 30 b4e39799 payload (#18). No recipe change.
 - r87 2026-11-30 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime b4e39799 (m27-runtime-26B131-20261130-b4e3979). No recipe change.
 - r86 2026-11-22 Reason for SIP bit 0x4 (0x807 on dev images): dev-capture's recorder runs swift-inspect with task-for-pid (0x4). No config change.
