@@ -106,3 +106,18 @@ class Colour(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class StatementWrap(unittest.TestCase):
+    def test_words_are_never_split(self):
+        import io, console as C
+        text = ('Reduced security. m27 is a developer preview with reduced security: it is not as secure as macOS on '
+                'a supported Mac. System Integrity Protection is partly off, and the sealed system volume is off.')
+        out = io.StringIO()
+        c = C.Console('steps', out=out, err=out, env={})
+        c.width = lambda: 60
+        c.statement(text)
+        lines = [l for l in out.getvalue().splitlines() if l]
+        self.assertTrue(all(len(l) <= 60 for l in lines), lines)
+        self.assertEqual(' '.join(lines), text)          # verbatim, broken only between words
+        self.assertTrue(any(l.endswith('System') or 'System Integrity' in l for l in lines))

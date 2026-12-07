@@ -286,6 +286,20 @@ def ask_disk(a, c, host, minimum, sources):
     return dict(usable)[a.disk]
 
 
+def table_labels(rows):
+    """[(label, disk or None)] for choose(): ROWS' columns [disk, bus, model, size, contents] padded to line up, empty
+    columns dropped, and a refused disk's reason after its row."""
+    cols = list(zip(*[r for r, _, _ in rows])) if rows else []
+    keep = [i for i, col in enumerate(cols) if any(col)]
+    widths = {i: max(len(x) for x in cols[i]) for i in keep}
+    out = []
+    for r, why, disk in rows:
+        cells = [(r[i].rjust(widths[i]) if i == 3 else r[i].ljust(widths[i])) for i in keep]
+        label = '  '.join(cells).rstrip()
+        out.append((label + ('  (%s)' % why if why else ''), None if why else disk))
+    return out
+
+
 def ask_internal_disk(a, c, host, minimum, sources):
     """macOS27Tool install's question when no disk is named (the stick's Recovery): which internal disk to erase. Lists the
     internal physical whole disks; one refused (too small, holding the running system or the stick's files) is shown
@@ -295,14 +309,15 @@ def ask_internal_disk(a, c, host, minimum, sources):
         whole = plistlib.loads(r.stdout).get('WholeDisks', []) if r.returncode == 0 else []
     except Exception:
         whole = []
-    choices = []
+    rows = []
     for disk in whole:
         why = DISKS.refusal(host, disk, 'internal', minimum, sources=sources)
         try:
             info, _ = DISKS.describe(host, disk)
         except LP.PatchError:
             continue
-        choices.append((DISKS.label(info) + ('  (%s)' % why if why else ''), None if why else disk))
+        rows.append((DISKS.row(host, info), why, disk))
+    choices = [(label, value) for label, value in table_labels(rows)]
     if not any(v for _, v in choices):
         for label, _ in choices:
             c.print('  ' + label, 'quiet')

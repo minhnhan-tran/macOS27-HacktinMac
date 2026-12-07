@@ -85,6 +85,40 @@ def refusal(host, disk, policy, minimum_bytes, sources=()):
     return None
 
 
+BUSES = {'PCI-Express': 'NVMe', 'NVMe': 'NVMe', 'Apple Fabric': 'NVMe', 'SATA': 'SATA', 'USB': 'USB',
+         'Thunderbolt': 'Thunderbolt', 'Virtual Interface': 'virtual'}
+
+
+def row(host, info):
+    """The disk picker's columns for INFO (diskutil info of a whole disk): [disk, bus, model, size, what is on it].
+    What is on it is read best-effort from diskutil list (a volume's name and format, or "empty"); "" if unknown."""
+    size = info.get('TotalSize') or info.get('Size') or 0
+    model = (info.get('MediaName') or info.get('IORegistryEntryName') or 'disk').strip()
+    bus = BUSES.get(info.get('BusProtocol') or '', info.get('BusProtocol') or '')
+    return [info.get('DeviceIdentifier') or '', bus, model, '%.1f GB' % (size / 1e9), contents(host, info)]
+
+
+def contents(host, info):
+    names = []
+    try:
+        whole = _plist(host, 'diskutil', 'list', '-plist', info.get('DeviceIdentifier') or '')
+        parts = (whole.get('AllDisksAndPartitions') or [{}])[0]
+    except Exception:
+        return ''
+    for p in parts.get('Partitions', []) + parts.get('APFSVolumes', []):
+        kind = p.get('Content') or ''
+        if kind in ('EFI', 'Apple_APFS_ISC', 'Apple_APFS_Recovery', 'Apple_Boot', 'Microsoft Reserved'):
+            continue
+        fmt = {'Apple_APFS': 'APFS', 'Apple_HFS': 'HFS+', 'Microsoft Basic Data': 'NTFS/FAT',
+               'Linux Filesystem': 'Linux', 'Windows_NTFS': 'NTFS'}.get(kind, kind)
+        name = p.get('VolumeName')
+        names.append('%s "%s"' % (fmt, name) if name else fmt)
+    names = [n for i, n in enumerate(names) if n and n not in names[:i]]
+    if not names:
+        return 'empty' if parts.get('Partitions') is not None else ''
+    return ', '.join(names[:2]) + (' …' if len(names) > 2 else '')
+
+
 def identity(host, disk):
     """What says this is the disk the user confirmed, not another one that took its number: its model, size, bus and
     IORegistry path, and the UUIDs of the partitions on it now. Compared right before anything is erased."""

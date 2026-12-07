@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.0] — 2026-12-07
+
+### Added
+- Install console refresh. A header line names what is installed (`m27 installer 0.6.0 · macOS 27 (26B131)`). The disk picker is a lined-up table (disk, bus NVMe/SATA/USB, model, size, what is on it: `APFS "Macintosh HD"`, `NTFS/FAT`, `empty`); a refused disk, such as the installer stick, still shows why. A summary (disk, macOS build, model, packs) precedes `Type ERASE to continue:`.
+- The System copy's line shows its pace (`6.2 GB / 14.8 GB  9.4 MB/s`), the footer's time left comes from that pace (smoothed) plus the later phases' budgets instead of the copy's fixed 380 s budget, and the phase bar moves with the copied bytes. A copy slower than 40 MB/s after 30 s adds one dim line under it: `Reading the stick at USB 2 speed — a rear USB 3 port is about 5× faster`.
+
+### Changed
+- The security statement prints in a panel (Rich) or wrapped between words to the terminal, never mid-word ("Sys/tem", "sea/led"); the text itself is unchanged.
+- The spinner is a turning quarter block (`▖▘▝▗`) on a UTF-8 terminal; `-\\|/` with `M27_ASCII=1` or elsewhere.
+
+### Fixed
+- The System copy's byte bar never showed on a real install (only a spinner and a frozen `18% … about 1h 56m left` for half an hour): `pipeline/stages/golden-image.py`'s `Commands.run` held a command's output until it exited, so hdiutil's attach line, which names the image the bar measures, reached the installer's view only after the copy. Output now passes line by line as it comes; the per-command log and return values are unchanged. The attach-line pattern also accepts tabs and a mount path with spaces.
+
 ## [0.5.53] — 2026-12-07
 
 ### Fixed

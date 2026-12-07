@@ -861,3 +861,35 @@ class PrelinkedKit(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class DiskTable(unittest.TestCase):
+    def test_columns_line_up_and_a_refused_disk_says_why(self):
+        rows = [(['disk0', 'NVMe', 'WDC WDS500G2B0C-00PXH0', '500.1 GB', 'empty'], None, 'disk0'),
+                (['disk1', 'SATA', 'DM F5 240GB', '240.1 GB', 'APFS "Macintosh HD"'], None, 'disk1'),
+                (['disk2', 'USB', 'SanDisk', '62.0 GB', 'HFS+ "M27"'], 'the installer stick', 'disk2')]
+        import installer as I
+        got = I.table_labels(rows)
+        self.assertEqual([v for _, v in got], ['disk0', 'disk1', None])
+        labels = [l for l, _ in got]
+        self.assertEqual(labels[0].index('NVMe'), labels[1].index('SATA'))      # aligned
+        self.assertEqual(labels[0].index(' GB'), labels[1].index(' GB'))
+        self.assertTrue(labels[2].endswith('(the installer stick)'))
+        print('\n' + '\n'.join(labels))
+
+    def test_an_unknown_column_is_left_out(self):
+        import installer as I
+        got = I.table_labels([(['disk0', '', 'WDC', '500.1 GB', ''], None, 'disk0')])
+        self.assertEqual(got, [('disk0  WDC  500.1 GB', 'disk0')])
+
+
+class EraseSummary(unittest.TestCase):
+    def test_rows_name_only_what_is_known(self):
+        import builder as B
+        info = {'DeviceIdentifier': 'disk0', 'MediaName': 'WDC WDS500G2B0C-00PXH0', 'TotalSize': 500107862016}
+        rows = dict(B.summary_rows(info, {'target': 'nosuchtarget', 'packs': ['base']}, {'golden_build': '26B131'}))
+        self.assertEqual(rows['disk'], 'disk0  WDC WDS500G2B0C-00PXH0  500.1 GB')
+        self.assertEqual(rows['macOS'], '27 (26B131)')
+        self.assertEqual(rows['packs'], 'base')
+        self.assertIn('nosuchtarget', rows['model'])
+        self.assertEqual(dict(B.summary_rows({'DeviceIdentifier': 'disk9'}, {}, {})), {'disk': 'disk9'})

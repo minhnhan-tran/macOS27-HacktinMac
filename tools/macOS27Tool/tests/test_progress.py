@@ -463,8 +463,9 @@ class Live(unittest.TestCase):
         self.assertEqual(CON.theme({}, ask=lambda: None), 'dark')
         del CON._THEME[:]
 
-    def test_spinner_is_the_mockups(self):
-        self.assertEqual(CON.SPIN[True], '-\\|/')
+    def test_spinner_turns_smoothly_on_utf8_and_stays_ascii_elsewhere(self):
+        self.assertEqual(CON.SPIN[True], '▖▘▝▗')
+        self.assertEqual(CON.SPIN[False], '-\\|/')
 
     def test_fit_keeps_a_redrawn_line_on_one_row(self):
         s = '\033[1mabcdefghij\033[0m'
@@ -538,3 +539,58 @@ class RunnerEnv(unittest.TestCase):
         env = seen[0][1]['env']
         self.assertEqual(env.get('KIT_ON_DRIVE'), '/Volumes/M27/.m27-build')
         self.assertEqual(env.get('M27_EVENTS'), '1')
+
+
+class CopyPace(unittest.TestCase):
+    """The System copy's line shows its pace, the footer's time left comes from it, and a USB 2 pace is named once."""
+
+    def view(self, rates, total=15e9):
+        import io, progress as P, console as C
+        out = io.StringIO()
+        c = C.Console('steps', out=out, err=out, env={})
+        r = P.Runner.__new__(P.Runner)
+        a = P.Assembly.__new__(P.Assembly)
+        a.c, a.task, a.last = c, c.task('the System volume'), 'golden-system'
+        a.copy_source, a.local = Path('/src'), Path('/local')
+        a.copy_base = a.copy_rate = a.copy_left = a.slow_hint = a.copy_seen = None
+        a.copy_hinted, a.recipe_line = False, False
+        clock = [1000.0]
+        done = [0.0]
+        sizes = {'/src': total}
+        P.used_bytes = lambda p: total if str(p) == '/src' else done[0]
+        real = P.time.monotonic
+        P.time.monotonic = lambda: clock[0]
+        try:
+            for rate in rates:
+                clock[0] += 5
+                done[0] = min(total, done[0] + rate * 5)
+                a.copy_progress()
+        finally:
+            P.time.monotonic = real
+        return a, out
+
+    def test_task_line_carries_bytes_per_second(self):
+        a, _ = self.view([100e6] * 4)
+        self.assertEqual(a.task.unit, 'bytes')
+        self.assertIn('MB/s', a.task.tail)
+        self.assertAlmostEqual(a.copy_rate, 100e6, delta=1e6)
+        self.assertAlmostEqual(a.copy_left, (15e9 - 20 * 100e6) / 100e6, delta=5)
+
+    def test_a_usb2_pace_is_named_once_after_30_seconds(self):
+        a, _ = self.view([20e6] * 3)
+        self.assertIsNone(a.slow_hint)                   # 15 s: too early to say
+        a, out = self.view([20e6] * 10)
+        self.assertIn('USB 2 speed', a.slow_hint)
+        a.finish()
+        self.assertEqual(out.getvalue().count('USB 2 speed'), 1)
+        self.assertIsNone(a.slow_hint)
+
+    def test_a_usb3_pace_says_nothing(self):
+        a, _ = self.view([150e6] * 10)
+        self.assertIsNone(a.slow_hint)
+
+    def test_attach_line_with_spaces_and_tabs(self):
+        import progress as P
+        m = P.Assembly.ATTACHED.match('/dev/disk11s1\t41504653-0000-11AA-AA11-00306543ECAC\t'
+                                      '/Users/a/Source Code/x/work/golden-pristine.Ab/filesystem\t')
+        self.assertEqual(m.group(1), '/Users/a/Source Code/x/work/golden-pristine.Ab/filesystem')

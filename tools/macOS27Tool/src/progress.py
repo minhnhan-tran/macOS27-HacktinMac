@@ -29,6 +29,13 @@ import subprocess
 import threading
 import time
 
+SLOW_COPY = 40e6      # bytes/s: below it the stick is read at USB 2 speed (USB 3 sticks copy at 100-400 MB/s)
+
+
+def console_size(n):
+    import console
+    return console.human_size(n)
+
 # The install's phases (variation 5's [N/7]), each with golden-image.py's steps that belong to it, in order.
 Phase = collections.namedtuple('Phase', 'title note steps seconds')
 INSTALL = (
@@ -47,6 +54,7 @@ SAY = {
     'tools': 'copy the installer\'s tools and Python',
     'layout': 'GPT partition map and an APFS container',
     'golden-system': 'the System volume, from the installer\'s filesystem image',
+    'slow-copy': 'Reading the stick at USB 2 speed — a rear USB 3 port is about 5× faster',
     'group-volumes': 'Data, Preboot, Recovery and VM volumes',
     'golden-finalize': 'Tahoe\'s Intel drivers, the Data template and firmlinks',
     'golden-data': 'the Data volume template',
@@ -626,6 +634,9 @@ class Assembly:
         self.seen = set()          # the steps that ran (for "what was left untouched")
         self.copy_source = None    # the installer's filesystem image, mounted (for the System copy's bar)
         self.copy_base = None
+        self.copy_rate = self.copy_left = self.slow_hint = None
+        self.copy_seen = None
+        self.copy_hinted = False
         self.sizes = None          # {recipe: (files, bytes)} the kit carries, read when Apply packs starts
         self.index = 0             # the phase being worked on, 1-based; 0 before the first
         self.task = None
@@ -679,6 +690,10 @@ class Assembly:
             t.drop()
         else:
             t.end(ok)
+        if self.slow_hint:                      # once, under the copy's line
+            self.c.print('    ' + self.c.paint('dim', self.slow_hint), 'steps')
+            self.slow_hint = None
+        self.copy_left = None
 
     def flush(self):
         """The closing lines of the recipes so far: one per pack (Apply packs), one for the post recipes."""
@@ -711,7 +726,17 @@ class Assembly:
         before = sum(p.seconds for p in self.phases[:max(self.index - 1, 0)])
         ph = self.phases[self.index - 1] if self.index else None
         within = min(0.95, (time.monotonic() - self.phase_started) / float(ph.seconds)) * ph.seconds if ph else 0
+        part = self.copy_part()
+        if ph and part is not None:             # the System copy measured: its bytes, not the clock, place the bar
+            within = part * ph.seconds
         return (before + within) / total
+
+    def copy_part(self):
+        """How far the System copy is (0..1), or None when it is not running or not measured."""
+        t = self.task
+        if t is None or self.last != 'golden-system' or t.unit != 'bytes' or not t.total:
+            return None
+        return min(1.0, t.done / float(t.total))
 
     def footer(self):
         import console
@@ -722,13 +747,23 @@ class Assembly:
         f = self.fraction()
         spent = time.monotonic() - self.began
         left = ''
-        if spent > 120 and f > 0.05:
+        rest = self.copy_rest()
+        if rest is not None:                    # measured: the copy's bytes left at its pace, then the later phases' budgets
+            left = ' · about %s left' % console.elapsed(max(60, rest))
+        elif spent > 120 and f > 0.05:
             left = ' · about %s left' % console.elapsed(max(60, spent / f - spent))
         width = 24
         full = int(round(f * width))
         bar = c.paint('bar', '━' * full) + c.paint('dim', ('╺' if full < width else '') + '━' * max(0, width - full - 1))
         return '%s %s  %s %3d%%  %s' % (c.paint('dim', '─'), c.paint('bold', '[%d/%d] %s' % (self.index, len(self.phases), ph.title)),
                                        bar, int(100 * f), c.paint('dim', console.elapsed(spent) + left))
+
+    def copy_rest(self):
+        """Seconds left from the System copy's measured pace plus the budgets of the phases after this one, or None."""
+        left = getattr(self, 'copy_left', None)
+        if left is None or self.copy_part() is None:
+            return None
+        return left + sum(p.seconds for p in self.phases[self.index:])
 
     # -- the --quiet bar
     def pace(self):
@@ -803,7 +838,7 @@ class Assembly:
     REPAIRS = re.compile(r'^Installed (\d+) recorded kernel repairs')
     STAMP = re.compile(r'^stamped .*M27Exec\.kext for kernel ([0-9a-f]{8,})')
 
-    ATTACHED = re.compile(r'^/dev/disk\d+s\d+\s+\S+\s+(/\S+/filesystem)$')
+    ATTACHED = re.compile(r'^/dev/disk\d+s\d+[ \t]+\S+[ \t]+(/.*/filesystem)[ \t]*$')   # hdiutil: tabs; the path may hold spaces
 
     def line(self, text):
         m = self.ATTACHED.match(text)
@@ -906,10 +941,27 @@ class Assembly:
         if total is None or done is None:
             self.task.update()
             return
+        now = time.monotonic()
         if self.copy_base is None:
-            self.copy_base = done
+            self.copy_base, self.copy_rate, self.copy_seen = done, None, (now, done, now)
+        moved = max(0, min(done - self.copy_base, total))
+        t0, b0, began = self.copy_seen
+        if now - t0 >= 2:                       # bytes/s, smoothed: a USB stick's pace swings from file to file
+            rate = max(0.0, (done - b0) / (now - t0))
+            self.copy_rate = rate if self.copy_rate is None else 0.3 * rate + 0.7 * self.copy_rate
+            self.copy_seen = (now, done, began)
+        tail = None
+        if self.copy_rate:
+            tail = '%s/s' % console_size(self.copy_rate)
+            left = (total - moved) / self.copy_rate if self.copy_rate > 0 else None
+            self.copy_left = left
+            if (not self.copy_hinted and now - began >= 30 and self.copy_rate < SLOW_COPY
+                    and self.c.at('steps')):
+                self.copy_hinted = True
+                self.c.event('copy.slow', bytes_per_second=int(self.copy_rate))
+                self.slow_hint = SAY['slow-copy']
         self.task.unit = 'bytes'
-        self.task.update(done=max(0, min(done - self.copy_base, total)), total=total)
+        self.task.update(done=moved, total=total, tail=tail)
 
     def end(self, rc):
         self.c.footer = None

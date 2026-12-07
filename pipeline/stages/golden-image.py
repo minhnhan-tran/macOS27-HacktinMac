@@ -40,6 +40,7 @@ import shlex
 import traceback
 import subprocess
 import sys
+import threading
 import time
 
 # Recipes after darwin27-kernel that link the System kernel collection again (pipeline/prelinked_kc.py RELINKERS).
@@ -112,17 +113,37 @@ class Commands:
         log = self.work/f'command-{index:03d}.log'
         row = dict(command=command, log=str(log), started=datetime.now(timezone.utc).isoformat())
         self.entries.append(row)
-        result = subprocess.run(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
-        log.write_bytes(result.stdout+b'\n--- stderr ---\n'+result.stderr)
-        row['returncode'] = result.returncode
-        if not capture:
-            for data in (result.stdout, result.stderr):
-                if data:
-                    print(data.decode(errors='replace'), end='', flush=True)
-        elif result.stderr:
-            print(result.stderr.decode(errors='replace'), end='', file=sys.stderr, flush=True)
-        result.check_returncode()
-        return result.stdout
+        # Output is passed on line by line while the command runs (the installer's progress view reads it live:
+        # hdiutil's attach line names the image the byte bar measures), and kept whole for the log file.
+        process = subprocess.Popen(command, env=env, stdout=subprocess.PIPE, stderr=subprocess.PIPE)
+        out, err = bytearray(), bytearray()
+
+        lock = threading.Lock()                 # whole lines: the two pipes' lines never interleave mid-line
+
+        def pump(pipe, keep, echo):
+            for line in iter(pipe.readline, b''):
+                keep += line
+                if echo is not None:
+                    with lock:
+                        echo.write(line.decode(errors='replace'))
+                        echo.flush()
+            pipe.close()
+
+        # as before: without capture both streams go to stdout (the view reads one stream); with it, stderr to stderr
+        readers = [threading.Thread(target=pump, args=(process.stdout, out, None if capture else sys.stdout)),
+                   threading.Thread(target=pump, args=(process.stderr, err, sys.stdout if not capture else sys.stderr))]
+        for reader in readers:
+            reader.daemon = True
+            reader.start()
+        for reader in readers:
+            reader.join()
+        returncode = process.wait()
+        stdout, stderr = bytes(out), bytes(err)
+        log.write_bytes(stdout+b'\n--- stderr ---\n'+stderr)
+        row['returncode'] = returncode
+        if returncode:
+            raise subprocess.CalledProcessError(returncode, command, stdout, stderr)
+        return stdout
 
 
 class Target:

@@ -168,7 +168,7 @@ class Style:
 # Spinner frames and bar cells: quarter and full blocks on a UTF-8 terminal, ASCII where the stream is not UTF-8 or
 # M27_ASCII is set. Only glyphs Menlo and SF Mono have themselves (✓ ✗ ▖ █ ░ … · →): a Recovery may lack the
 # fallback fonts a full macOS draws braille spinners with.
-SPIN = {True: '-\\|/', False: '-\\|/'}     # the mockups' spinner, in the bar colour
+SPIN = {True: '▖▘▝▗', False: '-\\|/'}     # a quarter block turning (Menlo has these), ASCII elsewhere
 CELLS = {True: ('█', '░'), False: ('#', '.')}
 TICK = 0.1                    # seconds between redraws of a live line
 SHOW_TIME = 30                # a finished line gives its time from this many seconds (the mockups: long steps only)
@@ -608,6 +608,26 @@ class Console:
                 else:
                     self.surface.line(self.paint_err('warn', 'warning:') + ' ' + text, stream=self.err)
 
+    def statement(self, text, title='Read before installing'):
+        """TEXT (the release's statement, verbatim) in a panel titled TITLE on a Rich terminal, else wrapped at word
+        boundaries to the terminal, never mid-word. Shown at every level but json, as before."""
+        if self.level == 'json':
+            return
+        self.close()
+        body = text                             # verbatim: the release's one statement (O-2)
+        width = max(40, min(self.width(), 96))
+        print('', file=self.out, flush=True)
+        if self.rich:
+            from rich.panel import Panel
+            from rich.text import Text
+            with self.lock:
+                self.rich.show(Panel(Text(body, style=self.style('warn')), title=Text(title, style=self.style('bold')),
+                                     title_align='left', border_style=self.style('warn'), width=width,
+                                     padding=(0, 1)))
+            return
+        for line in wrap_words(body, width):
+            print(self.paint('warn', line), file=self.out, flush=True)
+
     def confirm(self, question, word, given=None):
         """Ask QUESTION and require WORD typed (or GIVEN, from a flag). False when it does not match."""
         import safety as SAFE
@@ -890,6 +910,12 @@ def size_pair(done, total):
             width = len('%.1f' % (total / scale))
             return '%*.1f / %.1f %s' % (width, done / scale, total / scale, unit)
     return '%d / %d B' % (done, total)
+
+
+def wrap_words(text, width):
+    """TEXT as lines of at most WIDTH columns, broken between words only (a word longer than WIDTH stands alone)."""
+    import textwrap
+    return textwrap.wrap(text, max(20, width), break_long_words=False, break_on_hyphens=False) or ['']
 
 
 def human_size(n):

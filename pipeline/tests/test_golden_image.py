@@ -601,3 +601,39 @@ class CryptexAllocationTests(unittest.TestCase):
         posts = text[text.index('    def posts(self):'):text.index('    def write_manifests(self):')]
         self.assertGreater(posts.index('allocate_cryptex_images'), posts.index("for post in self.config['posts']"))
         self.assertLess(posts.index('allocate_cryptex_images'), posts.index('self.write_manifests()'))
+
+
+class CommandsStream(unittest.TestCase):
+    """Commands.run passes a child's output on as it comes, so the installer's view sees hdiutil's attach line (and
+    so the System copy's byte bar) while the copy runs, not after it."""
+
+    def run_child(self, script, capture=False):
+        import io, sys, time
+        with tempfile.TemporaryDirectory() as t:
+            seen = []
+
+            class Out(io.StringIO):
+                def write(self, s):
+                    seen.append((time.monotonic(), s))
+                    return super().write(s)
+            old = sys.stdout
+            sys.stdout = Out()
+            try:
+                start = time.monotonic()
+                got = golden.Commands(Path(t)).run(['/bin/sh', '-c', script], capture=capture)
+                end = time.monotonic()
+            finally:
+                sys.stdout = old
+            return got, seen, start, end, (Path(t)/'command-000.log').read_bytes()
+
+    def test_output_reaches_stdout_before_the_child_exits(self):
+        _, seen, start, end, log = self.run_child('echo first; echo err >&2; sleep 1; echo last')
+        first = next(t for t, s in seen if s.startswith('first'))
+        self.assertLess(first - start, 0.6)            # not held until the child's exit, a second later
+        self.assertIn('err\n', ''.join(s for _, s in seen))
+        self.assertEqual(log, b'first\nlast\n\n--- stderr ---\nerr\n')
+
+    def test_capture_returns_stdout_and_keeps_it_off_the_terminal(self):
+        got, seen, *_ = self.run_child('echo value', capture=True)
+        self.assertEqual(got, b'value\n')
+        self.assertNotIn('value\n', ''.join(s for _, s in seen))

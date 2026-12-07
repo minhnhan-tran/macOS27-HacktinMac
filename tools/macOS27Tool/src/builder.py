@@ -634,6 +634,48 @@ def build_disk(a, c, host, run=subprocess.call):
 STATEMENT = TOP / 'tools' / 'macOS27Tool' / 'data' / 'security-statement.txt'   # releases' one statement (O-2), verbatim
 
 
+def summary_rows(info, profile, asm):
+    """What an install is about to make, as [(name, value)]: only what is already known, nothing probed."""
+    size = info.get('TotalSize') or info.get('Size')
+    disk = '%s  %s' % (info.get('DeviceIdentifier') or '', (info.get('MediaName') or '').strip())
+    rows = [('disk', disk.strip() + ('  %.1f GB' % (size / 1e9) if size else ''))]
+    if asm.get('golden_build'):
+        rows.append(('macOS', '27 (%s)' % asm['golden_build']))
+    target = profile.get('target') or asm.get('target')
+    if target:
+        try:
+            model = target_data(target).get('model')
+        except Exception:                       # a summary line is never worth failing an install for
+            model = None
+        rows.append(('model', '%s (%s)' % (model, target) if model else str(target)))
+    if profile.get('packs'):
+        rows.append(('packs', ', '.join(profile['packs'])))
+    return rows
+
+
+def show_header(c, profile, asm):
+    """One line naming what this run installs: the installer's version, macOS's build, the Mac (known parts only)."""
+    import report as REP
+    parts = ['m27 installer %s' % REP.VERSION]
+    if asm.get('golden_build'):
+        parts.append('macOS 27 (%s)' % asm['golden_build'])
+    if profile.get('model'):
+        parts.append(str(profile['model']))
+    line = ' · '.join(parts) if c.utf else ' - '.join(parts)
+    c.print('', 'steps')
+    c.print(c.paint('bold', line), 'steps')
+
+
+def show_summary(c, info, profile, asm):
+    """The install's summary, right before the ERASE question."""
+    rows = summary_rows(info, profile, asm)
+    c.event('summary', **{k: v for k, v in rows})
+    width = max(len(k) for k, _ in rows)
+    c.print('', 'quiet')
+    for k, v in rows:
+        c.print('  %s  %s' % (c.paint('dim', k.ljust(width)), v), 'quiet')
+
+
 def show_statement(c):
     """Releases' reduced-security statement (owner O-2), shown before the user confirms an erase."""
     try:
@@ -644,8 +686,7 @@ def show_statement(c):
         raise Stopped('the reduced-security statement is missing (%s)' % STATEMENT, code=4,
                       why='m27 shows it before anything is erased', untouched='nothing was written')
     c.event('statement', text=text)
-    c.print('', 'quiet')
-    c.print(c.paint('warn', text), 'quiet')
+    c.statement(text)
     return text
 
 
@@ -830,6 +871,7 @@ def install(a, c, host, run=subprocess.call):
                           untouched='nothing was written')
         a.profile_data = profile
     profile, path, asm, groups = resolve(a, c, 'install')
+    show_header(c, profile, asm)
     if getattr(a, 'kit', None) and not getattr(a, 'sources', None):
         a.sources = [str(Path(a.kit).resolve())]       # never the disk the kit (the stick) is on
     if not a.disk:
@@ -854,6 +896,7 @@ def install(a, c, host, run=subprocess.call):
         raise Stopped('no kit named', why='install assembles the kit the USB installer carries',
                       options=['name it: macOS27Tool install /dev/diskN --kit /Volumes/M27/kit'], untouched='nothing was written')
     show_statement(c)
+    show_summary(c, info, profile, asm)
     question, word = (('Continue the install on %s? The steps it completed are kept.' % DISKS.label(info), 'RESUME')
                       if prior else
                       ('Install macOS 27 on %s? Everything on it will be erased.' % DISKS.label(info), 'ERASE'))
