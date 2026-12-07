@@ -182,8 +182,11 @@
    "uefi-quirk:ReleaseUsbOwnership": "takes USB from the firmware so it does not keep the xHCI after handoff (PC working EFI)",
    "device:PciRoot(0x0)/Pci(0x2,0x0)": "the Intel UHD 630 (PCI 00:02.0, 8086:9BC5) of the macpro71 PC: AAPL,ig-platform-id 0300c89b, as the PC's own working EFI sets it (headless iGPU beside the RX 580)",
    "nvram-add:4D1FDA02-38C7-4A6A-9CC6-4BCCA8B30102:revpatch=sbvmm,cpuname": "RestrictEvents on MacPro7,1 non-Apple PC: enables VMM board-id reporting and CPU marketing name; omits memtab,pci because RestrictEvents rewrites MacPro7,1 -> HacPro7,1 in kernel cs_validate_page, breaking m27's CodeDirectory SHA-256 check on arm64e System Information.app (System Report)",
-   "nvram-add:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothExternalDongleFailed": "BlueToolFixup (PC working OC 1.0.8 EFI): clears stale macOS Bluetooth external-dongle failure flag",
-   "nvram-add:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothinternalControllerinfo": "BlueToolFixup (PC working OC 1.0.8 EFI): initializes internal Bluetooth controller info NVRAM buffer"
+   "nvram-delete:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothExternalDongleFailed": "BlueToolFixup: reset every boot: OpenCore Add never overwrites an existing variable, and bluetoothd leaves 01 behind after one failed controller start, which keeps Bluetooth off on later boots",
+   "nvram-delete:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothInternalControllerInfo": "BlueToolFixup: reset every boot with bluetoothExternalDongleFailed, so stale controller info from an earlier boot is not reused",
+   "nvram-delete:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothinternalControllerinfo": "BlueToolFixup: r6 spelled bluetoothInternalControllerInfo this way; deleted so installs that booted r6 lose the unused variable",
+   "nvram-add:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothExternalDongleFailed": "BlueToolFixup (Acidanthera, macOS 12+): 00. bluetoothd sets it to 01 when the USB controller fails to come up once, and then stops using the Intel controller on later boots; it is in NVRAM Delete too, since OpenCore Add never overwrites a variable that exists",
+   "nvram-add:7C436110-AB2A-4BBB-A880-FE41995C9F82:bluetoothInternalControllerInfo": "BlueToolFixup (Acidanthera, macOS 12+; the PC's working stick EFI of 2026-12-05): internal Bluetooth controller info reset to 14 zero bytes. Also in NVRAM Delete with bluetoothExternalDongleFailed so OpenCore rewrites both every boot; r6 spelled it bluetoothinternalControllerinfo, which nothing reads"
   }
  }
 }

@@ -219,8 +219,13 @@ class Generic(unittest.TestCase):
         self.assertIn('ResetNvramEntry.efi', [d['Path'] for d in config['UEFI']['Drivers']])
         self.assertEqual(config['NVRAM']['Add'][G['OC_NVRAM_GUID']]['revpatch'], G['REVPATCH'])
         self.assertIn('revpatch', config['NVRAM']['Delete'][G['OC_NVRAM_GUID']])
-        self.assertEqual(config['NVRAM']['Add'][G['APPLE_NVRAM']]['bluetoothExternalDongleFailed'], b'\x00')
-        self.assertEqual(config['NVRAM']['Add'][G['APPLE_NVRAM']]['bluetoothinternalControllerinfo'], b'\x00' * 14)
+        apple = config['NVRAM']['Add'][G['APPLE_NVRAM']]
+        self.assertEqual(apple['bluetoothExternalDongleFailed'], b'\x00')
+        self.assertEqual(apple['bluetoothInternalControllerInfo'], b'\x00' * 14)
+        self.assertNotIn('bluetoothinternalControllerinfo', apple)
+        # in Delete too, so OpenCore resets them every boot: a 01 bluetoothd left behind would stick otherwise
+        self.assertLessEqual({'bluetoothExternalDongleFailed', 'bluetoothInternalControllerInfo',
+                              'bluetoothinternalControllerinfo'}, set(config['NVRAM']['Delete'][G['APPLE_NVRAM']]))
 
     @unittest.skipUnless((TOP/'store/inputs/opencore-release-1.0.8/OpenCore-1.0.8-RELEASE.zip').is_file(),
                          'needs OpenCore 1.0.8 archive in store/')

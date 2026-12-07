@@ -239,6 +239,12 @@ FORCE_AVX = '-crypt_force_avx'
 REVPATCH = 'sbvmm,cpuname'
 BT_FAILED = b'\x00'
 BT_INFO = b'\x00' * 14
+# BlueToolFixup's keys, as the PC's working EFI has them. Both are also in NVRAM Delete: OpenCore's Add never
+# overwrites a variable that exists, and bluetoothd sets bluetoothExternalDongleFailed to 01 once the USB controller
+# fails to come up, after which it stops trying the Intel controller on every later boot. r6 spelled the second key
+# bluetoothinternalControllerinfo, which nothing reads; it stays in Delete so OpenCore clears it from NVRAM.
+BT_KEYS = {'bluetoothExternalDongleFailed': BT_FAILED, 'bluetoothInternalControllerInfo': BT_INFO}
+BT_STALE = 'bluetoothinternalControllerinfo'
 
 
 def force_avx(config):
@@ -260,8 +266,12 @@ def nvram_settings(config):
     if 'revpatch' not in delete:
         delete.append('revpatch')
     apple = add.setdefault(APPLE_NVRAM, {})
-    apple.setdefault('bluetoothExternalDongleFailed', BT_FAILED)
-    apple.setdefault('bluetoothinternalControllerinfo', BT_INFO)
+    apple.pop(BT_STALE, None)
+    apple.update(BT_KEYS)
+    apple_delete = nvram['Delete'].setdefault(APPLE_NVRAM, [])
+    for key in (*BT_KEYS, BT_STALE):
+        if key not in apple_delete:
+            apple_delete.append(key)
 
 
 def drivers(config, esp):

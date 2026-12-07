@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.7] — 2026-12-07
+
+### Fixed
+- macpro71: Bluetooth stopped working after a reinstall (Intel `8087:0032`; bluetoothd retried it for 15 s, then exited, every 17 s). `opencore-macpro71` r8: the BlueToolFixup NVRAM key is `bluetoothInternalControllerInfo` (r6 wrote `bluetoothinternalControllerinfo`, which nothing reads; now deleted). It and `bluetoothExternalDongleFailed` are in NVRAM Delete too, so OpenCore resets them every boot; before, a `bluetoothExternalDongleFailed=01` left behind by bluetoothd stayed set. Reasons for the new rows in `pipeline/targets/macpro71.json`.
+
 ## [0.6.6] — 2026-12-07
 
 ### Fixed
