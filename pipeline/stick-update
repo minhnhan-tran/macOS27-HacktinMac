@@ -15,16 +15,26 @@ share (WORK/share, kept after the run) must hold kit.json. Refused, exit 2, befo
     runtime (#18). --allow-stale-runtime ships it anyway;
   - this checkout has uncommitted changes to tracked files: m27/ is copied from the working tree, so they would ship.
     --allow-dirty ships them anyway.
+Then each m27_runtime copy in the share (hooks/*/inputs, post/*/inputs) is completed as make-on-mac completes the row:
+m27-runtime-on-mac (this checkout's tools/macos27tool-runtime) fills embed/stubs and replace/dyld from the pinned
+golden_gate_userspace's System, OS/App cryptex and Rosetta images. The golden run ships them empty, and without them
+an install's /sbin/launchd stays arm64-only: M27Exec hands PID 1 to /usr/libexec/m27, APFS refuses it the Preboot
+(launchd's entitlements are in its stub) and the first boot panics. A copy that still lacks the sbin/launchd and
+usr/libexec/xpcproxy stubs afterwards (a --no-embed payload lists no programs at all) is refused, exit 2, before the
+drive is touched.
 --dry-run prints what would be written and stops. Steps: docs/stick-update.md.
 """
 import datetime
 import hashlib
+import importlib.machinery
+import importlib.util
 import json
 import os
 import plistlib
 import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 TOP = Path(__file__).resolve().parent.parent
@@ -72,6 +82,87 @@ def run_runtime(top, run):
         return json.loads((Path(top) / 'store' / 'runs' / run / 'inputs.json').read_text())['m27_runtime']['sha256']
     except (OSError, ValueError, KeyError, TypeError):
         return None
+
+
+def make_on_mac(top):
+    """pipeline/make-on-mac as a module: its m27_runtime completion (complete_runtime, stub_problems, Run)."""
+    path = str(Path(top) / 'pipeline' / 'make-on-mac')
+    loader = importlib.machinery.SourceFileLoader('make_on_mac', path)
+    spec = importlib.util.spec_from_loader('make_on_mac', loader)
+    mod = importlib.util.module_from_spec(spec)
+    loader.exec_module(mod)
+    return mod
+
+
+def runtime_copies(share):
+    """The kit's m27_runtime payload copies (each step's inputs/m27_runtime), real folders only."""
+    return sorted(p for p in Path(share).glob('*/*/inputs/m27_runtime') if p.is_dir() and not p.is_symlink())
+
+
+def userspace_folder(top):
+    """The pinned golden_gate_userspace folder (System, OS/App cryptex and Rosetta images), via lock.py."""
+    rows = sorted((Path(top) / 'pipeline' / 'inputs' / 'golden').glob('*/golden_gate_userspace'))
+    if len(rows) != 1:
+        raise Refused('expected one pipeline/inputs/golden/*/golden_gate_userspace row, found %d' % len(rows))
+    try:
+        out = subprocess.run([sys.executable, '-I', str(Path(top) / 'pipeline' / 'lock.py'), 'path',
+                              str(rows[0].parent), 'golden_gate_userspace'],
+                             capture_output=True, text=True, check=True).stdout.strip()
+    except (OSError, subprocess.CalledProcessError) as e:
+        raise Refused('lock.py cannot place golden_gate_userspace (%s)' % e)
+    folder = Path(out)
+    for image in ('filesystem.dmg', 'os.dmg', 'app.dmg', 'rosetta.dmg'):
+        if not (folder / image).is_file():
+            raise Refused('golden_gate_userspace %s has no %s' % (folder, image))
+    return folder
+
+
+def complete_runtimes(top, share, dry=False, mom=None):
+    """Complete each m27_runtime copy in SHARE (make-on-mac's runtime step), then refuse unless every copy carries
+    the stubs PID 1 needs. Returns [(copy, 'complete'|'completed'|'would complete')]."""
+    mom = mom or make_on_mac(top)
+    copies = runtime_copies(share)
+    if not copies:
+        raise Refused('the kit in %s has no m27_runtime copy (*/*/inputs/m27_runtime)' % share)
+    todo, done = [], []
+    for c in copies:
+        problems = mom.stub_problems(c)
+        if not problems:
+            done.append((c, 'complete'))
+            continue
+        manifest = json.loads((c / 'embed/manifest.json').read_text()) if (c / 'embed/manifest.json').is_file() else {}
+        listing = [p for p in problems if 'required' in p or 'entry' in p]   # completion fills stubs, never the list
+        if not manifest.get('files') or listing:
+            raise Refused('%s cannot be completed: %s. Rebuild the payload in embed mode (m27-image-payload '
+                          '--require-dyld-fix --x86-cache ..., no --no-embed), re-pin m27_runtime and rerun the golden '
+                          'image' % (c.relative_to(share), '; '.join(problems)))
+        todo.append(c)
+    if todo and dry:
+        return done + [(c, 'would complete') for c in todo]
+    if todo:
+        userspace = userspace_folder(top)
+        tool = Path(top) / 'tools' / 'macos27tool-runtime' / 'tools' / 'm27-runtime-on-mac'
+        work = Path(tempfile.mkdtemp(prefix='stick-update-runtime-', dir=Path(top) / 'store' / 'tmp'))
+        with open(work / 'runtime.log', 'a') as log:
+            r = mom.Run(None, work, log, False)
+            try:
+                for i, c in enumerate(todo):
+                    # m27-runtime-on-mac writes DIR/payload/...: DIR is a folder whose payload is this copy
+                    archive = work / ('archive-%d' % i)
+                    archive.mkdir()
+                    (archive / 'payload').symlink_to(c.resolve())
+                    print('completing %s (log %s)' % (c.relative_to(share), work / 'runtime.log'), flush=True)
+                    mom.complete_runtime(r, tool, archive, c / 'embed/manifest.json', userspace,
+                                         work / ('root-view-%d' % i))
+                    done.append((c, 'completed'))
+            except mom.Failed as e:
+                raise Refused('completing %s failed: %s' % (c.relative_to(share), e))
+            finally:
+                r.close()
+    bad = ['%s: %s' % (c.relative_to(share), '; '.join(mom.stub_problems(c))) for c, _ in done if mom.stub_problems(c)]
+    if bad:
+        raise Refused('m27_runtime still lacks PID 1 stubs: ' + ' | '.join(bad))
+    return done
 
 
 def dirty(top):
@@ -176,6 +267,8 @@ def main(argv, top=TOP):
         if changed and not a.allow_dirty:
             raise Refused('uncommitted changes would ship in m27/: %s (commit them, or --allow-dirty)' %
                           ', '.join(changed[:6]))
+        for c, state in complete_runtimes(top, share, dry=a.dry_run):
+            print('runtime %s: %s' % (c.relative_to(share), state), flush=True)
     except Refused as e:
         print('stick-update: refused: %s; nothing was written' % e, file=sys.stderr)
         return REFUSED

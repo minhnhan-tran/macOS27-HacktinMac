@@ -443,6 +443,77 @@ def find_runtime_tool(top, dev=None):
     return Path(dev)
 
 
+REQUIRED_STUBS = ('sbin/launchd', 'usr/libexec/xpcproxy')   # PID 1 and its spawner: without their x86_64 stubs
+#                  M27Exec sends them to /usr/libexec/m27, whose identity lacks launchd's APFS entitlements, and boot fails
+
+
+def stub_problems(payload):
+    """Why the m27_runtime PAYLOAD (its payload/ folder) cannot give an install its x86_64 stubs, or [] if it can:
+    a --no-embed build lists no programs, so completing it fills nothing and the installed launchd stays arm64-only."""
+    try:
+        manifest = json.loads((Path(payload) / 'embed/manifest.json').read_text())
+    except (OSError, ValueError) as e:
+        return ['no embed/manifest.json (%s)' % e]
+    files = manifest.get('files') or []
+    out = [] if files else ['embed/manifest.json lists no programs (built with --no-embed?)']
+    listed = {e.get('path'): e for e in files}
+    for rel in REQUIRED_STUBS:
+        if rel not in (manifest.get('required') or []):
+            out.append('%s is not in embed/manifest.json required' % rel)
+        e = listed.get(rel)
+        if e is None:
+            if files:
+                out.append('%s has no embed/manifest.json entry' % rel)
+        elif not e.get('stub') or not (Path(payload) / 'embed' / e['stub']).is_file():
+            out.append('%s: its stub embed/%s is missing' % (rel, e.get('stub')))
+    return out
+
+
+def root_view(r, manifest, userspace, view):
+    """A small real System root for m27-runtime-on-mac: only the files MANIFEST (embed/manifest.json) reads (each
+    program, the files its stub binds, usr/lib/dyld), copied from USERSPACE's System image and its OS and App cryptex
+    images to the paths a booted Mac has (System/Volumes/Preboot/Cryptexes/{OS,App}/...), into VIEW. Real copies:
+    m27-embed refuses a path that resolves outside ROOT, so symlinks or a read-only System image without those
+    folders do not serve."""
+    if view.exists() or r.dry:
+        return view
+    # Some programs (setuid ones) are readable by root alone, and this runs as an ordinary user: the images are
+    # mounted without owners for the copy, so each file reads as the user's own. Bytes and modes are unchanged.
+    r.unmount('system')
+    system = r.mount(userspace / 'filesystem.dmg', 'system-view', owners='off')
+    cryptexes = {'OS': r.mount(userspace / 'os.dmg', 'os-view', owners='off'),
+                 'App': r.mount(userspace / 'app.dmg', 'app-view', owners='off')}
+    entries = json.loads(Path(manifest).read_text())['files']
+    rels = {'usr/lib/dyld'}
+    for e in entries:
+        rels.add(e['path'])
+        rels.update(b['file'] for b in e.get('bound', []) if b.get('file'))
+    prefix = 'System/Volumes/Preboot/Cryptexes/'
+    for rel in sorted(rels):
+        if rel.startswith(prefix):
+            name, _, inner = rel[len(prefix):].partition('/')
+            src = cryptexes[name] / inner
+        else:
+            src = system / rel
+        dst = view / rel
+        dst.parent.mkdir(parents=True, exist_ok=True)
+        if src.is_file():                   # bytes and mode: system flags cannot be set as a user, and
+            shutil.copyfile(src, dst)       # the programs carry their signatures inside
+            shutil.copymode(src, dst)
+    for name in ('system-view', 'os-view', 'app-view'):
+        r.unmount(name)                     # the next step that wants the System image mounts it with owners
+    return view
+
+
+def complete_runtime(r, tool, top, manifest, userspace, view):
+    """m27_runtime's stubs and dyld (TOP/payload/embed/stubs, TOP/payload/replace/dyld), made by TOOL
+    (m27-runtime-on-mac) from USERSPACE's (the golden_gate_userspace folder) System and Rosetta images, with a root
+    view of MANIFEST's programs at VIEW. make-on-mac's m27_runtime completion, and stick-update's before a kit is
+    written."""
+    rosetta = r.mount(Path(userspace) / 'rosetta.dmg', 'rosetta')
+    runtime_tool(r, tool, root_view(r, manifest, Path(userspace), view), rosetta / 'System/Library/dyld', top)
+
+
 def run_steps(todo, fs, made, only=(), dry=False):
     """Make each (rows, function) of TODO whose rows are wanted and not in place, in order; the first producer that
     fails or row that does not check after it stops the rest. The rows that failed."""
@@ -629,43 +700,7 @@ def steps(r, fs, a):
             tool, why = archive_tool(r.cache, r.release, row, 'tools/m27-runtime-on-mac')
             if why:
                 raise Failed('m27-runtime-on-mac not run: ' + why)
-        rosetta = r.mount(userspace() / 'rosetta.dmg', 'rosetta')
-        runtime_tool(r, tool, root_view(row), rosetta / 'System/Library/dyld', top)
-
-    def root_view(row):
-        """A small real System root for runtime's tool: only the files its manifest reads (each program, the files its
-        stub binds, usr/lib/dyld), copied from the System image and the OS and App cryptex images to the paths a booted
-        Mac has (System/Volumes/Preboot/Cryptexes/{OS,App}/...). Real copies: m27-embed refuses a path that resolves
-        outside ROOT, so symlinks or a read-only System image without those folders do not serve."""
-        view = r.work / ('root-view-' + row)
-        if view.exists() or r.dry:
-            return view
-        # Some programs (setuid ones) are readable by root alone, and this runs as an ordinary user: the images are
-        # mounted without owners for the copy, so each file reads as the user's own. Bytes and modes are unchanged.
-        r.unmount('system')
-        system = r.mount(userspace() / 'filesystem.dmg', 'system-view', owners='off')
-        cryptexes = {'OS': r.mount(userspace() / 'os.dmg', 'os-view', owners='off'),
-                     'App': r.mount(userspace() / 'app.dmg', 'app-view', owners='off')}
-        manifest = json.loads((P(row) / 'embed/manifest.json').read_text())
-        rels = {'usr/lib/dyld'}
-        for e in manifest['files']:
-            rels.add(e['path'])
-            rels.update(b['file'] for b in e.get('bound', []) if b.get('file'))
-        prefix = 'System/Volumes/Preboot/Cryptexes/'
-        for rel in sorted(rels):
-            if rel.startswith(prefix):
-                name, _, inner = rel[len(prefix):].partition('/')
-                src = cryptexes[name] / inner
-            else:
-                src = system / rel
-            dst = view / rel
-            dst.parent.mkdir(parents=True, exist_ok=True)
-            if src.is_file():                   # bytes and mode: system flags cannot be set as a user, and
-                shutil.copyfile(src, dst)       # the programs carry their signatures inside
-                shutil.copymode(src, dst)
-        for name in ('system-view', 'os-view', 'app-view'):
-            r.unmount(name)                     # the next step that wants the System image mounts it with owners
-        return view
+        complete_runtime(r, tool, top, P(row) / 'embed/manifest.json', userspace(), r.work / ('root-view-' + row))
 
     completions = [([row], lambda row=row: runtime(row))
                    for row in ('m27_runtime', 'm27_runtime_fold', 'm27_runtime_fold_catalog')]

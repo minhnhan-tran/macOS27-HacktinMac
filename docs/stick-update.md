@@ -20,21 +20,32 @@ Rules that apply throughout (AGENTS.md): never write to the build Mac's own syst
 ## 1. Runtime payload from committed HEAD
 
 The payload must come from a commit, not the working tree (other work may be uncommitted). Build it from a clean
-worktree against the golden-gate-userspace system image, mounted read-only:
+worktree against the golden-gate-userspace images, mounted read-only, in embed mode. Never use `--no-embed`: such a
+payload lists no programs, so no install gets the x86_64 stubs of `/sbin/launchd` and `/usr/libexec/xpcproxy`. Their
+stubs carry launchd's entitlements (`com.apple.apfs.get-dev-by-role` among them), and without them PID 1 runs as
+`/usr/libexec/m27`, APFS refuses it the Preboot (`handle_get_dev_by_role: … This operation needs entitlement`), and
+the first boot panics in libignition. Embed mode needs the x86_64 dyld shared cache, which comes from the Rosetta
+image:
 
 ```sh
 H=$(git rev-parse --short=7 HEAD)
 git worktree add --detach /tmp/m27-wt-$H HEAD
 U=$(python3.14 -I pipeline/lock.py path pipeline/inputs/golden/26B131 golden_gate_userspace)
 hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint /tmp/m27-fs26 "$U/filesystem.dmg"
+hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint /tmp/m27-rosetta "$U/rosetta.dmg"
+hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint /tmp/m27-os "$U/os.dmg"
+hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint /tmp/m27-app "$U/app.dmg"
 A=store/artifacts/m27-runtime-26B131-$(date +%Y%m%d)-$H; mkdir -p $A
-tools/macos27tool-runtime/tools/m27-image-payload --no-embed --require-dyld-fix \
+tools/macos27tool-runtime/tools/m27-image-payload --require-dyld-fix \
+    --x86-cache /tmp/m27-rosetta/System/Library/dyld --cryptex OS=/tmp/m27-os --cryptex App=/tmp/m27-app \
     --source /tmp/m27-wt-$H/tools/macos27tool-runtime $A/payload /tmp/m27-fs26 > $A/build.log 2>&1; echo rc=$? >> $A/build.log
-hdiutil detach /tmp/m27-fs26; git worktree remove /tmp/m27-wt-$H
+for m in fs26 rosetta os app; do hdiutil detach /tmp/m27-$m; done; git worktree remove /tmp/m27-wt-$H
 ```
 
-Check `$A/payload/build.json`: `m27_commit` is HEAD and `m27_dirty` is false. `build.log` should end `rc=0`, and its
-trust line should match the last payload's (26B131: `1131 of 1133 programs`).
+Check `$A/payload/build.json`: `m27_commit` is HEAD, `m27_dirty` is false, `mode` is `embed` and `x86_cache_uuid` is
+set. `$A/payload/embed/manifest.json`'s `required` must be `["sbin/launchd", "usr/libexec/xpcproxy"]` and its `files`
+list hundreds of programs (26B131: 961, 24 of them in the OS cryptex). `build.log` should end `rc=0`, and its trust
+line should match the last payload's (26B131: `1131 of 1133 programs`).
 
 Re-pin with `pipeline/latest`, which rewrites the row to the newest finished payload, seals it, and bumps the revisions
 of the patches that use it (golden-gate-userspace, macos27tool-opencore, macos27tool-runtime):
@@ -87,6 +98,14 @@ basesystem fields, adding `kit_updated` and `kit_source`) and the manifest, then
 refuses, before writing, a run that did not commit, a drive that is not mounted, internal or HacktinVM, a drive for
 another assembly, a run whose `m27_runtime` is not the one pinned now, and a checkout with uncommitted changes (they
 would ship in `m27/`). Run as root, it hashes the EFI partition before and after and stops with exit 5 if it changed.
+
+Before writing, it completes each `m27_runtime` copy in the share (`hooks/*/inputs`, `post/*/inputs`) as
+`pipeline/make-on-mac` completes the row: `m27-runtime-on-mac` fills `embed/stubs` and `replace/dyld` from the pinned
+golden_gate_userspace images (the golden run ships them empty). The `runtime <copy>: completed` lines report it, and
+its log is in `store/tmp/stick-update-runtime-*/runtime.log`. It refuses, with exit 2 and before touching the drive,
+a copy whose manifest lists no programs (a `--no-embed` payload: rebuild step 1 in embed mode, re-pin, rerun step 2),
+or one that still lacks the `sbin/launchd` and `usr/libexec/xpcproxy` stubs afterwards. `--dry-run` shows
+`would complete` and makes nothing.
 
 Expect ~35 minutes for ~30 GB at ~14 MB/s; `df` on M27 can look flat for a while because the old kit's blocks are reused.
 It ends `verified N files … check_manifest ok`. `/Volumes/M27/install` then shows the kit's version after its manifest

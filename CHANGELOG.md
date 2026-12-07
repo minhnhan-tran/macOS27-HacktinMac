@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.51] — 2026-12-07
+
+### Fixed
+- `pipeline/stick-update` completes the kit's `m27_runtime` before writing it: each copy in the share (`hooks/*/inputs`, `post/*/inputs`) gets `embed/stubs` and `replace/dyld` from `m27-runtime-on-mac`, run against the pinned golden_gate_userspace images as `pipeline/make-on-mac` does. The 0.5.48 stick update wrote the golden run's kit as the builder VM left it (stubs empty), so a fresh install from it had an arm64-only `/sbin/launchd`: M27Exec sent PID 1 to `/usr/libexec/m27`, APFS refused its Preboot lookup (`handle_get_dev_by_role: disk3s2 This operation needs entitlement`, the entitlement is in launchd's stub), ignition failed and the first boot panicked (`m27[1] fatal signal 6`, no libSystem). It now refuses, with exit 2 and before touching the drive, a copy whose `embed/manifest.json` lists no programs or does not require `sbin/launchd` and `usr/libexec/xpcproxy`, and any copy still missing their stubs after completion; `--dry-run` reports `would complete`.
+
+### Changed
+- `pipeline/make-on-mac`: the `m27_runtime` completion is module-level (`complete_runtime`, `root_view`, and `stub_problems`, which names why a payload cannot give an install launchd's and xpcproxy's stubs), so `stick-update` runs the same step.
+- `docs/stick-update.md` step 1 builds the runtime payload in embed mode (`--x86-cache` from `rosetta.dmg`, `--cryptex OS=`/`App=`) instead of `--no-embed`, whose empty program list is what left fresh installs without launchd's stub; step 3 describes the completion and the refusals.
+
 ## [0.5.50] — 2026-12-06
 
 ### Changed

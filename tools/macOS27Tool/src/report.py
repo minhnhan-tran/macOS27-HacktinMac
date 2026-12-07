@@ -95,7 +95,7 @@ def log_dirs(env=None):
     return list(dict.fromkeys(out))
 
 
-VERSION = '0.5.50'
+VERSION = '0.5.51'
 
 
 def version():

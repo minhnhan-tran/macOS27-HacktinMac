@@ -112,5 +112,84 @@ class StickUpdate(unittest.TestCase):
             self.assertTrue(Path(m, 'kit').is_dir())     # nothing removed
 
 
+class RuntimeStubs(unittest.TestCase):
+    """The kit's m27_runtime copies must give an install launchd's and xpcproxy's x86_64 stubs."""
+
+    def setUp(self):
+        self.tmp = tempfile.TemporaryDirectory()
+        self.top = Path(self.tmp.name)
+        (self.top / 'store' / 'tmp').mkdir(parents=True)
+        self.share = self.top / 'share'
+        self.mom = SU.make_on_mac(TOP)
+        self.addCleanup(setattr, SU, 'userspace_folder', SU.userspace_folder)
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def copy(self, step, files, required=('sbin/launchd', 'usr/libexec/xpcproxy'), stubs=()):
+        c = self.share / 'hooks' / step / 'inputs' / 'm27_runtime'
+        (c / 'embed' / 'stubs').mkdir(parents=True)
+        (c / 'embed' / 'manifest.json').write_text(json.dumps(
+            {'required': list(required), 'files': [{'path': p, 'stub': 'stubs/%d' % i} for i, p in enumerate(files)]}))
+        for i, p in enumerate(files):
+            if p in stubs:
+                (c / 'embed' / 'stubs' / str(i)).write_bytes(b'stub')
+        return c
+
+    def test_a_no_embed_payload_is_refused_before_anything_is_made(self):
+        self.copy('03-macos27tool-runtime', [], required=())
+        with self.assertRaises(SU.Refused) as e:
+            SU.complete_runtimes(self.top, self.share, mom=self.mom)
+        self.assertIn('--no-embed', str(e.exception))
+        self.assertIn('embed mode', str(e.exception))
+
+    def test_a_payload_without_launchd_in_required_is_refused(self):
+        p = ['sbin/launchd', 'usr/libexec/xpcproxy']
+        self.copy('03-macos27tool-runtime', p, required=('usr/libexec/xpcproxy',), stubs=p)
+        with self.assertRaises(SU.Refused) as e:
+            SU.complete_runtimes(self.top, self.share, mom=self.mom)
+        self.assertIn('sbin/launchd is not in embed/manifest.json required', str(e.exception))
+
+    def test_complete_copies_are_left_alone(self):
+        p = ['sbin/launchd', 'usr/libexec/xpcproxy']
+        self.copy('02-golden-gate-userspace', p, stubs=p)
+        self.copy('03-macos27tool-runtime', p, stubs=p)
+        calls = []
+        self.mom.complete_runtime = lambda *a: calls.append(a)
+        got = SU.complete_runtimes(self.top, self.share, mom=self.mom)
+        self.assertEqual([s for _, s in got], ['complete', 'complete'])
+        self.assertEqual(calls, [])
+
+    def test_an_unfilled_copy_runs_make_on_macs_runtime_step_and_is_checked_after(self):
+        p = ['sbin/launchd', 'usr/libexec/xpcproxy']
+        c = self.copy('03-macos27tool-runtime', p)
+        calls = []
+
+        def fill(r, tool, archive, manifest, userspace, view):
+            calls.append((tool.name, (archive / 'payload').resolve(), manifest))
+            for i in range(len(p)):
+                (archive / 'payload' / 'embed' / 'stubs' / str(i)).write_bytes(b'stub')
+        self.mom.complete_runtime = fill
+        SU.userspace_folder = lambda top: Path('/nowhere/userspace')
+        got = SU.complete_runtimes(self.top, self.share, mom=self.mom)
+        self.assertEqual(got, [(c, 'completed')])
+        self.assertEqual(calls, [('m27-runtime-on-mac', c.resolve(), c / 'embed/manifest.json')])
+        self.assertEqual(self.mom.stub_problems(c), [])
+
+    def test_a_copy_still_missing_its_stubs_after_completion_is_refused(self):
+        self.copy('03-macos27tool-runtime', ['sbin/launchd', 'usr/libexec/xpcproxy'])
+        self.mom.complete_runtime = lambda *a: None
+        SU.userspace_folder = lambda top: Path('/nowhere/userspace')
+        with self.assertRaises(SU.Refused) as e:
+            SU.complete_runtimes(self.top, self.share, mom=self.mom)
+        self.assertIn('still lacks PID 1 stubs', str(e.exception))
+
+    def test_dry_run_makes_nothing(self):
+        self.copy('03-macos27tool-runtime', ['sbin/launchd', 'usr/libexec/xpcproxy'])
+        self.mom.complete_runtime = lambda *a: self.fail('dry run completed a copy')
+        got = SU.complete_runtimes(self.top, self.share, dry=True, mom=self.mom)
+        self.assertEqual([s for _, s in got], ['would complete'])
+
+
 if __name__ == '__main__':
     unittest.main()
