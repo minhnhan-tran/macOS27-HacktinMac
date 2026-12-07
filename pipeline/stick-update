@@ -147,13 +147,20 @@ def complete_runtimes(top, share, dry=False, mom=None):
             r = mom.Run(None, work, log, False)
             try:
                 for i, c in enumerate(todo):
-                    # m27-runtime-on-mac writes DIR/payload/...: DIR is a folder whose payload is this copy
+                    # m27-runtime-on-mac takes an archive folder: a real payload/ (it refuses a symlinked one), and
+                    # tools/ and build/m27-stub, which come from this checkout's macos27tool-runtime
                     archive = work / ('archive-%d' % i)
                     archive.mkdir()
-                    (archive / 'payload').symlink_to(c.resolve())
+                    shutil.copytree(c, archive / 'payload', symlinks=True)
+                    rt = Path(top) / 'tools' / 'macos27tool-runtime'
+                    for name in ('tools', 'build'):
+                        (archive / name).symlink_to(rt / name)
                     print('completing %s (log %s)' % (c.relative_to(share), work / 'runtime.log'), flush=True)
-                    mom.complete_runtime(r, tool, archive, c / 'embed/manifest.json', userspace,
+                    mom.complete_runtime(r, tool, archive, archive / 'payload/embed/manifest.json', userspace,
                                          work / ('root-view-%d' % i))
+                    for rel in ('embed/stubs', 'replace'):     # what the tool makes, back into the kit's copy
+                        if (archive / 'payload' / rel).is_dir():
+                            shutil.copytree(archive / 'payload' / rel, c / rel, symlinks=True, dirs_exist_ok=True)
                     done.append((c, 'completed'))
             except mom.Failed as e:
                 raise Refused('completing %s failed: %s' % (c.relative_to(share), e))

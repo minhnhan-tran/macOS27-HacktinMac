@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.5.53] — 2026-12-07
+
+### Fixed
+- `pipeline/stick-update`'s runtime completion hands `m27-runtime-on-mac` a real archive folder: a copy of the kit's `m27_runtime` as `payload/` (the tool refuses a symlinked one), with this checkout's `macos27tool-runtime` `tools/` and `build/` (`m27-stub`, which the payload's `stub_sha256` names) beside it, and its own `embed/manifest.json`; the `embed/stubs` and `replace/` it makes are copied back into the kit's copy. 0.5.51 passed a symlinked payload alone, so completing a copy that needed it would have failed. The test checks the folder's shape and the copy-back.
+
 ## [0.5.52] — 2026-12-07
 
 ### Changed

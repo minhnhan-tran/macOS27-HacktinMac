@@ -166,15 +166,20 @@ class RuntimeStubs(unittest.TestCase):
         calls = []
 
         def fill(r, tool, archive, manifest, userspace, view):
-            calls.append((tool.name, (archive / 'payload').resolve(), manifest))
+            pay = archive / 'payload'
+            calls.append((tool.name, pay.is_symlink(), manifest == pay / 'embed/manifest.json',
+                          (archive / 'build').is_symlink(), (archive / 'tools').is_symlink()))
             for i in range(len(p)):
-                (archive / 'payload' / 'embed' / 'stubs' / str(i)).write_bytes(b'stub')
+                (pay / 'embed' / 'stubs' / str(i)).write_bytes(b'stub')
+            (pay / 'replace').mkdir()
+            (pay / 'replace' / 'dyld').write_bytes(b'dyld')
         self.mom.complete_runtime = fill
         SU.userspace_folder = lambda top: Path('/nowhere/userspace')
         got = SU.complete_runtimes(self.top, self.share, mom=self.mom)
         self.assertEqual(got, [(c, 'completed')])
-        self.assertEqual(calls, [('m27-runtime-on-mac', c.resolve(), c / 'embed/manifest.json')])
-        self.assertEqual(self.mom.stub_problems(c), [])
+        self.assertEqual(calls, [('m27-runtime-on-mac', False, True, True, True)])   # a real payload copy
+        self.assertEqual(self.mom.stub_problems(c), [])                                # stubs copied back
+        self.assertEqual((c / 'replace' / 'dyld').read_bytes(), b'dyld')
 
     def test_a_copy_still_missing_its_stubs_after_completion_is_refused(self):
         self.copy('03-macos27tool-runtime', ['sbin/launchd', 'usr/libexec/xpcproxy'])
