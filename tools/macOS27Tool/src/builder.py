@@ -659,8 +659,9 @@ def show_header(c, profile, asm):
     parts = ['m27 installer %s' % REP.VERSION]
     if asm.get('golden_build'):
         parts.append('macOS 27 (%s)' % asm['golden_build'])
-    if profile.get('model'):
-        parts.append(str(profile['model']))
+    model = dict(summary_rows({}, profile, asm)).get('model')    # the target's model, as the summary names it
+    if model:
+        parts.append(model)
     line = ' · '.join(parts) if c.utf else ' - '.join(parts)
     c.print('', 'steps')
     c.print(c.paint('bold', line), 'steps')
