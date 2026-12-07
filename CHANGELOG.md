@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.5] — 2026-12-07
+
+### Changed
+- Re-pin `m27_runtime` (26B131) to `m27-runtime-26B131-20261207-7efe611` (sha256 `0989a11c…`), built from 7efe6110 in embed mode (`--require-dyld-fix`, x86 cache, OS/App cryptexes): 963 programs, launchd/xpcproxy stubs, dyld fix. Runtime sources are unchanged since 76c9feda; this is the step-1 rebuild before the golden image that carries `golden-gate-ntfs-noauto` (#20). Revisions +1 for golden-gate-userspace, macos27tool-opencore, macos27tool-runtime.
+
 ## [0.6.4] — 2026-12-07
 
 ### Fixed
