@@ -61,7 +61,7 @@ Serial numbers, MAC addresses and device names are blacked out; macOS itself hid
 
 **HackinMac Tool** (`z.OC-Auxiliary-Tools` 1.39.3, home page on the PC):
 
-<img src="docs/images/m27pc/hackinmac-tool.png" alt="HackinMac Tool home page: macOS 27.2.1 (26B131) on MacPro7,1, i5-10400, 16 GB DDR4, RX 580 8 GB, OpenCore REL-108-2026-09-27, 13 non-Apple kexts" width="450">
+<img src="docs/images/m27pc/hackinmac-tool.png" alt="HackinMac Tool home page: macOS 27.2.1 (26B131) on MacPro7,1, i5-10400, 16 GB DDR4, RX 580 8 GB, NVMe/SATA storage, OpenCore REL-108-2026-09-27, 13 non-Apple kexts" width="450">
 
 ### Remaining Work
 
