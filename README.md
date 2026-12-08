@@ -59,7 +59,7 @@ Serial numbers, MAC addresses and device names are blacked out; macOS itself hid
 |---|---|---|
 | <img src="docs/images/m27pc/about.png" alt="About This Mac: Mac Pro, 2.9 GHz 6-core Intel Core i5, 16 GB 2667 MHz DDR4, macOS Golden Gate 27.2.1" width="200"> | <img src="docs/images/m27pc/sysreport-wifi.png" alt="System Report Wi-Fi: Intel 0x8086 0x24, itlwm 2.7.115, connected 802.11ac on channel 36" width="320"> | <img src="docs/images/m27pc/sysreport-bluetooth.png" alt="System Report Bluetooth: State On, THIRD_PARTY_DONGLE, firmware v13719, AirPods 4 paired" width="320"> |
 
-**HackinMac Tool** (`z.OC-Auxiliary-Tools` 1.39.3, home page on the PC):
+**[HackinMac Tool](https://github.com/minhnhan-tran/OCAuxiliaryTools)** (`z.OC-Auxiliary-Tools` 1.39.3, home page on the PC):
 
 <img src="docs/images/m27pc/hackinmac-tool.png" alt="HackinMac Tool home page: macOS 27.2.1 (26B131) on MacPro7,1, i5-10400, 16 GB DDR4, RX 580 8 GB, NVMe/SATA storage, OpenCore REL-108-2026-09-27, 13 non-Apple kexts" width="450">
 
@@ -81,7 +81,8 @@ Built on [OpenCore Legacy Patcher](https://github.com/dortania/OpenCore-Legacy-P
 [MacKernelSDK](https://github.com/acidanthera/MacKernelSDK),
 [MetallibSupportPkg](https://github.com/dortania/MetallibSupportPkg),
 [Apple's XNU sources](https://github.com/apple-oss-distributions/xnu) and
-[QEMU](https://www.qemu.org/). Each tool's NOTICE.md lists the third-party source it carries.
+[QEMU](https://www.qemu.org/). The OpenCore configuration app in the screenshot above is
+[HackinMac Tool](https://github.com/minhnhan-tran/OCAuxiliaryTools). Each tool's NOTICE.md lists the third-party source it carries.
 
 This product includes software developed by Dortania and the OpenCore Legacy
 Patcher contributors.
