@@ -1057,6 +1057,9 @@ def main():
                    'continue at its failed step instead of erasing the disk again')
     q.add_argument('--no-restart', action='store_true',
                    help='stay in the Recovery when the install is done (default: restart after a 10 s countdown)')
+    q.add_argument('--esp-empty', action='store_true',
+                   help="leave the disk's EFI partition empty and the start-up disk as is: the Mac keeps starting the "
+                        "stick's OpenCore (copy it over later with copy-esp)")
     signed_args(q)
     q.set_defaults(fn=guarded(lambda a, c: (stick_release(a, c), BUILD.install(a, c, MAC.SystemHost(), run=c.run))[1],
                               log='install'))

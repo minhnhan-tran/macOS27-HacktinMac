@@ -46,6 +46,11 @@ Mac Pro.
    Keep the USB installer with you between making it and installing: anyone who can change it can change what it installs. macOS27Tool install checks it against its manifest first, which catches damage and casual edits. Once it matches, the install shows the USB installer's version (`USB installer  macOS27Tool 0.5.47, dev 80f76ec7, kit 2026-12-06T19:20:01`: the tool's version, the release, or the commit of a development drive, and when its kit was written).
 3. Start the PC from the USB drive (its firmware's boot menu, F11 on MSI boards) and choose **m27 Installer** in the
    OpenCore picker. Expect a silent pause of several minutes before the Apple logo. In the Recovery, open Utilities > Terminal and run `/Volumes/M27/install`.
+
+   The install erases the internal disk and leaves its EFI partition empty (`--esp-empty`): it does not set a start-up
+   disk, so keep the USB drive in and start from it (its OpenCore, then **macOS 27** in the picker) until OpenCore is
+   copied to the internal disk. Without `--esp-empty`, as when running `macOS27Tool install` by hand, the install
+   writes the kit's OpenCore to the internal EFI partition and sets it as the start-up disk.
 4. After the first start-up, run once:
 
    ```sh

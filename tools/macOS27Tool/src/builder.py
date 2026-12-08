@@ -131,7 +131,7 @@ def assemble_onto(a, c, host, path, info, policy, run=subprocess.call):
     cmd = ['sh', str(kit / 'assembly-source' / 'golden-assemble.sh'), str(kit), str(local)] + (
            [] if record is not None else ['--no-cryptex-cache']) + ['--disk', name,
            '--confirm-disk', name] + (['--external'] if policy == 'external' else []) + (
-           ['--resume', str(prior)] if prior else [])
+           ['--resume', str(prior)] if prior else []) + (['--esp-empty'] if getattr(a, 'esp_empty', False) else [])
     no_one_else(kit, local, tree=[kit])
     if local.exists() and (not local.is_dir() or local.is_symlink() or any(local.iterdir())):
         # the assembler's own folder is new (its configuration and copies are made there as root, never over old files)
@@ -909,7 +909,13 @@ def install(a, c, host, run=subprocess.call):
     work = assemble_onto(a, c, host, path, info, 'internal', run)
     write_install_record(c, host, DISKS.normalize(a.disk),
                          install_record(a, c, profile, path, asm, groups, DISKS.normalize(a.disk), a.kit))
-    blessed = start_up(c, host, profile, DISKS.normalize(a.disk))
+    if getattr(a, 'esp_empty', False):
+        # nothing to start on the internal disk yet: the Mac keeps starting the stick's OpenCore
+        c.item('start-up disk  left as is: the EFI partition of /dev/%s is empty (--esp-empty); start from the '
+               "stick's OpenCore, then macOS27Tool copy-esp" % DISKS.normalize(a.disk), 'steps', ok=True)
+        blessed = False
+    else:
+        blessed = start_up(c, host, profile, DISKS.normalize(a.disk))
     # no automatic restart when the start-up disk was not set: the Mac could start something else
     wait = None if getattr(a, 'no_restart', False) or not blessed else (key_within if sys.stdin.isatty() else None)
     if wait is None:

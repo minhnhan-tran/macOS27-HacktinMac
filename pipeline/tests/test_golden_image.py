@@ -461,12 +461,30 @@ class ResumeTests(unittest.TestCase):
 
 
 class FatCopyTests(unittest.TestCase):
+    def test_esp_empty_assembles_the_esp_in_work_and_leaves_the_partition_alone(self):
+        """install --esp-empty: every step that writes or reads the generated ESP goes through esp_root (WORK/esp),
+        none through the target's EFI partition, and a resumed install picks the failed run's WORK/esp up."""
+        text=SCRIPT.read_text()
+        self.assertNotIn("FAT_COPY,c['esp'],self.mounts['esp']",text)
+        self.assertNotIn("ESP=str(self.mounts['esp'])",text)
+        self.assertIn("self.run(*FAT_COPY,c['esp'],self.esp_root)",text)
+        self.assertIn("ESP=str(self.esp_root)",text)
+        self.assertIn("self.run(*FAT_COPY,self.esp_root,destination/'payload')",text)
+        self.assertIn("self.run(*FAT_COPY,Path(prior['work'])/'esp',self.esp_root)",text)
+        ns={}
+        prop=text[text.index('    @property\n    def esp_root'):text.index('    def bootstrap(self')]
+        exec('from pathlib import Path\nclass A:\n'+prop,ns)
+        a=ns['A'](); a.work=Path('/w'); a.mounts={'esp':'/mnt/esp'}
+        a.config={}; self.assertEqual(a.esp_root,Path('/mnt/esp'))
+        a.config={'esp_empty':True}; self.assertEqual(a.esp_root,Path('/w/esp'))
+
     def test_every_copy_onto_the_esp_is_data_only(self):
         """The assembly and every post write the ESP without xattrs/ACLs/resource forks (no doubleagentd in a Recovery)."""
         text=SCRIPT.read_text()
         self.assertNotIn("'--extattr'",text);self.assertNotIn("'--acl'",text)
-        esp=[l for l in text.splitlines() if 'self.run(' in l and "mounts['esp']" in l and 'mount_msdos' not in l]
-        self.assertEqual(len(esp),2)   # bootstrap's copy onto it, export_efi's copy from it
+        esp=[l for l in text.splitlines() if 'self.run(' in l and ("mounts['esp']" in l or 'esp_root' in l)
+             and 'mount_msdos' not in l]
+        self.assertEqual(len(esp),3)   # bootstrap's copy onto it, a resumed esp_empty install's, export_efi's from it
         self.assertTrue(all('FAT_COPY' in l for l in esp),esp)
         top=SCRIPT.parents[2]
         for script in sorted(top.glob('patches/*/apply.sh'))+sorted(top.glob('patches/*/src/*.sh')):

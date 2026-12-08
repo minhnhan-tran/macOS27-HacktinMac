@@ -170,7 +170,21 @@ class Kit(unittest.TestCase):
     def test_assemble_script_passes_no_cryptex_cache_to_render(self):
         text = (TOP / 'pipeline/stages/golden-assemble.sh').read_text()
         self.assertIn('--no-cryptex-cache) NOCACHE=--no-cryptex-cache; shift ;;', text)
-        self.assertIn('[ -z "$NOCACHE" ] || set -- "$@" $NOCACHE\n"$W/py/bin/python3.12" -I -B "$W/source/kit.py" render', text)
+        self.assertIn('[ -z "$NOCACHE" ] || set -- "$@" $NOCACHE\n[ -z "$EMPTYESP" ] || set -- "$@" $EMPTYESP\n'
+                      '"$W/py/bin/python3.12" -I -B "$W/source/kit.py" render', text)
+
+
+class EspEmpty(unittest.TestCase):
+    def test_assemble_script_passes_esp_empty_to_render(self):
+        text = (TOP / 'pipeline/stages/golden-assemble.sh').read_text()
+        self.assertIn('--esp-empty) EMPTYESP=--esp-empty; shift ;;', text)
+        self.assertIn('[ -z "$EMPTYESP" ] || set -- "$@" $EMPTYESP\n', text)
+
+    def test_render_sets_esp_empty_only_when_asked(self):
+        text = (TOP / 'pipeline/kit.py').read_text()
+        self.assertIn("    if esp_empty:\n        config['esp_empty'] = True\n", text)
+        self.assertIn("r.add_argument('--esp-empty', action='store_true',", text)
+        self.assertIn('a.esp_empty)', text)
 
 
 class CaptureKit(unittest.TestCase):

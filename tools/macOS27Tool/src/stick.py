@@ -51,7 +51,7 @@ export PYTHONDONTWRITEBYTECODE=1
 exec "$PY/bin/python3.12" -I -B "$D/m27/tools/macOS27Tool/macOS27Tool" %(cmd)s %(args)s"$@"
 '''
 LAUNCHERS = {
-    'install': dict(what='Install macOS 27', cmd='install', args='--kit "$D/kit" %(assembly)s%(unproven)s'),
+    'install': dict(what='Install macOS 27', cmd='install', args='--kit "$D/kit" --esp-empty %(assembly)s%(unproven)s'),
     'report': dict(what='A report for a GitHub issue', cmd='report', args='--output "$D/reports/m27-report-$(date +%Y%m%d-%H%M%S).txt" '),
 }
 SKIP = {'store', '.git', '__pycache__', '.DS_Store', '.claude'}

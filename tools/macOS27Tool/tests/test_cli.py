@@ -620,6 +620,24 @@ class BuilderTest(unittest.TestCase):
                            '/Volumes/EFI/System/Library/CoreServices/boot.efi', '--setBoot'], host.calls)
             self.assertNotIn('restart.countdown', [e['ev'] for e in c.events])
 
+    def test_install_esp_empty_leaves_the_efi_partition_and_the_start_up_disk_as_is(self):
+        """install --esp-empty (the stick's launcher): golden-assemble.sh gets --esp-empty, nothing is blessed, and the
+        console says why, so the Mac goes on starting the stick's OpenCore."""
+        host = FakeMac(root_device='disk9s1', **self.RELAXED)
+        with tempfile.TemporaryDirectory() as d:
+            kit = Path(d) / 'kit'; kit.mkdir(); (kit / 'kit.json').write_text('{}')
+            c, out = console()   # the install's level: start_up's line is at 'steps' too
+            ran, run = self.fake_run()
+            a = ns(disk='disk0', dry_run=False, confirm='ERASE', kit=str(kit), esp_empty=True)
+            self.assertEqual(BUILD.install(a, c, host, run=run), 0)
+            (assemble,) = ran
+            self.assertEqual(assemble[-1], '--esp-empty')
+            self.assertEqual(assemble[-7:-3], ['--disk', 'disk0', '--confirm-disk', 'disk0'])
+            self.assertFalse([x for x in host.calls if x and x[0] == 'bless'])
+            self.assertIn('EFI partition of /dev/disk0 is empty', out.getvalue())
+        a = ns(disk='disk0', dry_run=False, confirm='ERASE', kit='k')
+        self.assertFalse(getattr(a, 'esp_empty', False))   # the option is off unless asked for
+
     def test_generic_image_is_not_blessed(self):
         with GenericTree():
             host = FakeMac(root_device='disk9s1', **self.RELAXED)

@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.8] — 2026-12-07
+
+### Added
+- `macOS27Tool install --esp-empty`, and the stick's `install` launcher passes it: the internal disk's EFI partition is created by `diskutil partitionDisk` as before but left empty, and the start-up disk is not set, so the PC keeps starting the stick's OpenCore. The kit's generated ESP is assembled in WORK/esp instead (`esp_root`): `boot-and-esp`, the posts' `ESP=`, and `efi-bundle`'s setting-reason check all use it, and a resumed install copies the failed run's WORK/esp. Options flow `install` → `golden-assemble.sh --esp-empty` → `kit.py render --esp-empty` → `config['esp_empty']`. Without the option nothing changes.
+
 ## [0.6.7] — 2026-12-07
 
 ### Fixed

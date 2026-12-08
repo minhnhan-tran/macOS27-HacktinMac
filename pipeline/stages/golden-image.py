@@ -585,6 +585,9 @@ class Assembler:
         (self.work/'uuids.env').write_text((Path(prior['work'])/'uuids.env').read_text())
         if (Path(prior['work'])/'set-id.json').is_file():
             (self.work/'set-id.json').write_bytes((Path(prior['work'])/'set-id.json').read_bytes())
+        if self.config.get('esp_empty') and (Path(prior['work'])/'esp').is_dir():
+            # the failed run's assembled ESP (WORK/esp, not the disk): the steps after boot-and-esp edit it in place
+            self.run(*FAT_COPY,Path(prior['work'])/'esp',self.esp_root)
 
     def finalize(self):
         c = self.config
@@ -592,6 +595,12 @@ class Assembler:
                  '--data',self.mounts['data'],'--fl',c['fl'],'--kernel',c['kernel'],'--kdk',c['kdk'],
                  '--donor-cli',c['donor_tool'],'--extensions-artifact',c['donors']['extensions'],
                  '--native-artifact',c['donors']['native'],'--kdk-preparer',c['kdk_preparer'],'--python',c['python'])
+
+    @property
+    def esp_root(self):
+        """Where the generated OpenCore ESP is assembled: the target's EFI partition, or with esp_empty (macOS27Tool
+        install from a stick) WORK/esp, leaving the target's EFI partition empty."""
+        return self.work/'esp' if self.config.get('esp_empty') else Path(self.mounts['esp'])
 
     def bootstrap(self):
         c = self.config
@@ -603,7 +612,12 @@ class Assembler:
             destination.mkdir(mode=0o755)
             self.run(c['python'],'-I',c['donor_tool'],'install-role','--artifact',artifact,
                      '--role',role,'--destination',destination)
-        self.run(*FAT_COPY,c['esp'],self.mounts['esp'])
+        if c.get('esp_empty'):
+            # The target's EFI partition stays as diskutil made it, empty: the Mac goes on starting the stick's
+            # OpenCore until its EFI is copied over (macOS27Tool copy-esp). The ESP is assembled in WORK instead,
+            # so the posts that edit EFI/OC and efi-bundle's setting check run as they do on a full install.
+            self.esp_root.mkdir(mode=0o755, exist_ok=True)
+        self.run(*FAT_COPY,c['esp'],self.esp_root)
 
     def hardware(self):
         c = self.config
@@ -747,7 +761,7 @@ class Assembler:
         self.run('mount','-o','nobrowse,rdonly','-t','apfs','/dev/'+self.devices['system'],self.mounts['system'])
         self.mounted.append('system')
         environment = dict(self.environment, SYS=str(self.mounts['system']),DATA=str(self.mounts['data']),
-                           PRE=str(self.mounts['preboot']),REC=str(self.mounts['recovery']),ESP=str(self.mounts['esp']))
+                           PRE=str(self.mounts['preboot']),REC=str(self.mounts['recovery']),ESP=str(self.esp_root))
         for post in self.config['posts']:
             if self.from_overlays(post['name']):
                 self.step('overlay '+post['name'],lambda p=post:self.install_overlay(p['name']))
@@ -802,7 +816,7 @@ class Assembler:
         """Deliver the final ESP separately for installation after OS restoration."""
         destination = self.work/'boot-efi'
         destination.mkdir(mode=0o755)
-        self.run(*FAT_COPY,self.mounts['esp'],destination/'payload')
+        self.run(*FAT_COPY,self.esp_root,destination/'payload')
         # Every OpenCore setting needs a recorded reason, on the ESP as the last post left it (recipes after
         # macos27tool-opencore change it too): macos27tool-opencore's own check, run once more on the final copy.
         for post in self.config['posts']:

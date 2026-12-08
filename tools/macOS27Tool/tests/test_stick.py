@@ -437,7 +437,7 @@ class StickTest(unittest.TestCase):
         (py / 'python3.12').chmod(0o755)
         out = subprocess.run([str(kit / 'install'), '/dev/disk0'], capture_output=True, text=True, check=True).stdout
         self.assertEqual(out.split(), ['-I', '-B', str(kit / 'm27/tools/macOS27Tool/macOS27Tool'), 'install', '--kit', str(kit / 'kit'),
-                                       '/dev/disk0'])
+                                       '--esp-empty', '/dev/disk0'])
 
     def test_release_archive_without_git(self):
         import shutil
@@ -451,7 +451,8 @@ class StickTest(unittest.TestCase):
         STICK.write(FakeHost(self.mnt), 'disk4', self.bs, self.esp, self.kit, self.top,
                     record={'assembly': 'mbp92-26B131'})
         text = (self.mnt / 'M27' / 'install').read_text()
-        self.assertIn('install --kit "$D/kit" --assembly mbp92-26B131 "$@"', text)
+        # --esp-empty: an install from the stick leaves the disk's EFI partition empty; the Mac keeps starting the stick
+        self.assertIn('install --kit "$D/kit" --esp-empty --assembly mbp92-26B131 "$@"', text)
         self.assertIn('export M27_STICK=$D', text)
         self.assertIn('--output "$D/reports/m27-report-$(date +%Y%m%d-%H%M%S).txt" "$@"',
                       (self.mnt / 'M27' / 'report').read_text())
