@@ -422,8 +422,9 @@ class Assembler:
         o = self.config['overlays']
         record = self.work/'overlays'/(name+'.json')
         record.parent.mkdir(mode=0o755, exist_ok=True)
+        # the ESP root is esp_root: WORK/esp with esp_empty, so an overlay's EFI files land with the rest of the ESP
         roots = [a for key in ('system','data','esp') if key in self.mounted
-                 for a in ('--root',key+'='+str(self.mounts[key]))]
+                 for a in ('--root',key+'='+str(self.esp_root if key == 'esp' else self.mounts[key]))]
         self.run(self.config['python'],'-I',o['installer'],'install',o['plan'],o['files'],'--recipe',name,
                  '--livepatch',o['livepatch'],*roots,'--record',record)
 

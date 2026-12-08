@@ -471,6 +471,7 @@ class FatCopyTests(unittest.TestCase):
         self.assertIn("ESP=str(self.esp_root)",text)
         self.assertIn("self.run(*FAT_COPY,self.esp_root,destination/'payload')",text)
         self.assertIn("self.run(*FAT_COPY,Path(prior['work'])/'esp',self.esp_root)",text)
+        self.assertIn("str(self.esp_root if key == 'esp' else self.mounts[key])",text)   # overlays' --root esp=
         ns={}
         prop=text[text.index('    @property\n    def esp_root'):text.index('    def bootstrap(self')]
         exec('from pathlib import Path\nclass A:\n'+prop,ns)

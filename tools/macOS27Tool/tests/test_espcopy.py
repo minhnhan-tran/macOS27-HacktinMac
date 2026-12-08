@@ -139,6 +139,22 @@ class CopyEsp(unittest.TestCase):
         self.assertEqual(E.copy_esp(args(), c, Host(self.tmp)), 2)
         self.assertIn('not an OpenCore EFI', c.text())
 
+    def test_failures_after_the_checks_are_reported_not_raised(self):
+        for failing, code, why in (('ditto', 3, 'ditto failed'), ('bless', 4, 'bless failed'),
+                                   ('mount', 2, 'did not mount')):
+            host = Host(self.tmp)
+            real = host.run
+            def run(argv, check=True, timeout=120, failing=failing, real=real):
+                if argv[0] == failing or (failing == 'mount' and argv[:2] == ['diskutil', 'mount']):
+                    host.calls.append(argv)
+                    return subprocess.CompletedProcess(argv, 1, b'', b'boom')
+                return real(argv, check, timeout)
+            host.run = run
+            c = Console()
+            self.assertEqual(E.copy_esp(args(), c, host), code, failing)
+            self.assertIn(why, c.text())
+            self.assertEqual(host.mounted, set())
+
     def test_a_difference_after_copying_stops_before_bless(self):
         host = Host(self.tmp)
         real = host.run

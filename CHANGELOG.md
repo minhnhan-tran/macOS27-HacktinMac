@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.11] — 2026-12-08
+
+### Fixed
+- `install --esp-empty`: hardware overlays were still given the target's EFI partition as their `esp` root, so an overlay with EFI files would have written the partition meant to stay empty; they now get `esp_root` (WORK/esp). The macpro71 target selects no overlays, so the stick's current kit is not affected.
+- `copy-esp`: a failed mount, `ditto` or `bless` is reported with its exit code (2, 3, 4) and both partitions are unmounted, instead of an uncaught error. A failed `bless` says the copy is complete.
+
 ## [0.6.10] — 2026-12-08
 
 ### Changed

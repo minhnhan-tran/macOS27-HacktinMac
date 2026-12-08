@@ -57,7 +57,7 @@ def _mount(host, device, info, writable):
         if writable and not info.get('WritableVolume', True):
             raise Refused('%s is mounted read-only at %s; unmount it first' % (device, point))
         return Path(point), False
-    host.run(['diskutil', 'mount'] + ([] if writable else ['readOnly']) + [device])
+    host.run(['diskutil', 'mount'] + ([] if writable else ['readOnly']) + [device], check=False)
     point = _info(host, device).get('MountPoint')
     if not point:
         raise Refused('%s did not mount' % device)
@@ -132,7 +132,11 @@ def copy_esp(a, c, host, now=time.strftime):
             for p in old:
                 p.rename(aside / p.name)
             c.item('moved aside  %s -> %s' % (', '.join(sorted(p.name for p in old)), aside.name), 'steps', ok=True)
-        host.run(list(DITTO) + [str(sroot / 'EFI'), str(droot / 'EFI')], timeout=600)
+        r = host.run(list(DITTO) + [str(sroot / 'EFI'), str(droot / 'EFI')], check=False, timeout=600)
+        if r.returncode != 0:
+            c.item('copy  ditto failed (%d): %s' % (r.returncode, (r.stderr or b'').decode(errors='replace').strip()[:200]),
+                   'steps', ok=False)
+            return 3
         got = files(droot)
         differ = sorted(k for k in set(want) | set(got) if want.get(k) != got.get(k))
         if differ:
@@ -141,9 +145,16 @@ def copy_esp(a, c, host, now=time.strftime):
         c.item('compare  %d files, same sha256 on both' % len(want), 'steps', ok=True)
         if a.no_bless:
             return 0
-        host.run(['bless', '--mount', str(droot), '--setBoot', '--file', str(droot / OPENCORE)])
+        r = host.run(['bless', '--mount', str(droot), '--setBoot', '--file', str(droot / OPENCORE)], check=False)
+        if r.returncode != 0:
+            c.item('start-up disk  bless failed (%d); the copy is complete: choose OpenCore on /dev/%s in the '
+                   'boot picker' % (r.returncode, dst), 'steps', ok=False)
+            return 4
         c.item('start-up disk  OpenCore on /dev/%s' % dst, 'steps', ok=True)
         return 0
+    except Refused as e:
+        c.item('copy-esp  %s' % e, 'steps', ok=False)
+        return 2
     finally:
         for d in reversed(mounted):
             host.run(['diskutil', 'unmount', d], check=False)
