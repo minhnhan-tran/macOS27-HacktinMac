@@ -394,6 +394,7 @@ are filtered out ... Known network is found nearby but not joined"); after a reb
 auto-joined at boot (airportd runs = 1). Not yet: an image built with r51.
 
 ## Revisions
+- r101 2026-12-08 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime bd441624 (m27-runtime-26B131-20261208-bd44162). No recipe change.
 - r100 2026-12-07 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 7efe6110 (m27-runtime-26B131-20261207-7efe611). No recipe change.
 - r99 2026-12-07 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 76c9feda (m27-runtime-26B131-20261207-76c9fed). No recipe change.
 - r98 2026-12-06 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 43189da7 (m27-runtime-26B131-20261206-43189da, m27 0.5.45; libm27 ACD90883): carries the runtime fixes 0.5.18–0.5.35 missing from the Nov 30 b4e39799 payload (#18). No recipe change.
