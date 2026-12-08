@@ -2910,6 +2910,14 @@ static void survey_viewgraph(dline *l, ucontext_t *uc)
  * (at rip 0 or in data, the first is the return address of the call that
  * went there: who called it), and the native frame-pointer backtrace with
  * image, symbol and offset. */
+/* A guest stack read for the fault report: mach_vm_read_overwrite returns an
+ * error for an unmapped address where a load would fault inside the handler. */
+static bool diag_read(uint64_t a, void *out, size_t n)
+{
+    mach_vm_size_t got = 0;
+    return a && mach_vm_read_overwrite(mach_task_self(), a, n, (mach_vm_address_t)(uintptr_t)out, &got) == KERN_SUCCESS && got == n;
+}
+
 static void fault_diag(int sig, uint64_t addr, ucontext_t *uc, int crit)
 {
     uint64_t rip = uc->uc_mcontext->__ss.__rip;
@@ -2932,6 +2940,8 @@ static void fault_diag(int sig, uint64_t addr, ucontext_t *uc, int crit)
         dl_guest_addr(&l, t->cpu.x[30]);
         dl_add(&l, "\n ");
         for (int k = 0; k < 8; k++) dl_add(&l, " x%d=%#llx", k, (unsigned long long)t->cpu.x[k]);
+        dl_add(&l, " x20=%#llx x29=%#llx sp=%#llx", (unsigned long long)t->cpu.x[20], (unsigned long long)t->cpu.x[29],
+               (unsigned long long)t->cpu.x[31]);
     } else
         dl_add(&l, " (no guest state on this thread)");
     if (t) dl_add(&l, " depth=%d", t->depth);
@@ -2991,6 +3001,25 @@ static void fault_diag(int sig, uint64_t addr, ucontext_t *uc, int crit)
         dl_flush(&l);
         if (f[0] <= fp) break;
         fp = f[0];
+    }
+    /* The guest's own frame chain (x29, [x29] = caller's x29, [x29+8] = its
+     * lr): the guest lr alone names only the innermost guest caller, and a
+     * shared helper (a logging thunk with hundreds of callers) says nothing
+     * about where a bad value came from. Each read goes through
+     * mach_vm_read_overwrite, so a corrupt guest stack ends the walk instead
+     * of faulting the handler; frames must be 16-byte aligned and grow up. */
+    if (t) {
+        uint64_t gfp = t->cpu.x[29], w[2];
+        for (int k = 0; k < 24 && gfp && !(gfp & 15) && diag_read(gfp, w, sizeof w); k++) {
+            uint64_t ret = a64_xpac(w[1], false);
+            if (!ret) break;
+            dl_add(&l, "  guest #%d %#llx", k, (unsigned long long)ret);
+            dl_guest_addr(&l, ret);
+            dl_add(&l, "\n");
+            dl_flush(&l);
+            if (w[0] <= gfp) break;
+            gfp = w[0];
+        }
     }
 #ifdef M27_SURVEY_BUILD
     if (named && !strcmp(d1.dli_sname, "swift_setAtWritableKeyPath")) survey_viewgraph(&l, uc);

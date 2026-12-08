@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.20] — 2026-12-08
+
+### Added
+- Runtime: a fatal fault's report walks the guest frame chain from x29 (up to 24 frames, each read with
+  `mach_vm_read_overwrite`) and prints x20, x29 and sp with x0..x7, so a crash inside a native callee names the guest
+  code that made the call. For the two AirDrop receive crashes in sharingd, the innermost guest lr is a String
+  logging helper with 947 callers. New test `guest/guestbt` (JIT, `--interp`, AOT).
+
 ## [0.6.19] — 2026-12-08
 
 ### Fixed

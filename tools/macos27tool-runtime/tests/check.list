@@ -14,6 +14,7 @@ guest/cfnull	300	par	tests/guest/cfnull.sh
 guest/diagtime	120	par	tests/guest/diagtime.sh
 guest/logclient	120	par	tests/guest/logclient.sh
 guest/faultstack	300	par	tests/guest/faultstack.sh
+guest/guestbt	300	par	tests/guest/guestbt.sh
 guest/fetchgiveup	120	par	tests/guest/fetchgiveup.sh
 guest/chkstk	300	par	tests/guest/chkstk.sh
 guest/cli	300	par	tests/guest/cli.sh

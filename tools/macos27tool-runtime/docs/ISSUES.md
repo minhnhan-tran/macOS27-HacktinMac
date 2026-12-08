@@ -5311,3 +5311,22 @@ Files in Finder showed a Share menu with items missing; sharingd crashed five ti
   token words. With the old row, JIT, `--interp` and AOT crash (the same fault as sharingd); with the new row all three
   print what native arm64 prints.
 - The remaining AUDIT_TOKEN rows in aggspi were not re-typed here.
+
+## A fatal fault's report prints the guest call chain (0.6.20)
+
+AirDrop receive still crashes sharingd on m27pc (26B131) after the SFProcessCanShareURL fix: crash A (20:58:09, pid
+2620) is a SIGSEGV in objc_msgSend under swift_unknownObjectRetain, called from guest `sharingd+0x1ca8a8`; crash B
+(pid 2410) is objc_retain(NULL) under tuple_initializeWithCopy reached through `m27_swift_witness_native`, from guest
+`sharingd+0x1cff58`. The fault line names only the innermost guest lr. For crash A that is a String logging helper
+(`0x1001ca798`) with 947 callers in sharingd, so the code that built the bad String cannot be found from it.
+
+- `fault_diag` (runtime.c) now also walks the guest's frame chain from x29: `[x29]` is the caller's x29, `[x29+8]`
+  its lr. Up to 24 frames print as `  guest #N <addr> (<image>+<off>, file vmaddr <vmaddr>)`, PAC bits stripped.
+  Each read goes through `mach_vm_read_overwrite` (`diag_read`), so a corrupt guest stack ends the walk instead of
+  faulting the handler; frames must be 16-byte aligned and grow upward.
+- The register line adds x20 (Swift self/context), x29 and sp to x0..x7.
+- The chain is part of every fatal fault report (fault_diag already runs for each one); nothing changes for a
+  process that does not crash.
+- `guest/guestbt`: a fault in native strlen three guest frames deep (main -> a -> b -> c). JIT, `--interp` and
+  AOT print the chain b, a, main, checked against the functions' file vmaddrs.
+- The two sharingd crashes are not fixed by this; the next crash report from the PC names their callers.
