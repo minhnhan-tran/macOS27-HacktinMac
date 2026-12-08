@@ -37,6 +37,8 @@
  *                     0x10(%rbp); arm64e x0..x4, the record by reference in x5; both pass it on as
  *                     NodeClientContext& (allocate_shared<TClientQuery>), whose retain/release the query
  *                     calls. Result: the query pointer.
+ *   SFProcessCanShareURL  Sharing (sharingd): x86 the url in rdi, the 32-byte token at 0x10(%rbp); arm64e the url
+ *                     in x0, the token by reference in x1. Result: BOOL.
  *   MRMediaRemoteRequestVideoThumbnails  MediaRemote: x86 the 2064-byte record at 0x10(%rbp), rdi/rsi/rdx, the
  *                     block in rcx; arm64e the record by reference in x0, x1..x3, the block in x4; the block is
  *                     invoked as block(thumbnails, error). Result: void.
@@ -154,6 +156,13 @@ void *NodeCreateSemanticNodeQuery(void *a, void *b, void *c, void *d, void *e, N
            ctx.info == (void *)0xc0c0 ? "tag" : ctx.info ? "ptr" : "null", held == ctx.info ? "same" : "other");
     if (ctx.release) ctx.release(held);
     return (char *)a + 1;
+}
+
+bool SFProcessCanShareURL(void *url, audit_token_t t)
+{
+    printf("sf-share: url=%llx token=%x,%x,%x,%x,%x,%x,%x,%x\n", P(url), t.val[0], t.val[1], t.val[2], t.val[3],
+           t.val[4], t.val[5], t.val[6], t.val[7]);
+    return url == (void *)0x5f00 && t.val[1] == 501;
 }
 
 void MRMediaRemoteRequestVideoThumbnails(MRThumbRequest r, void *a, void *b, void *c, void (^done)(void *, void *))

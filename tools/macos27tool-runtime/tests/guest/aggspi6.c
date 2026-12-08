@@ -10,6 +10,7 @@
  *   CGImageCreateCopyWithParameters (sips)   48 bytes, then packed arm64 stack arguments
  *   NodeCreateSemanticNodeQuery (Finder)  24-byte context after five pointers; the callee calls its
  *                                         retain and release, which are guest functions
+ *   SFProcessCanShareURL (sharingd)       an object, then the 32-byte token (the row had them swapped)
  *   MRMediaRemoteRequestVideoThumbnails   a 2064-byte record first, then a guest completion block the callee
  *                                         invokes
  *   SIPathFilterCreate (mds)              a guest evaluate callback that returns a 28-byte struct indirectly,
@@ -129,6 +130,15 @@ __attribute__((noinline)) static void ce_acquire(const char *label, int64_t vers
     printf("\n");
 }
 
+/* --- Sharing (sharingd) --- */
+__attribute__((noinline)) static void sf_share(void)
+{
+    audit_token_t t = { { 0x210, 501, 20, 501, 20, 0xe7c, 100005, 0x5a } };
+    printf("sf-share rc=%d\n", SFProcessCanShareURL(T(0x5f00), t));
+    t.val[1] = 0;
+    printf("sf-share-other rc=%d\n", SFProcessCanShareURL(T(0x5f00), t));
+}
+
 /* --- DesktopServicesPriv (Finder) --- */
 static int node_refs;
 static void *node_retain(void *info) { if (info != T(0xc0c0)) ++*(int *)info; else node_refs++; puts("guest retain"); return info; }
@@ -220,10 +230,11 @@ static void run_case(const char *c)
     else if (!strcmp(c, "si-path-filter")) { dirty(); si_path_filter(); }
     else if (!strcmp(c, "mr-thumbs")) { dirty(); mr_thumbs(0); dirty(); mr_thumbs(opaque); }
     else if (!strcmp(c, "node-query")) { dirty(); node_query(0); dirty(); node_query(1); }
+    else if (!strcmp(c, "sf-share")) { dirty(); sf_share(); }
     else { printf("unknown case %s\n", c); }
 }
 static const char *const cases[] = { "si-open", "si-create", "si-cancel", "si-ops", "ess-tcc", "ess-group-add",
-                                     "ess-attr-set", "ql-rect", "img-copy", "ce", "si-userctx", "node-query", "mr-thumbs", "si-path-filter" };
+                                     "ess-attr-set", "ql-rect", "img-copy", "ce", "si-userctx", "node-query", "mr-thumbs", "si-path-filter", "sf-share" };
 int main(int argc, char **argv)
 {
     setvbuf(stdout, NULL, _IOLBF, 0);

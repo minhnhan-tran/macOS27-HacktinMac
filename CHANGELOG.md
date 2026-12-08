@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.19] — 2026-12-08
+
+### Fixed
+- `macos27tool-runtime`: `generated.lock` carries the new sha256 of `src/aggspi_gen.inc` after the 0.6.18
+  `_SFProcessCanShareURL` row change; without it the m27-contract check failed ("edited by hand, or not re-exported").
+
+### Added
+- `guest/aggspi6` gains an `sf-share` case: a native stand-in with the real prototype `(NSURL *, audit_token_t)` checks
+  the URL and all eight token words. JIT, `--interp` and AOT match native arm64; with the old row all three crash like
+  sharingd did. `docs/ISSUES.md` records the sharingd SIGSEGV and the fix.
+
 ## [0.6.18] — 2026-12-08
 
 ### Fixed

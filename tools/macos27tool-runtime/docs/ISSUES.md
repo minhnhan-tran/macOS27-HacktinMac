@@ -5293,3 +5293,21 @@ Findings (m27pc, 26B131, M27_VERBOSE=2):
 - Nothing in m27 unifies guest and native classes of the same name.
 - Not yet proven that the duplicate causes the crash: the faulting guest pc was not captured. Next step: get an
   `M27_CRASH_TRACE` record from a boot-time crash, set via `launchctl setenv` before the agent starts.
+
+## sharingd SIGSEGV in SFProcessCanShareURL: the aggspi row had the token before the URL (0.6.18, lock and test 0.6.19)
+
+Files in Finder showed a Share menu with items missing; sharingd crashed five times in 25 s (2026-12-08 17:43, m27pc,
+26B131). Every report faults in Sharing's `SFProcessCanShareURL`, reached from libm27 `m27_sysv_call`, at
+`0x000001f500000210`: words 0 and 1 of an audit token (0x210, uid 501) used as an object pointer.
+
+- The real prototype is `BOOL SFProcessCanShareURL(NSURL *, audit_token_t)`. The x86_64 slice sends `isFileURL` to rdi
+  and reads the 32-byte token at `0x10(%rbp)`; the arm64e slice keeps the URL in x0 and loads the token by reference
+  from x1 (`ldp q0, q1, [x1]`).
+- The generated row was `"B" AUDIT_TOKEN "^v"`: the token first, then a pointer. The x86 guest's URL in rdi therefore
+  went to the host as the second argument and the token's first words arrived as x0, the URL.
+- `src/aggspi_gen.inc` gains the corrected row `"B^v" AUDIT_TOKEN` and `generated.lock` its new sha256; the export id,
+  OS build and cache UUID are those of the 26B131 export (as for the NodeClientContext row).
+- `guest/aggspi6` gains `sf-share`: a native stand-in with the real name and prototype prints the URL and the eight
+  token words. With the old row, JIT, `--interp` and AOT crash (the same fault as sharingd); with the new row all three
+  print what native arm64 prints.
+- The remaining AUDIT_TOKEN rows in aggspi were not re-typed here.
