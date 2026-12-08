@@ -360,7 +360,7 @@
     {"_DADiskMountWithArgumentsAndBlockAndAuditToken",                  "v^v^vi^v^v" AUDIT_TOKEN},
     {"_clientHasEntitlement",                                           "B^v" AUDIT_TOKEN},
     {"_CWFIsCodesignedByApple",                                         "B" AUDIT_TOKEN},
-    {"_SFProcessCanShareURL",                                           "B" AUDIT_TOKEN "^v"},
+    {"_SFProcessCanShareURL",                                           "B^v" AUDIT_TOKEN},
     {"_SFSupportsNetworkConnection",                                    "B" AUDIT_TOKEN},
     {"_SLSScreenWatcherNotificationItemGetAuditToken",                  AUDIT_TOKEN "^v"},
     {"_CFPasteboardGeneratePasteVerificationToken",                     "v^v" AUDIT_TOKEN "^v^v"},
