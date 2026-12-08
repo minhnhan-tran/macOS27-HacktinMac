@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.12] — 2026-12-08
+
+### Changed
+- README hardware test results: added the 2026-12-07 full-system retest on a fresh 0.6.10 install (CPU sustained load, 180 s GPU stress, disks, Ethernet, Wi-Fi, Bluetooth). Remaining Work now lists the open items: Wi-Fi large-download stall and Bluetooth on the first boot (#21).
+
 ## [0.6.11] — 2026-12-08
 
 ### Fixed
