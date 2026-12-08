@@ -21,6 +21,7 @@ THERE = {'build': 'any Mac on its own macOS (the build Mac)', 'installer': 'the 
 COMMANDS = (
     ('create-installer', ('build',), 'make the USB installer for an Intel Mac'),
     ('install', ('installer',), 'install macOS 27 on this Mac'),
+    ('copy-esp', ('installed', 'installer'), "copy the stick's OpenCore EFI to the internal disk and start from it (sudo)"),
     ('verify', ('installed',), 'check every installed file against its manifest'),
     ('verify-release', ('build', 'installer', 'installed'), 'check a release yourself: signatures, files, tag'),
     ('explain', ('installed', 'build'), 'where a file comes from and every edit to it'),

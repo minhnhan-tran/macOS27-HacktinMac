@@ -155,6 +155,7 @@ import cachebuild as CACHEBUILD  # noqa: E402
 import doctor as DOCTOR  # noqa: E402
 import signing as SIGN   # noqa: E402
 import releasecheck as RC  # noqa: E402
+import espcopy as ESPCOPY  # noqa: E402
 
 ACQUIRE = REPO / 'tools' / 'acquire'
 CACHE = Path.home() / 'Library' / 'Caches' / 'm27'
@@ -1096,6 +1097,15 @@ def main():
     q.add_argument('--offline', action='store_true', help='skip the HEAD requests')
     CON.add_level_flags(q)
     q.set_defaults(fn=guarded(lambda a, c: DOCTOR.doctor(a, c)))
+    q = sub.add_parser('copy-esp', help="copy the stick's OpenCore EFI onto the internal disk's EFI partition and start from it")
+    q.add_argument('--from', dest='source', required=True, metavar='DEV', help="the stick's EFI partition (diskN or diskNs1)")
+    q.add_argument('--to', dest='target', required=True, metavar='DEV',
+                   help="the internal disk's EFI partition (diskN or diskNs1); must be internal and fixed")
+    q.add_argument('--dry-run', action='store_true', help='check both and show the plan; write nothing')
+    q.add_argument('--no-bless', action='store_true', help='copy and compare, but leave the start-up disk as is')
+    q.add_argument('--confirm', metavar='WORD', help='COPY: skip the typed confirmation')
+    CON.add_level_flags(q)
+    q.set_defaults(fn=guarded(lambda a, c: ESPCOPY.copy_esp(a, c, MAC.SystemHost())))
     q = sub.add_parser('status', help='m27 on this Mac: release, macOS, SIP, install, caches, last stop')
     CON.add_level_flags(q)
     q.set_defaults(fn=guarded(lambda a, c: STATUS.status(a, c, MAC.SystemHost())))

@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.9] — 2026-12-08
+
+### Added
+- `macOS27Tool copy-esp --from <stick> --to <internal>`: copies the stick's OpenCore EFI onto the internal disk's EFI partition (left empty by `install --esp-empty`) and sets it as the start-up disk. It checks both partitions (OpenCore on the source; the target internal, fixed and on another disk), moves what the target holds aside to `EFI-before-copy-DATE` (never removes it), copies with `ditto --norsrc --noextattr --noacl`, and compares every file's sha256 before `bless`. `--dry-run`, `--no-bless`, `--confirm COPY`. Documented in docs/commands.md.
+
 ## [0.6.8] — 2026-12-07
 
 ### Added

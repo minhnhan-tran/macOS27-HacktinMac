@@ -97,6 +97,29 @@ brought, the kernel repairs, and the log.
 | `--resume FOLDER` | continue a failed install at the step it stopped in (`/Volumes/M27/m27-install-DATE`), when that step can run again |
 | `--confirm WORD` | the typed confirmation, given ahead (scripts) |
 
+## macOS27Tool copy-esp
+
+```sh
+sudo macOS27Tool copy-esp --from disk4 --to disk0 [--dry-run] [--no-bless] [--confirm COPY]
+```
+
+An install from the stick leaves the internal disk's EFI partition empty (`install --esp-empty`, which the stick's
+`/Volumes/M27/install` passes), and the Mac goes on starting the stick's OpenCore. Fix what needs fixing on the stick's
+EFI first; then this copies it onto the internal disk's EFI partition and sets that as the start-up disk.
+
+It checks that the source holds `EFI/OC/OpenCore.efi` and `config.plist`, and that the target is the EFI partition of an
+internal, fixed disk other than the source's. What the target holds is moved aside to `EFI-before-copy-DATE` on it, never
+removed. The copy is `ditto --norsrc --noextattr --noacl`; the sha256 of every file is compared afterwards, and any
+difference stops before the start-up disk is set. The stick is mounted read-only.
+
+| Option | |
+|---|---|
+| `--from DEV` | the stick's EFI partition (`diskN` names its partition 1) |
+| `--to DEV` | the internal disk's EFI partition |
+| `--dry-run` | check both and show the plan; write nothing |
+| `--no-bless` | copy and compare, leave the start-up disk as is |
+| `--confirm WORD` | `COPY`, given ahead (scripts) |
+
 ## macOS27Tool status
 
 ```sh
