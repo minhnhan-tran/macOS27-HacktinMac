@@ -14,6 +14,19 @@
 #include <stdint.h>
 #include <stddef.h>
 #include <sys/types.h>
+#include <mach-o/loader.h>
+
+/* Load commands that macOS 27's SDK declares but older SDKs (the CLT's 15.x, the Intel test PC's) do not. Same values
+ * as the 27 SDK's loader.h, so a binary built against either SDK reads and writes identical Mach-O files. */
+#ifndef LC_FUNCTION_VARIANTS
+#define LC_FUNCTION_VARIANTS 0x37
+#endif
+#ifndef LC_FUNCTION_VARIANT_FIXUPS
+#define LC_FUNCTION_VARIANT_FIXUPS 0x38
+#endif
+#ifndef LC_LAZY_LOAD_DYLIB_INFO
+#define LC_LAZY_LOAD_DYLIB_INFO 0x3A
+#endif
 
 #define M27_MAX_DEPS 256
 #define M27_MAX_RANGES 16

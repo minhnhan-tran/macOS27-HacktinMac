@@ -214,7 +214,7 @@ bridgetest: $(B)/test_bridge
 # Code cache and thunk areas: AOT load vs translation, signature thunks,
 # cache exhaustion (tests/host/jitlock.c).
 jitlocktest: $(B)/libm27.dylib $(B)/m27
-	OUT=$(abspath $(B))/jitlock LIB=$(B) tests/host/jitlock.sh
+	OUT="$(abspath $(B))/jitlock" LIB="$(B)" tests/host/jitlock.sh
 
 # m27's growable maps (src/gmap.c): capacity, lock-free reads while they grow, fork.
 $(B)/test_typememo: tests/host/typememo.c src/swiftvalue/TypeMemo.h $(MIN_STAMP)
@@ -313,7 +313,7 @@ unit: $(B)/test_round16 $(B)/test_helper_descriptor $(B)/test_jit_vector $(B)/te
 # (tests/aot/run.sh; scratch in AOT_OUT, which it empties first).
 AOT_OUT ?= $(B)/aot-test
 aot: all
-	OUT=$(abspath $(AOT_OUT)) M27=$(abspath $(B))/m27 B=$(abspath $(B)) tests/aot/run.sh
+	OUT="$(abspath $(AOT_OUT))" M27="$(abspath $(B))/m27" B="$(abspath $(B))" tests/aot/run.sh
 
 # The checks an x86_64 shared cache with prespecialized Swift metadata must pass before m27 runs on it
 # (docs/swift-metadata.md): make catalog-gate CACHE=DIR [BASE_CACHE=DIR [ACCEPT_EDITS=RECIPE.json]] [UNITS=DIR]
@@ -344,7 +344,7 @@ test: jit-arena-test wx-cow-test unit oracle aot bridgetest async-contract-test 
 # tests/expected-skips.txt does not list. `make check` is the full gate.
 CHECK_J ?= 8
 test-guest: all $(FUZZERS)
-	B=$(abspath $(B)) J=$(CHECK_J) tests/check.sh
+	B="$(abspath $(B))" J=$(CHECK_J) tests/check.sh
 # The guest scripts exercise test-only switches, so the gate runs them on a
 # TEST_SWITCHES build in its own directory; the default build stays as shipped.
 # oracle-asan (the oracle checks under ASan and UBSan) is part of the gate and
@@ -393,12 +393,12 @@ endif
 # Own native ARM/x86/JIT/interpreter/AOT comparisons of legacy dyld pointer streams.
 .PHONY: legacy-dyld-test
 legacy-dyld-test: all
-	M27=$(abspath $(B))/m27 OUT=$(abspath $(B))/legacy-fixups python3.14 -I tests/guest/legacy-fixups/run.py
+	M27="$(abspath $(B))/m27" OUT="$(abspath $(B))/legacy-fixups" python3.14 -I tests/guest/legacy-fixups/run.py
 
 # Signed indexed saturating multiply-high values, aliases, upper clearing and QC.
 .PHONY: indexed-mulhigh-test
 indexed-mulhigh-test: all
-	M27=$(abspath $(B))/m27 OUT=$(abspath $(B))/indexed-mulhigh python3.14 -I tests/guest/indexed-mulhigh/run.py
+	M27="$(abspath $(B))/m27" OUT="$(abspath $(B))/indexed-mulhigh" python3.14 -I tests/guest/indexed-mulhigh/run.py
 
 # ARM-only launchd jobs of a mounted system image: no refusal the baseline runtime lacks (needs ROOT and BASELINE)
 image-scan: $(B)/m27
@@ -406,8 +406,8 @@ image-scan: $(B)/m27
 
 .PHONY: wx-cow-test
 wx-cow-test: $(B)/libm27.dylib $(B)/m27 $(B)/libm27_identity.dylib
-	OUT=$(abspath $(B))/wx-cow LIB=$(B) tests/host/wx-cow.sh
+	OUT="$(abspath $(B))/wx-cow" LIB="$(B)" tests/host/wx-cow.sh
 
 .PHONY: jit-arena-test
 jit-arena-test: $(B)/libm27.dylib $(B)/m27
-	OUT=$(abspath $(B))/jit-arena LIB=$(B) tests/host/jit-arena.sh
+	OUT="$(abspath $(B))/jit-arena" LIB="$(B)" tests/host/jit-arena.sh

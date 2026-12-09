@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.30] - 2026-12-10
+
+### Fixed
+- Runtime tests run from a checkout whose path contains a space (e.g. "Source Code"): the Makefile quotes the `OUT`/`LIB`/`M27`/`B` paths of `jitlocktest`, `aot`, `test-guest`, `legacy-dyld-test`, `indexed-mulhigh-test`, `wx-cow-test` and `jit-arena-test`, and `tests/host/jit-arena.sh` passes its inserted dylib through a space-free symlink (`run-async.sh` splits `M27_ENV` on spaces), removed on exit.
+- `include/m27/macho.h` defines `LC_FUNCTION_VARIANTS` (0x37), `LC_FUNCTION_VARIANT_FIXUPS` (0x38) and `LC_LAZY_LOAD_DYLIB_INFO` (0x3A) when the SDK's `loader.h` lacks them (the Command Line Tools' older SDK), with the macOS 27 SDK's values.
+
 ## [0.6.29] - 2026-12-10
 
 ### Changed
