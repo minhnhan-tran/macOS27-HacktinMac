@@ -983,6 +983,10 @@ static void make_plan(m27_plan *p, uint64_t native, const char *gname, const m27
     if (m27_swift_genres_bind(native, gname, p->flags & M27_PLAN_SWIFTASYNC)) p->flags |= M27_PLAN_GENRESULT;
     if (m27_swift_viewself_bind(native, gname)) p->flags |= M27_PLAN_VIEWSELF;
     if (!(p->flags & M27_PLAN_SWIFTASYNC)) p->swift_enum = m27_swift_textalign(gname, false);
+    /* the call map's row (swiftcall.c): native_call converts the values whose encoding differs, e.g.
+     * a (String?, String?)? result whose nil is String's second extra inhabitant (2 on x86_64, 1 on
+     * arm64: AppStoreKit.ProductTopLockup.expandedOfferTitles). Bound here, never on the call path. */
+    if (p->swiftfn) p->swiftcall = m27_swiftcall_bind(native);
     uint64_t gh = 0, nh = 0;
     bool thunk = r && (r->flags & M27_IFR_THUNK) && !m27_opt.no_thunks && m27_thunks_pair(v->str + r->thunk, &gh, &nh);
     if (r && (r->flags & M27_IFR_THUNK) && !thunk) __atomic_fetch_add(&st_thunk_missing, 1, __ATOMIC_RELAXED);

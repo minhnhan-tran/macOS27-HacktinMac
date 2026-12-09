@@ -5348,3 +5348,24 @@ code would misread" whose object word is <= 2). Neither the survey line nor the 
   (`  value <addr> (<n> bytes): ...`, `  walked type=... metadata=...`), each word read with
   `mach_vm_read_overwrite`.
 - `guest/guestbt` checks that an unreadable x0 (the bad pointer) is not dumped and that the chain still prints.
+
+## The Swift call map was never bound to a call plan (0.6.28)
+
+The App Store crashed with `swift_retain(0x2)` when opening an app's page (2026-12-09, reproduced with private data on for
+`com.m27` in the unified log, as the App Store is sandboxed): `App Store+0x27db84` in `0x10027bb1c` calls native
+`AppStoreKit.ProductTopLockup.expandedOfferTitles.getter`, which returns `(title: String?, subtitle: String?)?` in four
+registers. Its nil is String's second extra inhabitant: words `0 2 0 0` on x86_64 and `0 1 0 0` on arm64e (String's
+inhabitant k is k on arm64e and 2k on x86_64, as for `Error??` in 0.6.24). The guest tests `x1 == 1` for nil, so it takes
+the 2 for a String's object and retains it.
+
+`swiftcall_gen.inc` lists this getter (SWIFTCALL_GETTER, SWIFTWALK_CONVERT, the PC's AppStoreKit UUID) and
+`m27_swiftcall_after` converts such a result, but `m27_plan.swiftcall`, which `native_call` reads, was never assigned:
+`m27_swiftcall_bind` had no caller in the plan builder, so no listed function was ever converted.
+
+- `make_plan` binds `p->swiftcall = m27_swiftcall_bind(native)` for Swift functions (`p->swiftfn`), once per plan.
+- `host/swiftvalue` walks `(String?, String?)?` and `String??` values: the native nil of `(String?, String?)?` is one patch,
+  `(nil, nil)` two and `("Get", nil)` one (a `String?` nil inside the tuple is a site of its own).
+- Verified (2026-12-09) from a space-free worktree: `host/swiftvalue`, `guest/swiftcallee`, `guest/guestbt`, `guest/faultstack`,
+  `guest/aggspi6` and `make aot bridgetest forktest jitlocktest async-contract-test legacy-dyld-test` pass. `make test` from the
+  working tree whose path holds a space fails `aot`/`bridgetest`/`forktest` link and AOT paths, with or without this change, and
+  `test_jit_vector` takes ~277 s on the M3 Max against its 240 s alarm.

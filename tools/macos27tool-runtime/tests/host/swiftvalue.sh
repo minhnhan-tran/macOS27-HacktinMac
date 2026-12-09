@@ -21,7 +21,8 @@ fail=0
 for e in payload "inner nil" "outer nil"; do
     for c in "AnyObject? nil" "AnyObject? NSObject" "AnyObject? Swift object" "AnyObject? tagged NSNumber" "NSObject? (control)" \
              "Trend? nil" "Trend? up" "Trend? down" "URL? nil" "URL? live" \
-             "Error? nil" "Error? err" "Error?? outer nil" "Error?? inner nil" "Error?? err"; do
+             "Error? nil" "Error? err" "Error?? outer nil" "Error?? inner nil" "Error?? err" \
+             "Titles? nil" "Titles? nils" "Titles? live" "String?? outer nil" "String?? inner nil"; do
         grep -q "^$c, $e walk [0-9]" "$OUT/out" || { echo "FAIL $c, $e: not walked"; fail=1; }
     done
     grep -q "^AnyObject??, $e walk [0-9]" "$OUT/out" || { echo "FAIL nested Optional, $e: not walked"; fail=1; }
@@ -30,5 +31,10 @@ for e in "outer nil" "inner nil"; do
     grep -q "^boxed Any native $e walk 0" "$OUT/out" || { echo "FAIL boxed Any native $e: not walked"; fail=1; }
 done
 grep -q "^Error?? native outer nil walk 1$" "$OUT/out" || { echo "FAIL Error?? native outer nil walk"; fail=1; }
+# expandedOfferTitles' result: its nil (word 1 = 2 on x86_64) is one patch for the guest
+grep -q "^Titles? native nil walk 1$" "$OUT/out" || { echo "FAIL Titles? native nil walk"; fail=1; }
+# a String? nil inside the tuple is one more site each: (nil, nil) has two, ("Get", nil) one
+grep -q "^Titles? native nils walk 2$" "$OUT/out" || { echo "FAIL Titles? native nils walk"; fail=1; }
+grep -q "^Titles? native live walk 1$" "$OUT/out" || { echo "FAIL Titles? native live walk"; fail=1; }
 [ $fail = 0 ] && echo "swiftvalue: PASS" || echo "swiftvalue: FAIL"
 exit $fail

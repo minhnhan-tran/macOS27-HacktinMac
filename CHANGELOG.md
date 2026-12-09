@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.28] - 2026-12-09
+
+### Fixed
+- App Store crash when opening an app's page (`swift_retain(0x2)`): native `AppStoreKit.ProductTopLockup.expandedOfferTitles`
+  returns `(String?, String?)?`, whose nil is String's second extra inhabitant (word 1 = 2 on x86_64, 1 on arm64e), and the
+  guest retained the 2. Its row in the Swift call map (`swiftcall_gen.inc`) converts that value, but no plan was ever bound to
+  its row: `make_plan` now binds `p->swiftcall` (`m27_swiftcall_bind`) for Swift functions, so `native_call` converts the
+  listed results and arguments. `host/swiftvalue` covers `(String?, String?)?` and `String??` values.
+
 ## [0.6.27] - 2026-12-09
 
 ### Changed

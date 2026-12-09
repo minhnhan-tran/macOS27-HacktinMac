@@ -15,6 +15,11 @@ struct Err: Error {}
 struct WithError { var e: Affected; var err: Error? }
 struct WithNestedError { var e: Affected; var err: Error?? }
 let sampleErr: Error = Err()
+// (String?, String?)? is AppStoreKit.ProductTopLockup.expandedOfferTitles' result: its nil is String's second
+// extra inhabitant (word 1 = 2 on x86_64, 1 on arm64), so a value holding one needs a patch for the guest.
+typealias Titles = (title: String?, subtitle: String?)
+struct WithTitles { var e: Affected; var titles: Titles? }
+struct WithStringOpt { var e: Affected; var s: String?? }
 
 typealias Walk = @convention(c) (UnsafeRawPointer, UnsafeRawPointer, UnsafeMutableRawPointer, UInt32,
                                  UnsafeMutablePointer<UnsafeRawPointer?>) -> Int32
@@ -47,6 +52,11 @@ for (label, e) in [("payload", Affected.some(.some(NSObject()))), ("inner nil", 
     run("Error?? outer nil, \(label)", WithNestedError(e: e, err: nil))
     run("Error?? inner nil, \(label)", WithNestedError(e: e, err: .some(nil)))
     run("Error?? err, \(label)", WithNestedError(e: e, err: .some(sampleErr)))
+    run("Titles? nil, \(label)", WithTitles(e: e, titles: nil))
+    run("Titles? nils, \(label)", WithTitles(e: e, titles: (nil, nil)))
+    run("Titles? live, \(label)", WithTitles(e: e, titles: ("Get", "In-App Purchases")))
+    run("String?? outer nil, \(label)", WithStringOpt(e: e, s: nil))
+    run("String?? inner nil, \(label)", WithStringOpt(e: e, s: .some(nil)))
 }
 
 // A native-made Any whose value is out of line (a box) and holds a native nil, as native code makes it in
@@ -74,4 +84,14 @@ if let vs = dlsym(lib, "m27_sv_collect_value_patches") {
         values(unsafeBitCast(Error??.self, to: UnsafeRawPointer.self), UnsafeRawPointer($0), patches, 64, &errUnresolved, 0, nil, &errPasses)
     }
     print("Error?? native outer nil walk \(errN)")
+    // a native function's result as the getter returns it, walked for the guest: its nil needs one patch
+    for (label, t) in [("nil", Titles?.none), ("nils", .some((nil, nil))), ("live", .some(("Get", nil)))] {
+        var v = t
+        var u: UnsafeRawPointer? = nil
+        var ps: UInt32 = 0
+        let n = withUnsafePointer(to: &v) {
+            values(unsafeBitCast(Titles?.self, to: UnsafeRawPointer.self), UnsafeRawPointer($0), patches, 64, &u, 0, nil, &ps)
+        }
+        print("Titles? native \(label)", n >= 0 ? "walk \(n)" : "refused flags \(ps)")
+    }
 } else { print("boxed Any: no libm27 value walk") }
