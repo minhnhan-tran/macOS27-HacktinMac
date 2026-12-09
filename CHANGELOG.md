@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.25] - 2026-12-09
+
+### Changed
+- README: Continuity status row (AirDrop and Universal Clipboard pass in both directions; Handoff, Universal Control, Sidecar, Continuity Camera and iPhone Mirroring not tested yet) and an AirDrop screenshot from the PC (`docs/images/m27pc/airdrop.png`).
+
 ## [0.6.24] - 2026-12-09
 
 ### Fixed

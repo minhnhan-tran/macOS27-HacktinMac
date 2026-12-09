@@ -48,12 +48,13 @@ Each feature was exercised on the MSI B460M PC (native `x86_64`, plus translated
 | Ethernet (2026-12-07) | **Pass:** 1000baseT full duplex, 0% loss, 0.44 ms to the gateway, 22 ms to the internet; 105 Mbit/s down, 71 Mbit/s up. |
 | Wi-Fi (AX210, `AirportItlwm` 2.7.115, 2026-12-07) | **Partial:** connects and gets DHCP, 0% loss over 20 pings, upload 97.5 Mbit/s; **large downloads stall** (15 MB in 40 s, or 0 bytes, while the same file over Ethernet runs at 105 Mbit/s). Not root-caused yet. |
 | Bluetooth (Intel `8087:0032`, 2026-12-07) | **Pass after the first boot:** On, `THIRD_PARTY_DONGLE`, firmware v13719, `bluetoothExternalDongleFailed` `%00`, no controller set-up errors. On the first boot after Setup Assistant it stayed off: one unanswered HCI command (`Read Stored Keys failed STATUS 701`) sets the dongle-failed flag and bluetoothd falls back to a non-existent internal module until the next reboot (issue #21; workaround in the issue). AirPods 4 pairing and audio tested 2026-12-08. |
+| Continuity (2026-12-09) | **AirDrop: Pass, both directions:** files sent from the PC to an Apple device and received from one (the earlier `sharingd` receive crashes: issue #22). **Universal Clipboard: Pass, both directions:** copy on one device, paste on the other. Handoff, Universal Control, Sidecar, Continuity Camera and iPhone Mirroring not tested yet. |
 
 Note on `PerformanceStatistics` `"Total Power(W)"`: Apple's `AMDRadeonX4100HWLibs.kext` (`_PhwPolaris10_GetCurrentPower`) reads Polaris10's `PPSMC_MSG_GetCurrPkgPwr` (`0x282`) response in Q8.8 fixed-point Watts (`Watts × 256`), whereas `AMDRadeonX4000.kext` (`AMDRadeonX4000_AMDHardware::publishPMStatistics`) divides that raw value by `100` instead of `256`, inflating every reported reading by **`2.56×`** (e.g. `99–101 W` reported at idle ≈ `39 W` actual; `344–407 W` reported under load ≈ `134–159 W` actual). This is strictly a telemetry scaling bug — the RX 580 SMU's hardware power/thermal limits operate in real Watts.
 
 ### Screenshots (PC, 2026-12-08, `26B131`)
 
-Serial numbers, MAC addresses and device names are blacked out; macOS itself hides the Wi-Fi network names.
+Serial numbers, MAC addresses and device names are blacked out in the System Report screenshots; macOS itself hides the Wi-Fi network names.
 
 | About This Mac | System Report → Wi-Fi | System Report → Bluetooth |
 |---|---|---|
@@ -62,6 +63,10 @@ Serial numbers, MAC addresses and device names are blacked out; macOS itself hid
 **[HackinMac Tool](https://github.com/minhnhan-tran/HackinMac-Tool)** (`z.OC-Auxiliary-Tools` 1.39.3, home page on the PC):
 
 <img src="docs/images/m27pc/hackinmac-tool.png" alt="HackinMac Tool home page: macOS 27.2.1 (26B131) on MacPro7,1, i5-10400, 16 GB DDR4, RX 580 8 GB, NVMe/SATA storage, OpenCore REL-108-2026-09-27, 13 non-Apple kexts" width="450">
+
+**AirDrop** (on the PC, 2026-12-09):
+
+<img src="docs/images/m27pc/airdrop.png" alt="AirDrop on the PC (macOS 27.2.1, 26B131)" width="300">
 
 ### Remaining Work
 
