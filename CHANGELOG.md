@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.27] - 2026-12-09
+
+### Changed
+- README: the Screenshots section (About This Mac, System Report Wi-Fi and Bluetooth, HackinMac Tool, AirDrop) now comes before the Mac Pro 7,1 Development Progress section.
+
 ## [0.6.26] - 2026-12-09
 
 ### Changed

@@ -4,6 +4,22 @@ macOS27-HacktinMac builds disk images of **macOS 27.2.1 (Golden Gate, `26B131`)*
 
 Current active development targets **Mac Pro 7,1 (`macpro71`)** — an Intel PC booted with the `MacPro7,1` SMBIOS (`pipeline/profiles/macpro71.json`, `pipeline/sets/macpro71.txt`, `pipeline/assemblies/macpro71-26B131.json`).
 
+## Screenshots (PC, 2026-12-08/09, `26B131`)
+
+Serial numbers, MAC addresses and device names are blacked out in the System Report screenshots; macOS itself hides the Wi-Fi network names.
+
+| About This Mac | System Report → Wi-Fi | System Report → Bluetooth |
+|---|---|---|
+| <img src="docs/images/m27pc/about.png" alt="About This Mac: Mac Pro, 2.9 GHz 6-core Intel Core i5, 16 GB 2667 MHz DDR4, macOS Golden Gate 27.2.1" width="200"> | <img src="docs/images/m27pc/sysreport-wifi.png" alt="System Report Wi-Fi: Intel 0x8086 0x24, itlwm 2.7.115, connected 802.11ac on channel 36" width="320"> | <img src="docs/images/m27pc/sysreport-bluetooth.png" alt="System Report Bluetooth: State On, THIRD_PARTY_DONGLE, firmware v13719, AirPods 4 paired" width="320"> |
+
+**[HackinMac Tool](https://github.com/minhnhan-tran/HackinMac-Tool)** (1.39.3, home page on the PC):
+
+<img src="docs/images/m27pc/hackinmac-tool.png" alt="HackinMac Tool home page: macOS 27.2.1 (26B131) on MacPro7,1, i5-10400, 16 GB DDR4, RX 580 8 GB, NVMe/SATA storage, OpenCore REL-108-2026-09-27, 13 non-Apple kexts" width="450">
+
+**AirDrop** (on the PC, 2026-12-09):
+
+<img src="docs/images/m27pc/airdrop.png" alt="AirDrop on the PC (macOS 27.2.1, 26B131)" width="300">
+
 ## Mac Pro 7,1 (`macpro71`) Development Progress
 
 ### Proof Hardware (`pipeline/targets/macpro71.json`)
@@ -52,22 +68,6 @@ Each feature was exercised on the MSI B460M PC (native `x86_64`, plus translated
 | iServices (2026-12-09) | **Pass:** iMessage, FaceTime and iCloud work on the PC with the `MacPro7,1` identity. **App Store: Partial:** it signs in and opens, but crashes when opening an app's page to install it. |
 
 Note on `PerformanceStatistics` `"Total Power(W)"`: Apple's `AMDRadeonX4100HWLibs.kext` (`_PhwPolaris10_GetCurrentPower`) reads Polaris10's `PPSMC_MSG_GetCurrPkgPwr` (`0x282`) response in Q8.8 fixed-point Watts (`Watts × 256`), whereas `AMDRadeonX4000.kext` (`AMDRadeonX4000_AMDHardware::publishPMStatistics`) divides that raw value by `100` instead of `256`, inflating every reported reading by **`2.56×`** (e.g. `99–101 W` reported at idle ≈ `39 W` actual; `344–407 W` reported under load ≈ `134–159 W` actual). This is strictly a telemetry scaling bug — the RX 580 SMU's hardware power/thermal limits operate in real Watts.
-
-### Screenshots (PC, 2026-12-08/09, `26B131`)
-
-Serial numbers, MAC addresses and device names are blacked out in the System Report screenshots; macOS itself hides the Wi-Fi network names.
-
-| About This Mac | System Report → Wi-Fi | System Report → Bluetooth |
-|---|---|---|
-| <img src="docs/images/m27pc/about.png" alt="About This Mac: Mac Pro, 2.9 GHz 6-core Intel Core i5, 16 GB 2667 MHz DDR4, macOS Golden Gate 27.2.1" width="200"> | <img src="docs/images/m27pc/sysreport-wifi.png" alt="System Report Wi-Fi: Intel 0x8086 0x24, itlwm 2.7.115, connected 802.11ac on channel 36" width="320"> | <img src="docs/images/m27pc/sysreport-bluetooth.png" alt="System Report Bluetooth: State On, THIRD_PARTY_DONGLE, firmware v13719, AirPods 4 paired" width="320"> |
-
-**[HackinMac Tool](https://github.com/minhnhan-tran/HackinMac-Tool)** (1.39.3, home page on the PC):
-
-<img src="docs/images/m27pc/hackinmac-tool.png" alt="HackinMac Tool home page: macOS 27.2.1 (26B131) on MacPro7,1, i5-10400, 16 GB DDR4, RX 580 8 GB, NVMe/SATA storage, OpenCore REL-108-2026-09-27, 13 non-Apple kexts" width="450">
-
-**AirDrop** (on the PC, 2026-12-09):
-
-<img src="docs/images/m27pc/airdrop.png" alt="AirDrop on the PC (macOS 27.2.1, 26B131)" width="300">
 
 ### Remaining Work
 
