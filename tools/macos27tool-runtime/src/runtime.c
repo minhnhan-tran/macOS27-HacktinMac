@@ -3008,6 +3008,17 @@ static void fault_diag(int sig, uint64_t addr, ucontext_t *uc, int crit)
      * about where a bad value came from. Each read goes through
      * mach_vm_read_overwrite, so a corrupt guest stack ends the walk instead
      * of faulting the handler; frames must be 16-byte aligned and grow up. */
+    /* the words behind guest x0 and x1: for a call into a native generic they
+     * are the value's storage and its metadata, which the host frames do not show */
+    if (t) {
+        for (int r = 0; r < 2; r++) {
+            uint64_t q[4];
+            if (!diag_read(t->cpu.x[r], q, sizeof q)) continue;
+            dl_add(&l, "  [x%d] %#llx: %016llx %016llx %016llx %016llx\n", r, (unsigned long long)t->cpu.x[r],
+                   (unsigned long long)q[0], (unsigned long long)q[1], (unsigned long long)q[2], (unsigned long long)q[3]);
+        }
+        dl_flush(&l);
+    }
     if (t) {
         uint64_t gfp = t->cpu.x[29], w[2];
         for (int k = 0; k < 24 && gfp && !(gfp & 15) && diag_read(gfp, w, sizeof w); k++) {

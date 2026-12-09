@@ -5,6 +5,13 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.21] — 2026-12-09
+
+### Added
+- Runtime diagnostics for the sharingd AirDrop receive crash (issue #22): a fatal fault's report prints the 32 bytes
+  behind guest x0 and x1, and a Swift value survey report prints up to 64 bytes of the value and the walked type, so
+  the next crash shows the `TransferType?` value sharingd passed to native `appendInterpolation`.
+
 ## [0.6.20] — 2026-12-08
 
 ### Added

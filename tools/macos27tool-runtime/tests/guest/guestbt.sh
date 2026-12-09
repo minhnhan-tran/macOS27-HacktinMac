@@ -4,7 +4,8 @@
 # innermost guest lr (a shared helper such as a logging thunk says nothing about where a bad value came from).
 # tests/guest/guestbt.c faults in native strlen three guest frames deep (main -> a -> b -> c) and prints the
 # file vmaddr of a, b and c. Under JIT, --interp and an AOT cache the report must list guest frames in b, a
-# and main, in that order (c's own call is the innermost lr).
+# and main, in that order (c's own call is the innermost lr). The report also dumps the words behind guest
+# x0/x1 when they are readable: x0 here is the bad pointer 8, so no [x0] line may appear.
 #   OUT=dir M27=build/m27 [T=30] tests/guest/guestbt.sh     exit 1 on any failure
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -43,6 +44,7 @@ for m in jit interp aot; do
         for f in c b a main; do if in_fn $f $v; then seen="$seen $f"; break; fi; done
     done
     if [ $rc -lt 128 ] || ! grep -q "host fault" "$e"; then echo "FAIL guestbt $m: rc $rc, no host fault report"; fail=1
+    elif grep -q "  \[x0\] 0x8:" "$e"; then echo "FAIL guestbt $m: dumped unreadable x0"; fail=1
     else case "$seen" in
         " b a main"*|" c b a main"*) echo "PASS guestbt $m: guest chain$seen" ;;
         *) echo "FAIL guestbt $m: guest chain '$seen' (want b a main)"; sed -n '/host fault/,$p' "$e" | head -20; fail=1 ;;

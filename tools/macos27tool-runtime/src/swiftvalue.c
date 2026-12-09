@@ -504,6 +504,28 @@ static void report_skipped_patches(const void *type, const char *why, unsigned c
     m27_diag_write(line,len + take + 1);
 }
 
+/* Up to 64 bytes at VALUE, as hex words, after a survey line; each word is
+ * read with mach_vm_read_overwrite, so storage that is not mapped prints as
+ * such instead of faulting. */
+static void sv_dump_bytes(const char *what, const void *value, unsigned long long size)
+{
+    if (!value || !size) return;
+    unsigned long long n = size < 64 ? size : 64;
+    m27_diag_prefix(M27_DIAG);
+    fprintf(M27_DIAG,"  %s %p (%llu bytes):",what,value,size);
+    for (unsigned long long o = 0; o < n; o += 8) {
+        uint64_t w = 0;
+        mach_vm_size_t got = 0;
+        size_t k = n - o < 8 ? (size_t)(n - o) : 8;
+        if (mach_vm_read_overwrite(mach_task_self(),(mach_vm_address_t)(uintptr_t)value + o,k,(mach_vm_address_t)(uintptr_t)&w,&got) != KERN_SUCCESS || got != k) {
+            fprintf(M27_DIAG," <unmapped>");
+            break;
+        }
+        fprintf(M27_DIAG," %0*llx",(int)(2 * k),(unsigned long long)w);
+    }
+    fprintf(M27_DIAG,"\n");
+}
+
 /* TYPE and WHY name the refusal; WALKED/VALUE, when given, the value whose
  * walk refused it, ROOT the type of the activation, LR and PC the guest call.
  * Only experimental pass-through and survey mode allow partial patches. */
@@ -545,6 +567,15 @@ static bool decline_walk(const void *type, const char *why, const void *walked, 
                 "flags=%#x xi=%#x type=%.*s) root=%.*s guest lr=%#llx pc=%#llx\n",on_list ? "" : ", not listed",why,type,(unsigned long long)vwt(type)->size,
                 vwt(type)->flags,vwt(type)->extra,(int)n.length,n.text,(int)r.length,r.text,(unsigned long long)lr,
                 (unsigned long long)pc);
+        /* the bytes behind the report: a "would misread" verdict names a part
+         * (a String's object word) but not the value the guest built; a crash
+         * that follows shows only native registers */
+        sv_dump_bytes("value",value,vwt(walked ? walked : type)->size);
+        if (walked && walked != type) {
+            type_name w = name_of(walked);
+            m27_diag_prefix(M27_DIAG);
+            fprintf(M27_DIAG,"  walked type=%.*s metadata=%p\n",(int)w.length,w.text,walked);
+        }
         m27_crit_leave();
         return false;
     }

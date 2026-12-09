@@ -5330,3 +5330,21 @@ AirDrop receive still crashes sharingd on m27pc (26B131) after the SFProcessCanS
 - `guest/guestbt`: a fault in native strlen three guest frames deep (main -> a -> b -> c). JIT, `--interp` and
   AOT print the chain b, a, main, checked against the functions' file vmaddrs.
 - The two sharingd crashes are not fixed by this; the next crash report from the PC names their callers.
+
+## The fault report and the Swift value survey dump the bytes behind a value (0.6.21)
+
+With the 0.6.20 guest chain, the sharingd AirDrop receive crash (issue #22, 2026-12-09 07:05:55) resolves to
+`sharingd+0x3b804c` in `0x1003b7ab0`, which logs the ASK request through
+`DefaultStringInterpolation.appendInterpolation<T: CustomStringConvertible>(_: T?)` with T =
+`Sharing.SFAirDrop.TransferType` (17 bytes: a String payload in bytes 0-15, the case tag in byte 16, nil = tag 0xff).
+A probe that builds every valid `TransferType?` (nil, and the payload case with a native, small, immortal and two
+bridged Strings) prints what native prints under JIT and `--interp`, so the layout is not the cause; the value
+sharingd passes holds a String the probe does not build (3 ms before the crash the survey reports a String "native
+code would misread" whose object word is <= 2). Neither the survey line nor the crash showed the bytes.
+
+- The fault report prints the 32 bytes behind guest x0 and x1 (`  [x0] <addr>: w0 w1 w2 w3`) when they are readable
+  (`diag_read`); for a call into a native generic these are the value and its metadata.
+- A survey report that refuses or passes a value prints up to 64 bytes of it and, when it differs, the walked type
+  (`  value <addr> (<n> bytes): ...`, `  walked type=... metadata=...`), each word read with
+  `mach_vm_read_overwrite`.
+- `guest/guestbt` checks that an unreadable x0 (the bad pointer) is not dumped and that the chain still prints.
