@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.22] - 2026-12-09
+
+### Fixed
+- `libm27.dylib`: follow direct `BL` calls in `a64_x86_live_in` (`src/a64_regs.c`) so Swift protocol witness thunks that frame-call an indirect-return implementation (such as `AskRequest.init(from:)` during AirDrop receive decoding) preserve `x8` instead of substituting `noret_area`.
+
 ## [0.6.21] — 2026-12-09
 
 ### Added

@@ -241,6 +241,7 @@ enum {
     FMOV_X8_D0 = 0x9e660008, LDR_X0_X1_X8 = 0xf8686820, CSEL_X0_X8_X1 = 0x9a810100, LDR_X8_LIT = 0x58000008,
     MOVK_X8 = 0xf2a00028, NOP = 0xd503201f,
     CBZ_X0_P8 = 0xb4000040, CBZ_X8_P8 = 0xb4000048, B_P8 = 0x14000002, B_SELF = 0x14000000,
+    BL_P8 = 0x94000002, BL_P12 = 0x94000003,
 };
 
 static void test_x8(void)
@@ -276,6 +277,10 @@ static void test_x8(void)
     X8(false, CBZ_X0_P8, MOV_X8_X0, RET, RET);
     X8(false, NOP, B_SELF);
     X8(false, NOP, NOP);
+    /* Swift protocol witness thunk calling implementation via BL before x8 is read */
+    X8(true, PACIBSP, STP_FP_LR_PRE, MOV_FP_SP, BL_P12, NOP, RET, STR_X0_X8, RET);
+    X8(true, BL_P8, RET, BL_P8, RET, STR_X0_X8, RET);
+    X8(false, PACIBSP, BL_P12, MOV_X19_X8, RET, NOP, RET);
     printf("x8 walk: %d cases\n", n_x8);
 }
 
