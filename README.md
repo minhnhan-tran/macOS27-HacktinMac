@@ -4,13 +4,17 @@ macOS27-HacktinMac builds disk images of **macOS 27.2.1 (Golden Gate, `26B131`)*
 
 Current active development targets **Mac Pro 7,1 (`macpro71`)** — an Intel PC booted with the `MacPro7,1` SMBIOS (`pipeline/profiles/macpro71.json`, `pipeline/sets/macpro71.txt`, `pipeline/assemblies/macpro71-26B131.json`).
 
-## Screenshots (PC, 2026-12-08/09, `26B131`)
+## Screenshots (PC, 2026-12-08 to 12-10, `26B131`)
 
 Serial numbers, MAC addresses and device names are blacked out in the System Report screenshots; macOS itself hides the Wi-Fi network names.
 
 | About This Mac | System Report → Wi-Fi | System Report → Bluetooth |
 |---|---|---|
 | <img src="docs/images/m27pc/about.png" alt="About This Mac: Mac Pro, 2.9 GHz 6-core Intel Core i5, 16 GB 2667 MHz DDR4, macOS Golden Gate 27.2.1" width="200"> | <img src="docs/images/m27pc/sysreport-wifi.png" alt="System Report Wi-Fi: Intel 0x8086 0x24, itlwm 2.7.115, connected 802.11ac on channel 36" width="320"> | <img src="docs/images/m27pc/sysreport-bluetooth.png" alt="System Report Bluetooth: State On, THIRD_PARTY_DONGLE, firmware v13719, AirPods 4 paired" width="320"> |
+
+**System Report → Graphics/Displays** (2026-12-10): AMD Radeon RX 580, 8 GB, Metal 2, 2560 × 1440 at 60 Hz with 30-bit colour:
+
+<img src="docs/images/m27pc/sysreport-graphics.png" alt="System Report Graphics/Displays: AMD Radeon RX 580, PCIe x16, 8 GB VRAM, vendor 0x1002, device 0x67df, Metal 2; display T2721Q at 2560 x 1440 @ 60 Hz, 30-bit colour (ARGB2101010), main display" width="640">
 
 **[HackinMac Tool](https://github.com/minhnhan-tran/HackinMac-Tool)** (1.39.3, home page on the PC):
 
@@ -65,14 +69,14 @@ Each feature was exercised on the MSI B460M PC (native `x86_64`, plus translated
 | Wi-Fi (AX210, `AirportItlwm` 2.7.115, 2026-12-07) | **Partial:** connects and gets DHCP, 0% loss over 20 pings, upload 97.5 Mbit/s; **large downloads stall** (15 MB in 40 s, or 0 bytes, while the same file over Ethernet runs at 105 Mbit/s). Not root-caused yet. |
 | Bluetooth (Intel `8087:0032`, 2026-12-07) | **Pass after the first boot:** On, `THIRD_PARTY_DONGLE`, firmware v13719, `bluetoothExternalDongleFailed` `%00`, no controller set-up errors. On the first boot after Setup Assistant it stayed off: one unanswered HCI command (`Read Stored Keys failed STATUS 701`) sets the dongle-failed flag and bluetoothd falls back to a non-existent internal module until the next reboot (issue #21; workaround in the issue). AirPods 4 pairing and audio tested 2026-12-08. |
 | Continuity (2026-12-09) | **AirDrop: Pass, both directions** (the earlier `sharingd` receive crashes are issue #22). **Universal Clipboard: Pass, both directions.** **Continuity Camera: Pass, wireless and wired, on the PC only** (not in the image yet), after two fixes: (1) the Intel USB controller reports LE advertisements without a channel, so `bluetoothd` tags them channel 40 and `nearbyd` drops them, and the iPhone never counts as nearby; the `com.zxystd.ibtchanfix` boot daemon patches both daemons, with IntelBTPatcher 2.6.4. (2) A Mac with no built-in camera shows Continuity Camera only after onboarding completes; connecting the iPhone over USB once completes it, and wireless then works. **Handoff: Pass.** Not tested yet: Universal Control, Sidecar, iPhone Mirroring. |
-| iServices (2026-12-09) | **Pass:** iMessage, FaceTime and iCloud work on the PC with the `MacPro7,1` identity. **App Store: Partial:** it signs in and opens, but crashes when opening an app's page to install it. |
+| iServices (2026-12-09) | **Pass:** iMessage, FaceTime and iCloud work on the PC with the `MacPro7,1` identity. **App Store: Pass** (2026-12-10, runtime 0.6.28): signs in and opens app pages (Xcode, Keynote) without crashing; installing an app is not tested yet. The crash on opening an app's page (`swift_retain(0x2)`) was the runtime not converting a native `(String?, String?)?` result. |
 
 Note on `PerformanceStatistics` `"Total Power(W)"`: Apple's `AMDRadeonX4100HWLibs.kext` (`_PhwPolaris10_GetCurrentPower`) reads Polaris10's `PPSMC_MSG_GetCurrPkgPwr` (`0x282`) response in Q8.8 fixed-point Watts (`Watts × 256`), whereas `AMDRadeonX4000.kext` (`AMDRadeonX4000_AMDHardware::publishPMStatistics`) divides that raw value by `100` instead of `256`, inflating every reported reading by **`2.56×`** (e.g. `99–101 W` reported at idle ≈ `39 W` actual; `344–407 W` reported under load ≈ `134–159 W` actual). This is strictly a telemetry scaling bug — the RX 580 SMU's hardware power/thermal limits operate in real Watts.
 
 ### Remaining Work
 
 - **Release promotion (#7):** `pipeline/profiles/macpro71.json` is still `"release": false` until the items below pass end to end from a built image (#3).
-- **Hardware validation on PC (#3):** CPU, GPU, disks and Ethernet passed on the 2026-12-07 fresh install, and Continuity (AirDrop, Universal Clipboard, Continuity Camera, Handoff) and iServices on 2026-12-09. Still open: the Wi-Fi download stall, Bluetooth on the first boot (#21), the USB port map (#16), desktop/Metal apps beyond `iconservicesagent`, Universal Control, Sidecar and iPhone Mirroring (#14), and the App Store crash when opening an app to install.
+- **Hardware validation on PC (#3):** CPU, GPU, disks and Ethernet passed on the 2026-12-07 fresh install, and Continuity (AirDrop, Universal Clipboard, Continuity Camera, Handoff) and iServices (iMessage, FaceTime, iCloud, App Store) on 2026-12-09/10. Still open: the Wi-Fi download stall, Bluetooth on the first boot (#21), the USB port map (#16), desktop/Metal apps beyond `iconservicesagent`, and Universal Control, Sidecar and iPhone Mirroring (#14).
 - **First boot (#20):** Setup Assistant can stop at the Language pane with Next disabled after a fresh install.
 - **Continuity Camera in the build (#13):** Ship the Bluetooth channel fix (`ibt-chanfix` boot daemon) and IntelBTPatcher 2.6.4 in the image and EFI, and document the one-time USB onboarding. Both fixes are only on the PC today; `pipeline/targets/macpro71.json` still pins IntelBluetoothFirmware 2.4.0, so a rebuilt image or EFI drops them.
 - **Analog audio (Realtek ALC892):** recipe `golden-gate-applehda` (macpro71 pack, #17) installs Apple's own AppleHDA.kext 600.2 (from the macOS 26.0 beta 1 Kernel Debug Kit, Apple-signed, not OCLP's copy) and relinks the System kernel collection with it, so AppleALC layout 1 brings back line out, headphones, line in and the microphone without OCLP root patching. Left: validate it from a built image (its README).

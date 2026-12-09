@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.29] - 2026-12-10
+
+### Changed
+- README: System Report → Graphics/Displays screenshot from the PC (`docs/images/m27pc/sysreport-graphics.png`: RX 580 8 GB, Metal 2, 2560 × 1440 at 60 Hz, display serial blacked out).
+- README: App Store Pass on runtime 0.6.28 (app pages open without the `swift_retain(0x2)` crash; installing not tested yet), removed from Remaining Work.
+
 ## [0.6.28] - 2026-12-09
 
 ### Fixed
