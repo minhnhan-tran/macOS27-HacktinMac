@@ -10,7 +10,7 @@ Current active development targets **Mac Pro 7,1 (`macpro71`)** — an Intel PC 
 
 - **Board & CPU:** MSI B460M PRO, Intel Core i5-10400 (Comet Lake, AVX2)
 - **GPU:** AMD Radeon RX 580 (Polaris) + Intel UHD 630 iGPU (`platform-id` `0300c89b` via WhateverGreen 1.7.1)
-- **Networking & Audio:** Realtek 8168 Ethernet (`RealtekRTL8111` 3.0.0), Intel AX210 Wi-Fi ([`AirportItlwm`](https://github.com/minhnhan-tran/AirportItlwm) `2.7.115-alpha`) & Bluetooth ([`IntelBluetoothFirmware`](https://github.com/minhnhan-tran/IntelBluetoothFirmware) `2.6.2`, `IntelBTPatcher`, [`BlueToolFixup`](https://github.com/minhnhan-tran/BlueToolFixup-FixA2DP-BLE) `2.7.7`), Realtek ALC892 (`AppleALC` 1.9.8, `layout-id` 1)
+- **Networking & Audio:** Realtek 8168 Ethernet (`RealtekRTL8111` 3.0.0), Intel AX210 Wi-Fi ([`AirportItlwm`](https://github.com/minhnhan-tran/AirportItlwm) `2.7.115-alpha`) & Bluetooth ([`IntelBluetoothFirmware`](https://github.com/minhnhan-tran/IntelBluetoothFirmware) with `IntelBTPatcher` `2.6.4` on the PC (the image still pins `2.4.0`), [`BlueToolFixup`](https://github.com/minhnhan-tran/BlueToolFixup-FixA2DP-BLE) `2.7.7`), Realtek ALC892 (`AppleALC` 1.9.8, `layout-id` 1)
 - **Firmware & Support Kexts:** `VirtualSMC` 1.3.8, `CryptexFixup` 1.0.5 (`-crypt_force_avx`), `Lilu` 1.7.2, 9-port `UTBMap` / `USBToolBox` 1.2.0, 7 SSDTs, and `ResizeAppleGpuBars = 0`
 
 > **Note:** `patches/opencore-macpro71` is built for an Intel PC using `MacPro7,1` SMBIOS, not real Mac hardware (its `VirtualSMC` conflicts with a real Mac's SMC).
@@ -48,11 +48,12 @@ Each feature was exercised on the MSI B460M PC (native `x86_64`, plus translated
 | Ethernet (2026-12-07) | **Pass:** 1000baseT full duplex, 0% loss, 0.44 ms to the gateway, 22 ms to the internet; 105 Mbit/s down, 71 Mbit/s up. |
 | Wi-Fi (AX210, `AirportItlwm` 2.7.115, 2026-12-07) | **Partial:** connects and gets DHCP, 0% loss over 20 pings, upload 97.5 Mbit/s; **large downloads stall** (15 MB in 40 s, or 0 bytes, while the same file over Ethernet runs at 105 Mbit/s). Not root-caused yet. |
 | Bluetooth (Intel `8087:0032`, 2026-12-07) | **Pass after the first boot:** On, `THIRD_PARTY_DONGLE`, firmware v13719, `bluetoothExternalDongleFailed` `%00`, no controller set-up errors. On the first boot after Setup Assistant it stayed off: one unanswered HCI command (`Read Stored Keys failed STATUS 701`) sets the dongle-failed flag and bluetoothd falls back to a non-existent internal module until the next reboot (issue #21; workaround in the issue). AirPods 4 pairing and audio tested 2026-12-08. |
-| Continuity (2026-12-09) | **AirDrop: Pass, both directions:** files sent from the PC to an Apple device and received from one (the earlier `sharingd` receive crashes: issue #22). **Universal Clipboard: Pass, both directions:** copy on one device, paste on the other. Handoff, Universal Control, Sidecar, Continuity Camera and iPhone Mirroring not tested yet. |
+| Continuity (2026-12-09) | **AirDrop: Pass, both directions** (the earlier `sharingd` receive crashes are issue #22). **Universal Clipboard: Pass, both directions.** **Continuity Camera: Pass, wireless and wired, on the PC only** (not in the image yet), after two fixes: (1) the Intel USB controller reports LE advertisements without a channel, so `bluetoothd` tags them channel 40 and `nearbyd` drops them, and the iPhone never counts as nearby; the `com.zxystd.ibtchanfix` boot daemon patches both daemons, with IntelBTPatcher 2.6.4. (2) A Mac with no built-in camera shows Continuity Camera only after onboarding completes; connecting the iPhone over USB once completes it, and wireless then works. **Handoff: Pass.** Not tested yet: Universal Control, Sidecar, iPhone Mirroring. |
+| iServices (2026-12-09) | **Pass:** iMessage, FaceTime and iCloud work on the PC with the `MacPro7,1` identity. **App Store: Partial:** it signs in and opens, but crashes when opening an app's page to install it. |
 
 Note on `PerformanceStatistics` `"Total Power(W)"`: Apple's `AMDRadeonX4100HWLibs.kext` (`_PhwPolaris10_GetCurrentPower`) reads Polaris10's `PPSMC_MSG_GetCurrPkgPwr` (`0x282`) response in Q8.8 fixed-point Watts (`Watts × 256`), whereas `AMDRadeonX4000.kext` (`AMDRadeonX4000_AMDHardware::publishPMStatistics`) divides that raw value by `100` instead of `256`, inflating every reported reading by **`2.56×`** (e.g. `99–101 W` reported at idle ≈ `39 W` actual; `344–407 W` reported under load ≈ `134–159 W` actual). This is strictly a telemetry scaling bug — the RX 580 SMU's hardware power/thermal limits operate in real Watts.
 
-### Screenshots (PC, 2026-12-08, `26B131`)
+### Screenshots (PC, 2026-12-08/09, `26B131`)
 
 Serial numbers, MAC addresses and device names are blacked out in the System Report screenshots; macOS itself hides the Wi-Fi network names.
 
@@ -60,7 +61,7 @@ Serial numbers, MAC addresses and device names are blacked out in the System Rep
 |---|---|---|
 | <img src="docs/images/m27pc/about.png" alt="About This Mac: Mac Pro, 2.9 GHz 6-core Intel Core i5, 16 GB 2667 MHz DDR4, macOS Golden Gate 27.2.1" width="200"> | <img src="docs/images/m27pc/sysreport-wifi.png" alt="System Report Wi-Fi: Intel 0x8086 0x24, itlwm 2.7.115, connected 802.11ac on channel 36" width="320"> | <img src="docs/images/m27pc/sysreport-bluetooth.png" alt="System Report Bluetooth: State On, THIRD_PARTY_DONGLE, firmware v13719, AirPods 4 paired" width="320"> |
 
-**[HackinMac Tool](https://github.com/minhnhan-tran/HackinMac-Tool)** (`z.OC-Auxiliary-Tools` 1.39.3, home page on the PC):
+**[HackinMac Tool](https://github.com/minhnhan-tran/HackinMac-Tool)** (1.39.3, home page on the PC):
 
 <img src="docs/images/m27pc/hackinmac-tool.png" alt="HackinMac Tool home page: macOS 27.2.1 (26B131) on MacPro7,1, i5-10400, 16 GB DDR4, RX 580 8 GB, NVMe/SATA storage, OpenCore REL-108-2026-09-27, 13 non-Apple kexts" width="450">
 
@@ -70,11 +71,14 @@ Serial numbers, MAC addresses and device names are blacked out in the System Rep
 
 ### Remaining Work
 
-- **Release promotion:** `pipeline/profiles/macpro71.json` is still marked `"release": false` while end-to-end validation continues.
-- **Hardware validation on PC:** Full verification across fresh installs for `golden-gate-amd-metal-polaris`, `golden-gate-native-metal-framebuffer`, peripherals (USB port map), and desktop/Metal apps beyond `iconservicesagent`. CPU, GPU, disks and Ethernet passed on the 2026-12-07 fresh install; open: Wi-Fi download stall and Bluetooth on the first boot (#21).
-- **Analog audio (Realtek ALC892):** recipe `golden-gate-applehda` (macpro71 pack) installs Apple's own AppleHDA.kext 600.2 (from the macOS 26.0 beta 1 Kernel Debug Kit, Apple-signed, not OCLP's copy) and relinks the System kernel collection with it, so AppleALC layout 1 brings back line out, headphones, line in and the microphone without OCLP root patching (issue #17).
-- **RX 580 media, OpenGL, and OpenCL acceleration:** recipe `golden-gate-amd-media-gl` (macpro71 pack) gives hardware H.264/HEVC encode and decode, the accelerated OpenGL renderer, and (since r3) OpenCL GPU compute via Tahoe `25G342`'s `3425AMD` compiler stack, `CVMServer`, and LaunchAgents; booted on the PC on 2026-12-02/03 it works. The first hardware encode of each boot previously stalled about 3 minutes because AMDSupport skipped rewriting the VCE interrupt enable that is lost at boot; r2 fixes that in the System kernel collection, proven on the PC with the same edit made by hand. It is not validated from a built image yet (see its README).
-- **Release provenance:** Record the source commit in `native_metal_framebuffer`'s `build.json` for `pipeline/release-cut`.
+- **Release promotion (#7):** `pipeline/profiles/macpro71.json` is still `"release": false` until the items below pass end to end from a built image (#3).
+- **Hardware validation on PC (#3):** CPU, GPU, disks and Ethernet passed on the 2026-12-07 fresh install, and Continuity (AirDrop, Universal Clipboard, Continuity Camera, Handoff) and iServices on 2026-12-09. Still open: the Wi-Fi download stall, Bluetooth on the first boot (#21), the USB port map (#16), desktop/Metal apps beyond `iconservicesagent`, Universal Control, Sidecar and iPhone Mirroring (#14), and the App Store crash when opening an app to install.
+- **First boot (#20):** Setup Assistant can stop at the Language pane with Next disabled after a fresh install.
+- **Continuity Camera in the build (#13):** Ship the Bluetooth channel fix (`ibt-chanfix` boot daemon) and IntelBTPatcher 2.6.4 in the image and EFI, and document the one-time USB onboarding. Both fixes are only on the PC today; `pipeline/targets/macpro71.json` still pins IntelBluetoothFirmware 2.4.0, so a rebuilt image or EFI drops them.
+- **Analog audio (Realtek ALC892):** recipe `golden-gate-applehda` (macpro71 pack, #17) installs Apple's own AppleHDA.kext 600.2 (from the macOS 26.0 beta 1 Kernel Debug Kit, Apple-signed, not OCLP's copy) and relinks the System kernel collection with it, so AppleALC layout 1 brings back line out, headphones, line in and the microphone without OCLP root patching. Left: validate it from a built image (its README).
+- **RX 580 media, OpenGL and OpenCL (#2):** recipe `golden-gate-amd-media-gl` (macpro71 pack) gives hardware H.264/HEVC encode and decode, the accelerated OpenGL renderer and (since r3) OpenCL GPU compute, and works on the PC (2026-12-02/03). r2 fixes the 3-minute stall on the first hardware encode of each boot in the System kernel collection, proven on the PC with the same edit made by hand. Left: validate it from a built image (its README).
+- **Liquid Glass in Safari (#19):** the Downloads popover background is clear; Safari runs natively, outside m27.
+- **Release provenance (#5):** Record the source commit in `native_metal_framebuffer`'s `build.json` for `pipeline/release-cut`.
 
 See [CHANGELOG.md](CHANGELOG.md) for the full revision history.
 

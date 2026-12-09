@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.26] - 2026-12-09
+
+### Changed
+- README: Continuity Camera passes wireless and wired on the PC. It needs the Bluetooth LE channel fix for `bluetoothd`/`nearbyd` (the `com.zxystd.ibtchanfix` boot daemon) and IntelBTPatcher 2.6.4, plus a one-time USB onboarding on a Mac with no built-in camera. Both fixes are only on the PC so far; shipping them in the image is a new Remaining Work item.
+- README: the HackinMac Tool screenshot caption no longer shows the old app name `z.OC-Auxiliary-Tools`.
+- README review: the Bluetooth kext versions in Proof Hardware (IntelBTPatcher 2.6.4 on the PC, 2.4.0 pinned in the image, instead of 2.6.2), a shorter Continuity row, the screenshots dated 2026-12-08/09, and the Continuity results in Remaining Work → Hardware validation.
+- README: Handoff passes (Continuity row), and a new iServices row (iMessage, FaceTime and iCloud pass on 2026-12-09; the App Store crashes when opening an app to install, now in Remaining Work); Universal Control, Sidecar and iPhone Mirroring are still untested.
+- README: Remaining Work now says what is left for each item and links its open issue (#2, #3, #5, #7, #13, #14, #16, #17, #19, #20, #21), and adds the first-boot Setup Assistant stop (#20) and the Safari Downloads popover (#19).
+
 ## [0.6.25] - 2026-12-09
 
 ### Changed
