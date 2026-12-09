@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.24] - 2026-12-09
+
+### Fixed
+- `libm27.dylib`: handle `Swift.Error` existentials (`kind == 0x303`, `SpecialProtocol::Error`) in `selected()` and `!r->existentials` `collect()` (`src/swiftvalue/Recipe.c`), so `Optional<Error>` and `Optional<Optional<Error>>` convert extra-inhabitant tags (`2 <-> 1`, e.g., `AsyncThrowingStream<Error?, Error>.Iterator.next()` returning `.none` to `sharingd` AirDrop send) instead of leaking `2` into `swift_errorRetain`.
+
 ## [0.6.23] - 2026-12-09
 
 ### Fixed

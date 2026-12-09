@@ -11,6 +11,10 @@ struct WithNested { var e: Affected; var object: AnyObject?? }
 enum Trend { case up, down }                            // no payload: Optional's nil is the byte 2
 struct WithTrend { var e: Affected; var trend: Trend? }
 struct WithURL { var e: Affected; var url: URL? }        // URL: one field, any _URLProtocol (class-bound, one witness table)
+struct Err: Error {}
+struct WithError { var e: Affected; var err: Error? }
+struct WithNestedError { var e: Affected; var err: Error?? }
+let sampleErr: Error = Err()
 
 typealias Walk = @convention(c) (UnsafeRawPointer, UnsafeRawPointer, UnsafeMutableRawPointer, UInt32,
                                  UnsafeMutablePointer<UnsafeRawPointer?>) -> Int32
@@ -38,6 +42,11 @@ for (label, e) in [("payload", Affected.some(.some(NSObject()))), ("inner nil", 
     for (t, v) in [("nil", Trend?.none), ("up", .up), ("down", .down)] { run("Trend? \(t), \(label)", WithTrend(e: e, trend: v)) }
     run("URL? nil, \(label)", WithURL(e: e, url: nil))
     run("URL? live, \(label)", WithURL(e: e, url: URL(string: "https://www.apple.com/news")))
+    run("Error? nil, \(label)", WithError(e: e, err: nil))
+    run("Error? err, \(label)", WithError(e: e, err: sampleErr))
+    run("Error?? outer nil, \(label)", WithNestedError(e: e, err: nil))
+    run("Error?? inner nil, \(label)", WithNestedError(e: e, err: .some(nil)))
+    run("Error?? err, \(label)", WithNestedError(e: e, err: .some(sampleErr)))
 }
 
 // A native-made Any whose value is out of line (a box) and holds a native nil, as native code makes it in
@@ -58,4 +67,11 @@ if let vs = dlsym(lib, "m27_sv_collect_value_patches") {
         }
         print("boxed Any native \(label)", n >= 0 ? "walk \(n)" : "refused flags \(passes)")
     }
+    var errOptNil: Error?? = nil
+    var errUnresolved: UnsafeRawPointer? = nil
+    var errPasses: UInt32 = 0
+    let errN = withUnsafePointer(to: &errOptNil) {
+        values(unsafeBitCast(Error??.self, to: UnsafeRawPointer.self), UnsafeRawPointer($0), patches, 64, &errUnresolved, 0, nil, &errPasses)
+    }
+    print("Error?? native outer nil walk \(errN)")
 } else { print("boxed Any: no libm27 value walk") }

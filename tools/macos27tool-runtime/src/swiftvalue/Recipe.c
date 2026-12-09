@@ -208,7 +208,14 @@ static int selected(reflection *r, const void *type, empty_plan *out, unsigned d
     if (kind == 0x303) {
         uint32_t flags; memcpy(&flags, (const char *)type + 8, 4);
         uint64_t tables = flags & 0xffffff, offset = (flags & 0x80000000u) ? 24 : 0;
-        if ((flags & 0x3f000000u) || (offset && (flags & 0x40000000u)) || tables > 64 ||
+        uint32_t special = flags & 0x3f000000u;
+        if (special == 0x01000000u) {
+            if (v->size != 8 || v->stride != 8 ||
+                (v->flags & 255) != 7 || v->extra < 2) return 0;
+            *out = (empty_plan){8, 0, 0};
+            return 1;
+        }
+        if (special || (offset && (flags & 0x40000000u)) || tables > 64 ||
             v->size != 8 * ((offset ? 4 : 1) + tables) || v->stride != v->size ||
             (v->flags & 255) != 7 || v->extra < 2) return 0;
         *out = (empty_plan){v->size, offset, 0};
@@ -1887,7 +1894,8 @@ static int collect_inner(reflection *r, const void *type, const unsigned char *v
         }
         uint32_t flags, protocols; memcpy(&flags,(const char *)type + 8,4); memcpy(&protocols,(const char *)type + 12,4);
         uint64_t tables = flags & 0xffffff, first = (flags & 0x80000000u) ? 32 : 8;
-        if (flags & 0x3f000000u) return 0;   /* a special representation: no rule */
+        if ((flags & 0x3f000000u) == 0x01000000u) { r->passes |= M27_SV_PASS_OWNED; return 1; } /* Error: a runtime box */
+        if (flags & 0x3f000000u) return 0;   /* other special representation: no rule */
         if (first + 8 * tables > v->size) return WRONG(r);
         /* Every protocol a Swift protocol defined in a guest image
          * (TargetExistentialTypeMetadata: kind, flags, protocol count, then

@@ -20,7 +20,8 @@ cat "$OUT/out"
 fail=0
 for e in payload "inner nil" "outer nil"; do
     for c in "AnyObject? nil" "AnyObject? NSObject" "AnyObject? Swift object" "AnyObject? tagged NSNumber" "NSObject? (control)" \
-             "Trend? nil" "Trend? up" "Trend? down" "URL? nil" "URL? live"; do
+             "Trend? nil" "Trend? up" "Trend? down" "URL? nil" "URL? live" \
+             "Error? nil" "Error? err" "Error?? outer nil" "Error?? inner nil" "Error?? err"; do
         grep -q "^$c, $e walk [0-9]" "$OUT/out" || { echo "FAIL $c, $e: not walked"; fail=1; }
     done
     grep -q "^AnyObject??, $e walk [0-9]" "$OUT/out" || { echo "FAIL nested Optional, $e: not walked"; fail=1; }
@@ -28,5 +29,6 @@ done
 for e in "outer nil" "inner nil"; do
     grep -q "^boxed Any native $e walk 0" "$OUT/out" || { echo "FAIL boxed Any native $e: not walked"; fail=1; }
 done
+grep -q "^Error?? native outer nil walk 1$" "$OUT/out" || { echo "FAIL Error?? native outer nil walk"; fail=1; }
 [ $fail = 0 ] && echo "swiftvalue: PASS" || echo "swiftvalue: FAIL"
 exit $fail
