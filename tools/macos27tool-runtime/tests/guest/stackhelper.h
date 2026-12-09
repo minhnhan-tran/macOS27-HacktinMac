@@ -35,6 +35,14 @@ long sh_wide26(long a0, long a1, long a2, long a3, long a4, long a5, long a6, lo
                long a11, long a12, long a13, long a14, long a15, long a16, long a17, long a18, long a19, long a20,
                long a21, long a22, long a23, long a24, long a25);
 
+/* 42 integer arguments: 8 in registers, 34 on the stack (x86_64 slots 0-35),
+ * past the bridge's old 24-word stack copy (e.g. SFAirDropReceive.AskRequest.init). */
+long sh_wide42(long a0, long a1, long a2, long a3, long a4, long a5, long a6, long a7, long a8, long a9, long a10,
+               long a11, long a12, long a13, long a14, long a15, long a16, long a17, long a18, long a19, long a20,
+               long a21, long a22, long a23, long a24, long a25, long a26, long a27, long a28, long a29, long a30,
+               long a31, long a32, long a33, long a34, long a35, long a36, long a37, long a38, long a39, long a40,
+               long a41);
+
 /* calls b(-5, -300, 70000, -1099511627776L, 200, 65000, -7, -2, -123456, 'z', 60000, 99) natively */
 long sh_call_mix12(sh_mix12_t b);
 /* calls b(1..8, {1.25,2.25,3.25}, {4.5,5.5,6.5}, {7.75}, {8.75}, 9.5, {10.25,11.25,12.25}, -13) natively */

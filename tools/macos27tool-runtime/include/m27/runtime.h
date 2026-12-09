@@ -172,13 +172,14 @@ typedef void (*m27_trap_fn)(m27_thread *t, uint64_t arg);
 void m27_native_call(uint64_t fn, m27_cpu *cpu, uint64_t nstack);
 /* upstream's native-call entry; it adds a ThreadSanitizer path m27 does not port */
 /* Guest stack words copied to a native callee without a signature: SysV
- * slots 0-1 take x6/x7, slots 2.. these words, so 6 + 2 + 24 = 32 integer
- * arguments. 16 was too few for WeatherKit's x86_64 code at 0x14049b
- * (26B131), which reads slot 18 as the source of a Swift value copy and
- * got a stale word (Weather / WeatherMenu SIGSEGV at addr 0). A guest stack
- * has the thread-state block mapped above it, so the window stays readable.
+ * slots 0-1 take x6/x7, slots 2.. these words, so 6 + 2 + 40 = 48 integer
+ * arguments. 24 (192 B) was too few for Sharing's SFAirDropReceive.AskRequest
+ * init (32 stack words, 256 B, all 8-byte aligned so sitepack returns 0),
+ * leaving urlItems at [sp,#0xc0]..senderAuthTag uncopied and crashing in
+ * swift_cvw_initWithCopy on uninitialized stack garbage. A guest stack has
+ * the thread-state block mapped above it, so the window stays readable.
  * bridge_x86_64.S has an unrolled fast path for exactly this count. */
-#define M27_NATIVE_STACK_WORDS 24
+#define M27_NATIVE_STACK_WORDS 40
 
 static inline __attribute__((always_inline)) void m27_native_invoke(uint64_t fn, m27_cpu *cpu, uint64_t nstack)
 {

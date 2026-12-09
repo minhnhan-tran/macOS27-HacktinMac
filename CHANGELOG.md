@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.23] - 2026-12-09
+
+### Fixed
+- `libm27.dylib`: bump `M27_NATIVE_STACK_WORDS` from 24 to 40 (320 bytes, covering up to 48 integer arguments) and have `sitepack_scan` accept aligned calls exceeding `M27_NATIVE_STACK_WORDS` (`src/swiftcc.c`), fixing stack truncation on `SFAirDropReceive.AskRequest.init(...)` (32 stack words) where `urlItems` (`Set<URL>`) at `[sp, #0xc0]` was left uncopied and crashed `swift_cvw_initWithCopy`.
+
 ## [0.6.22] - 2026-12-09
 
 ### Fixed

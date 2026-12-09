@@ -3157,7 +3157,7 @@ static int sitepack_scan(uint64_t call, uint64_t native, uint16_t off[M27_SITEPA
         j++;
     }
 #undef REFUSE
-    return packed ? n : 0;
+    return (packed || n > M27_NATIVE_STACK_WORDS) ? n : 0;
 }
 
 /* How many SysV stack slots past x6 and x7 the native function NATIVE reads (its code shows them), or -1 */
