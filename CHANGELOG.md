@@ -5,6 +5,11 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.31] - 2026-12-10
+
+### Added
+- `docs/app-sweep-2026-12-10.md`: every built-in app on the PC (runtime 0.6.28) opened and driven like a user; 55 of 65 pass, Freeform (at launch) and Reminders (sidebar clicks) crash, 8 skipped, and the background agent `findmylocateagent` crashed 9 times. Linked from the README's test results and Remaining Work.
+
 ## [0.6.30] - 2026-12-10
 
 ### Fixed
