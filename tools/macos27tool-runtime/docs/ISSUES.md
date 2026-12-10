@@ -5380,7 +5380,8 @@ bitwise-takable, because its converted copy is made with `memcpy`, which is not 
 A borrowed (guaranteed) argument is not moved: the callee may only read it, copy out of it (through the value's own
 witnesses, reading the words), and must not take, assign or destroy it. So the copy is never owned by anyone; it is
 freed with `free` after the call and the original keeps the only ownership. `genres_lend` therefore calls
-`m27_swift_borrow_shared_to_native` for every parameter that is not `GENRES_INOUT`; an `inout` value keeps the refusal.
+`m27_swift_borrow_shared_to_native` for every parameter that is not `GENRES_INOUT`; an `inout` value keeps the refusal,
+and so does an initializer's argument (0.6.34): Swift passes those owned, so the callee may take the copy.
 
 Limit: address-sensitive storage (an ObjC `weak` reference's side-table registration) is not re-registered for the
 copy. A callee that loads such a reference reads the same object pointer (the words are the same), which is right for

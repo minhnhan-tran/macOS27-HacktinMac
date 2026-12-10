@@ -1450,6 +1450,7 @@ bool m27_swift_gencall_demangled(const char *d, m27_gencall_shape *s)
     const char *name = dot + 1;
     init = ((size_t)(end - name) == 4 && !strncmp(name, "init", 4)) ||
            ((size_t)(end - name) == 17 && !strncmp(name, "__allocating_init", 17));
+    s->owned = init;
     bool type_context = memchr(d, '.', (size_t)(dot - d)) != NULL;   /* Module.Type.name, not Module.name */
     /* which names are whose: a method of a generic type or a protocol extension names its context's parameters
      * A, B... and its own A1, B1...; any other function names its own A, B... */
@@ -2080,6 +2081,18 @@ static const void *genres_param_type(genres *g, unsigned letter, unsigned how, c
 
 /* One formal argument the native function borrows (or takes inout) by address, in REG: when its nils differ it is
  * passed as a copy in the native encoding (K: its position, for the report) */
+/* An initializer (allocating fC or not fc, mangled last, before a dispatch thunk's Tj/Tq or a merged Tm):
+ * Swift passes its arguments owned, so the callee may take a lent copy */
+static bool genres_owned(const genres *g)
+{
+    if (g->gc && g->shape.owned) return true;
+    const char *s = g->sym;
+    if (!s) return false;
+    size_t n = strlen(s);
+    while (n >= 2 && s[n - 2] == 'T' && (s[n - 1] == 'j' || s[n - 1] == 'q' || s[n - 1] == 'm')) n -= 2;
+    return n >= 2 && s[n - 2] == 'f' && (s[n - 1] == 'C' || s[n - 1] == 'c');
+}
+
 static void genres_lend(genres *g, m27_cpu *c, const void *const *args, m27_genres_call *call, unsigned reg,
                         unsigned letter, unsigned how, unsigned k)
 {
@@ -2088,9 +2101,12 @@ static void genres_lend(genres *g, m27_cpu *c, const void *const *args, m27_genr
     if (!type || !*slot) return;
     m27_crit_enter();   /* the walk and its copy allocate: no guest signal on top */
     /* NULL: lent as it is. A borrowed argument is only read, so even a value that is not
-     * bitwise-takable is lent as a converted copy; an inout one is not (native code may assign it) */
-    void *copy = how == GENRES_INOUT ? m27_swift_borrow_to_native(type, (const void *)(uintptr_t)*slot)
-                                     : m27_swift_borrow_shared_to_native(type, (const void *)(uintptr_t)*slot);
+     * bitwise-takable is lent as a converted copy; an inout one is not (native code may assign it),
+     * nor an owned one (an initializer's: native code may take it) */
+    /* an initializer's arguments are owned: the callee may take the copy, so it is not shared */
+    void *copy = how == GENRES_INOUT || genres_owned(g)
+                     ? m27_swift_borrow_to_native(type, (const void *)(uintptr_t)*slot)
+                     : m27_swift_borrow_shared_to_native(type, (const void *)(uintptr_t)*slot);
     m27_crit_leave();
     const uint64_t *vw = (const uint64_t *)(uintptr_t)*((const uint64_t *)type - 1);
     uint64_t size = vw[8];   /* the value witnesses' size, flags */

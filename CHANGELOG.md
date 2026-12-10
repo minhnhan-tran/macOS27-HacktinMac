@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.34] - 2026-12-10
+
+### Fixed
+- 0.6.33 lent a converted copy of a value that is not bitwise-takable for every non-`inout` generic argument, including
+  an initializer's, which Swift passes owned: the callee may take (move) it, and a `memcpy`'d copy is not a valid move
+  of such a value. `genres_lend` now keeps the refusal for initializers (`m27_gencall_shape.owned`, or a symbol whose
+  last mangled operator is `fC`/`fc`).
+
 ## [0.6.33] - 2026-12-10
 
 ### Fixed

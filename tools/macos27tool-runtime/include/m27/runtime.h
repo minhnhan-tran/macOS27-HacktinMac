@@ -594,6 +594,7 @@ typedef struct {
     uint8_t nmeta;                                        /* formal metatype parameters A.Type: */
     struct { uint8_t reg, letter; } meta[4];              /* each must hold A's metadata */
     uint8_t ctx_generic, nown, fnvalue, assoc_opt;
+    uint8_t owned;                                        /* an initializer: its arguments are owned (consumed) */
     char assoc[32];
 } m27_gencall_shape;
 #define M27_GC_OWN 0x80
