@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.36] - 2026-12-10
+
+### Fixed
+- `releases/runtime-files.txt`: 0.6.35 rewrote the list and dropped its four blank group separators; restored, with the
+  two new entries (Coherence unit source, `tools/m27-units-build`) appended.
+
 ## [0.6.35] - 2026-12-10
 
 ### Added
