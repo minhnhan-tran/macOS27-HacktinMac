@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.42] - 2026-12-10
+
+### Fixed
+- `docs/commands.md`: the command index linked to `#m27-…` anchors left over from the hao→m27 rename, so none of its
+  10 links worked; they now point at the `macOS27Tool …` headings. The index also lists `copy-esp` (added in 0.6.9).
+- README Remaining Work: the hardware-validation item still listed the `findmylocateagent` / `searchpartyuseragent`
+  crashes as open; they are fixed (0.6.39), and it points at the Find My item for the jetsam kills.
+- README Remaining Work: Continuity Camera links the Bluetooth forks (`minhnhan-tran/IntelBluetoothFirmware` `75cfdc1e`:
+  IntelBTPatcher 2.6.4 / IntelBluetoothFirmware 2.5.0; `minhnhan-tran/BlueToolFixup-FixA2DP-BLE` `79a7d6f4`: BlueToolFixup
+  2.7.7) against the image's upstream pins (2.4.0, BrcmPatchRAM 2.7.2), notes that IntelBTPatcher 2.6.3+ carries the
+  channel 40→37 fix itself, and that the `ibt-chanfix` daemon's source is in neither fork. Analog audio and RX 580
+  media/OpenGL/OpenCL work on the PC; only the recipes' `validated` flags are left.
+
 ## [0.6.41] - 2026-12-10
 
 ### Changed

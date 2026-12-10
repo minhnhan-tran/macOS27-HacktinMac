@@ -6,16 +6,17 @@ and macOS versions; `macOS27Tool help --all` adds the developer commands; `macOS
 
 | Command | Runs on | What it does |
 |---|---|---|
-| [`verify-release`](#m27-verify-release) | anywhere | checks a release is the one the project signed: run it before `create-installer` |
-| [`create-installer`](#m27-create-installer) | any Mac on its own macOS | makes the USB installer (asks for your password to write the drive) |
-| [`install`](#m27-install) | the USB installer's Recovery | installs macOS 27 on this Mac |
-| [`doctor`](#m27-doctor) | any Mac on its own macOS | checks this Mac is ready to make the USB installer (new in v0.0.2) |
-| [`status`](#m27-status) | anywhere | one screen about macOS27Tool on this Mac (new in v0.0.2) |
-| [`report`](#m27-report) | anywhere | one file with what a developer needs, for a GitHub issue |
-| [`verify`](#m27-verify) | a Mac with macOS27Tool | checks every installed pack file against its manifest |
-| [`explain`](#m27-explain) | a Mac with macOS27Tool, or the Mac that made the installer | where a file comes from and every edit to it |
-| [`run`](#m27-run) | a Mac with macOS27Tool | runs an ARM program with the runtime's diagnostics (new in v0.0.2) |
-| [`aot`](#m27-aot) | a Mac with macOS27Tool | the runtime's ahead-of-time caches (new in v0.0.2) |
+| [`verify-release`](#macos27tool-verify-release) | anywhere | checks a release is the one the project signed: run it before `create-installer` |
+| [`create-installer`](#macos27tool-create-installer) | any Mac on its own macOS | makes the USB installer (asks for your password to write the drive) |
+| [`install`](#macos27tool-install) | the USB installer's Recovery | installs macOS 27 on this Mac |
+| [`copy-esp`](#macos27tool-copy-esp) | the installed Mac (USB installer plugged in), or the USB installer's Recovery | copies the stick's OpenCore EFI onto the internal disk's empty EFI partition and makes it the start-up disk |
+| [`doctor`](#macos27tool-doctor) | any Mac on its own macOS | checks this Mac is ready to make the USB installer (new in v0.0.2) |
+| [`status`](#macos27tool-status) | anywhere | one screen about macOS27Tool on this Mac (new in v0.0.2) |
+| [`report`](#macos27tool-report) | anywhere | one file with what a developer needs, for a GitHub issue |
+| [`verify`](#macos27tool-verify) | a Mac with macOS27Tool | checks every installed pack file against its manifest |
+| [`explain`](#macos27tool-explain) | a Mac with macOS27Tool, or the Mac that made the installer | where a file comes from and every edit to it |
+| [`run`](#macos27tool-run) | a Mac with macOS27Tool | runs an ARM program with the runtime's diagnostics (new in v0.0.2) |
+| [`aot`](#macos27tool-aot) | a Mac with macOS27Tool | the runtime's ahead-of-time caches (new in v0.0.2) |
 
 A command started where it doesn't belong stops and says where it runs (exit code 5).
 
