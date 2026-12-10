@@ -1,0 +1,20 @@
+#!/bin/bash
+# m27-units-build OUTDIR [SRCDIR]: builds every interface unit source SRCDIR/<uuid>.tsv
+# (default releases/units/26B131) into OUTDIR/<uuid> with tools/m27_ifunit.py write, then checks it.
+# OUTDIR is what m27-image-payload --units takes (docs/stick-update.md), which also checks that each
+# unit names an image of the x86_64 cache.
+set -euo pipefail
+H=$(cd "$(dirname "$0")/.." && pwd)
+[ $# -ge 1 ] || { echo "usage: m27-units-build OUTDIR [SRCDIR]" >&2; exit 2; }
+OUT=$1 SRC=${2:-$H/releases/units/26B131}
+mkdir -p "$OUT"
+n=0
+for s in "$SRC"/*.tsv; do
+    [ -e "$s" ] || continue
+    u=$(basename "$s" .tsv)
+    [[ "$u" =~ ^[0-9a-f]{32}$ ]] || { echo "m27-units-build: $s: not named <uuid>.tsv (32 lowercase hex digits)" >&2; exit 1; }
+    python3 -I "$H/tools/m27_ifunit.py" write "$OUT/$u" --uuid "$u" "$s"
+    python3 -I "$H/tools/m27_ifunit.py" check "$OUT/$u" --uuid "$u" >/dev/null
+    n=$((n + 1))
+done
+echo "m27-units-build: $n units in $OUT"

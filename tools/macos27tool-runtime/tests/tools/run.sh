@@ -195,6 +195,10 @@ else bad "m27-runtime-on-mac --install-live: $(tail -15 "$d/live.log")"; fi
 if python3 -I "$here/test_install_overlay.py" >"$d/overlay.log" 2>&1; then
     pass "m27-install.py --overlay/--installed: $(grep '^Ran' "$d/overlay.log") (same files as --install-live, flags kept, refusals leave no folder)"
 else bad "m27-install.py --overlay/--installed: $(tail -15 "$d/overlay.log")"; fi
+# --- tools/m27-units-build: the shipped interface unit sources (releases/units/26B131) build and check
+if "$here/../../tools/m27-units-build" "$d/units" >"$d/units.log" 2>&1 && [ -n "$(ls "$d/units")" ]; then
+    pass "shipped interface units build: $(tail -1 "$d/units.log")"
+else bad "m27-units-build: $(tail -5 "$d/units.log")"; fi
 # --- tools/m27_ifunit.py match: each interface unit names an image of the x86_64 cache (m27-image-payload --units)
 if python3 -I "$here/test_ifunit_match.py" >"$d/ifmatch.log" 2>&1; then
     pass "interface units against the x86_64 cache: $(grep '^Ran' "$d/ifmatch.log") (another library's or another name's unit refused)"

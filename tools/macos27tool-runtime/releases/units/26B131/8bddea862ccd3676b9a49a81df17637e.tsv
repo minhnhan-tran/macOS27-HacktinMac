@@ -1,0 +1,7 @@
+# Coherence.framework (x86_64, 26B131, LC_UUID 8bddea86-2ccd-3676-b9a4-9a81df17637e): Data? fileSignature arguments
+# whose nil differs (arm64 0xf000.. vs x86_64 0xff00..; kind D rewrites only an exact nil). Freeform aborted at launch
+# with "File signature must be 4-bytes long" without it. Built by tools/m27-units-build.
+# Coherence.Capsule.serializedData(_:version:allowedAppFormats:fileSignature:) -> Data: fileSignature (Data?) in x3/x4
+_$s9Coherence7CapsuleV14serializedData_7version17allowedAppFormats13fileSignature10Foundation0D0VAA9CRContextC_AA16CRCodableVersionOSays5Int16VGSgAJSgtKF	TYPED	D	-	-	.---d+	-
+# Capsule.init(serializedData:allowedAppFormats:fileSignature:): serializedData Data x0/x1, allowedAppFormats x2, fileSignature (Data?) x3/x4
+_$s9Coherence7CapsuleV14serializedData17allowedAppFormats13fileSignatureACyxG10Foundation0D0V_Says5Int16VGSgAJSgtKcfC	TYPED	D	-	-	.---d+	-

@@ -36,14 +36,17 @@ hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint /tmp/m27-ro
 hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint /tmp/m27-os "$U/os.dmg"
 hdiutil attach -readonly -nobrowse -noverify -noautoopen -mountpoint /tmp/m27-app "$U/app.dmg"
 A=store/artifacts/m27-runtime-26B131-$(date +%Y%m%d)-$H; mkdir -p $A
+/tmp/m27-wt-$H/tools/macos27tool-runtime/tools/m27-units-build $A/units-26B131   # releases/units/26B131/*.tsv
 tools/macos27tool-runtime/tools/m27-image-payload --require-dyld-fix \
     --x86-cache /tmp/m27-rosetta/System/Library/dyld --cryptex OS=/tmp/m27-os --cryptex App=/tmp/m27-app \
+    --units $A/units-26B131 \
     --source /tmp/m27-wt-$H/tools/macos27tool-runtime $A/payload /tmp/m27-fs26 > $A/build.log 2>&1; echo rc=$? >> $A/build.log
 for m in fs26 rosetta os app; do hdiutil detach /tmp/m27-$m; done; git worktree remove /tmp/m27-wt-$H
 ```
 
 Check `$A/payload/build.json`: `m27_commit` is HEAD, `m27_dirty` is false, `mode` is `embed` and `x86_cache_uuid` is
-set. `$A/payload/embed/manifest.json`'s `required` must be `["sbin/launchd", "usr/libexec/xpcproxy"]` and its `files`
+set, and `$A/payload/root/usr/lib/m27/if/` holds one file per `releases/units/26B131/*.tsv` (the interface units:
+Freeform needs Coherence's). `$A/payload/embed/manifest.json`'s `required` must be `["sbin/launchd", "usr/libexec/xpcproxy"]` and its `files`
 list hundreds of programs (26B131: 961, 24 of them in the OS cryptex). `build.log` should end `rc=0`, and its trust
 line should match the last payload's (26B131: `1131 of 1133 programs`).
 

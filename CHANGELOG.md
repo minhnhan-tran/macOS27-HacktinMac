@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.35] - 2026-12-10
+
+### Added
+- The runtime payload ships interface units: `releases/units/26B131/<uuid>.tsv` (sources, listed in
+  `releases/runtime-files.txt`) are built by the new `tools/m27-units-build OUTDIR` and passed to
+  `m27-image-payload --units` (docs/stick-update.md), which installs them as `/usr/lib/m27/if/<uuid>`. The first is
+  Coherence's (`8bddea86…`): kind `D` for the `fileSignature: Data?` argument of `Capsule.serializedData(_:version:allowedAppFormats:fileSignature:)`
+  and `Capsule.init(serializedData:allowedAppFormats:fileSignature:)`, whose nil differs between arm64 and x86_64.
+  Without it Freeform aborts at launch ("File signature must be 4-bytes long"); with it (tested on the PC) Freeform opens.
+  `tests/tools/run.sh` checks that the shipped unit sources build.
+
 ## [0.6.34] - 2026-12-10
 
 ### Fixed
