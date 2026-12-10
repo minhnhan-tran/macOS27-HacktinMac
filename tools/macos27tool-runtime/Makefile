@@ -293,7 +293,7 @@ unit: $(B)/test_round16 $(B)/test_helper_descriptor $(B)/test_jit_vector $(B)/te
 	timeout -s KILL 30 $(B)/test_ioreg
 	timeout -s KILL 120 $(B)/test_round16
 	timeout -s KILL 90 $(B)/test_helper_descriptor
-	timeout -s KILL 240 $(B)/test_jit_vector
+	timeout -s KILL 900 $(B)/test_jit_vector
 	$(B)/test_imm_cond
 	timeout -s KILL 120 $(B)/test_gmap
 	timeout -s KILL 60 $(B)/test_typememo

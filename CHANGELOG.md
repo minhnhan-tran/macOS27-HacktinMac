@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.38] - 2026-12-10
+
+### Fixed
+- `make test` (runtime) failed in `unit`: the interface-unit fuzz seeds (`tests/fuzz/corpus/ifunit/all`, `many`,
+  `corpus/fat/regress-ifunit-name-not-utf8`) still began with the pre-rename magic `HAOIF01`, so `test_ifunit` rejected
+  every seed ("not a m27 interface unit", 66 failures); they now carry `M27IF01` (130 checks pass). `test_jit_vector`
+  (1.25 M cases, 350 s on the M3 Max under load) gets 900 s instead of 240 s.
+
 ## [0.6.37] - 2026-12-10
 
 ### Fixed
