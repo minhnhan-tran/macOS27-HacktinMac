@@ -5369,3 +5369,20 @@ the 2 for a String's object and retains it.
   `guest/aggspi6` and `make aot bridgetest forktest jitlocktest async-contract-test legacy-dyld-test` pass. `make test` from the
   working tree whose path holds a space fails `aot`/`bridgetest`/`forktest` link and AOT paths, with or without this change, and
   `test_jit_vector` takes ~277 s on the M3 Max against its 240 s alarm.
+
+## A borrowed value that is not bitwise-takable is lent as a converted copy (0.6.33)
+
+Freeform aborted with "lent value needs conversion and cannot be borrowed as a copy" for `Freeform.CRLBoardEntity`
+(120 B, value witness flags `0x3130007`: not bitwise-takable, not bitwise-borrowable, not inline, not POD), lent by guest
+code to a native generic function (`genres_lend`). `m27_swift_borrow_to_native` refused every value that is not
+bitwise-takable, because its converted copy is made with `memcpy`, which is not a valid way to *move* such a value.
+
+A borrowed (guaranteed) argument is not moved: the callee may only read it, copy out of it (through the value's own
+witnesses, reading the words), and must not take, assign or destroy it. So the copy is never owned by anyone; it is
+freed with `free` after the call and the original keeps the only ownership. `genres_lend` therefore calls
+`m27_swift_borrow_shared_to_native` for every parameter that is not `GENRES_INOUT`; an `inout` value keeps the refusal.
+
+Limit: address-sensitive storage (an ObjC `weak` reference's side-table registration) is not re-registered for the
+copy. A callee that loads such a reference reads the same object pointer (the words are the same), which is right for
+the call's duration; one that compares the value's address with the original sees a different address (inferred
+harmless: Swift does not expose a borrowed value's address).

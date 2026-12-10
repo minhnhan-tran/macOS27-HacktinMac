@@ -41,6 +41,9 @@ bool m27_swift_native_result_to_guest(const void *type, void *value);
  * call: NULL to lend it as it is, else a copy with its nils in the native
  * encoding to lend instead (free it after the call). */
 void *m27_swift_borrow_to_native(const void *type, const void *value);
+/* the same for a borrowed (guaranteed) argument the callee only reads: also lends a converted copy
+ * of a value that is not bitwise-takable (swiftvalue.c borrow_to_native) */
+void *m27_swift_borrow_shared_to_native(const void *type, const void *value);
 /* After a guest call of swift_cvw_initStructMetadataWithLayoutString laid
  * out the guest struct METADATA from its N FIELDS (TAGS): its extra
  * inhabitant count set to arm64's, which the guest's compiled witnesses

@@ -95,3 +95,24 @@ if let vs = dlsym(lib, "m27_sv_collect_value_patches") {
         print("Titles? native \(label)", n >= 0 ? "walk \(n)" : "refused flags \(ps)")
     }
 } else { print("boxed Any: no libm27 value walk") }
+
+// A borrowed value that is not bitwise-takable (a weak reference, as in Freeform's CRLBoardEntity)
+// with an outer nil to convert: lent as a converted copy, the original untouched.
+final class WeakOwner {}
+struct WeakTitles { weak var owner: WeakOwner?; var titles: Titles? }
+typealias Borrow = @convention(c) (UnsafeRawPointer, UnsafeRawPointer) -> UnsafeMutableRawPointer?
+if let bs = dlsym(lib, "m27_swift_borrow_shared_to_native") {
+    let borrow = unsafeBitCast(bs, to: Borrow.self)
+    let box = WeakOwner()
+    var v = WeakTitles(owner: box, titles: Titles?.none)
+    let md = unsafeBitCast(WeakTitles.self, to: UnsafeRawPointer.self)
+    let off = MemoryLayout<WeakTitles>.offset(of: \WeakTitles.titles)!
+    withUnsafeMutableBytes(of: &v) { b in b.storeBytes(of: UInt64(1), toByteOffset: off + 8, as: UInt64.self) }  // the guest's nil
+    let copy = withUnsafePointer(to: &v) { borrow(md, UnsafeRawPointer($0)) }
+    let word = copy.map { $0.load(fromByteOffset: off + 8, as: UInt64.self) }
+    let orig = withUnsafeBytes(of: &v) { $0.load(fromByteOffset: off + 8, as: UInt64.self) }
+    print("borrow shared weak:", copy == nil ? "none" : "copy word \(word!) original \(orig)")
+    withUnsafeMutableBytes(of: &v) { b in b.storeBytes(of: UInt64(2), toByteOffset: off + 8, as: UInt64.self) }  // back to native nil
+    free(copy)
+    print("borrow shared weak owner kept:", v.owner === box)
+}

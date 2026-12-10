@@ -5,6 +5,17 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.33] - 2026-12-10
+
+### Fixed
+- Freeform aborted about 25 s after launch: "lent value needs conversion and cannot be borrowed as a copy" for
+  `Freeform.CRLBoardEntity` (120 B, not bitwise-takable: it holds address-sensitive storage such as a weak reference),
+  lent by guest code to a native generic function. A borrowed (guaranteed) argument is only read by the callee, so
+  `genres_lend` now lends even such a value as a converted copy (`m27_swift_borrow_shared_to_native`); an `inout` one
+  is still refused, as native code may assign it. Verified on the PC with the Coherence interface unit for
+  `fileSignature: Data?` installed: Freeform opens, and its menus, sidebar and canvas take clicks.
+  `host/swiftvalue` lends a value holding a weak reference and an outer nil.
+
 ## [0.6.32] - 2026-12-10
 
 ### Changed

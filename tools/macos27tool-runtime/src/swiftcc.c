@@ -2087,7 +2087,10 @@ static void genres_lend(genres *g, m27_cpu *c, const void *const *args, m27_genr
     uint64_t *slot = &c->x[reg];
     if (!type || !*slot) return;
     m27_crit_enter();   /* the walk and its copy allocate: no guest signal on top */
-    void *copy = m27_swift_borrow_to_native(type, (const void *)(uintptr_t)*slot);   /* NULL: lent as it is */
+    /* NULL: lent as it is. A borrowed argument is only read, so even a value that is not
+     * bitwise-takable is lent as a converted copy; an inout one is not (native code may assign it) */
+    void *copy = how == GENRES_INOUT ? m27_swift_borrow_to_native(type, (const void *)(uintptr_t)*slot)
+                                     : m27_swift_borrow_shared_to_native(type, (const void *)(uintptr_t)*slot);
     m27_crit_leave();
     const uint64_t *vw = (const uint64_t *)(uintptr_t)*((const uint64_t *)type - 1);
     uint64_t size = vw[8];   /* the value witnesses' size, flags */

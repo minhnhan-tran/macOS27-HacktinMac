@@ -32,6 +32,8 @@ for e in "outer nil" "inner nil"; do
 done
 grep -q "^Error?? native outer nil walk 1$" "$OUT/out" || { echo "FAIL Error?? native outer nil walk"; fail=1; }
 # expandedOfferTitles' result: its nil (word 1 = 2 on x86_64) is one patch for the guest
+grep -q "^borrow shared weak: copy word 2 original 1$" "$OUT/out" || { echo "FAIL borrow shared weak"; fail=1; }
+grep -q "^borrow shared weak owner kept: true$" "$OUT/out" || { echo "FAIL borrow shared weak owner"; fail=1; }
 grep -q "^Titles? native nil walk 1$" "$OUT/out" || { echo "FAIL Titles? native nil walk"; fail=1; }
 # a String? nil inside the tuple is one more site each: (nil, nil) has two, ("Get", nil) one
 grep -q "^Titles? native nils walk 2$" "$OUT/out" || { echo "FAIL Titles? native nils walk"; fail=1; }

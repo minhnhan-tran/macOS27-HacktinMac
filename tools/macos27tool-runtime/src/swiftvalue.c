@@ -1954,7 +1954,12 @@ void m27_swift_witness_probe(m27_thread *t, uint64_t pc)
  * the call. The guest's own value is never written. A copy is a valid borrow
  * only for a bitwise-takable value of at most 16-byte alignment; any other is
  * lent as the guest wrote it, as is one the walk cannot prove. */
-void *m27_swift_borrow_to_native(const void *type, const void *value)
+/* SHARED: VALUE is a borrowed (guaranteed) argument, so the callee only reads it during the call:
+ * it may copy out of it, never take, assign or destroy it. A copy of a value that is not
+ * bitwise-takable (address-sensitive storage, such as an ObjC weak reference: Freeform's
+ * CRLBoardEntity) is then lent as well: its words are read through, never registered, taken or
+ * destroyed, and the bytes are freed after the call, so the original keeps the only ownership. */
+static void *borrow_to_native(const void *type, const void *value, bool shared)
 {
     if (m27_opt.no_swift_values || !type || !value) return NULL;
     m27_swift_witness_setup();
@@ -1969,7 +1974,7 @@ void *m27_swift_borrow_to_native(const void *type, const void *value)
     if (m27_opt.bridge_check)
         fprintf(M27_DIAG,"m27: Swift value lent to native metadata=%p patches=%d changed=%u\n",type,w.count,changed);
     if (w.count <= 0 || !changed) return NULL;   /* its nils already the native encoding: identical */
-    if ((v->flags & 0x00100000) || (v->flags & 0xff) > 15 || !v->size) {   /* not bitwise-takable, alignment */
+    if ((!shared && (v->flags & 0x00100000)) || (v->flags & 0xff) > 15 || !v->size) {   /* not bitwise-takable, alignment */
         decline(type,"lent value needs conversion and cannot be borrowed as a copy",NULL,NULL,type,0,0);
         return NULL;
     }
@@ -1977,8 +1982,13 @@ void *m27_swift_borrow_to_native(const void *type, const void *value)
     if (!copy) { decline(type,"scratch allocation",NULL,NULL,type,0,0); return NULL; }
     memcpy(copy,value,(size_t)v->size);
     witness_encode(copy,&w);
+    if (shared && (v->flags & 0x00100000) && m27_opt.bridge_check)
+        fprintf(M27_DIAG,"m27: Swift value lent to native metadata=%p: a borrowed copy of a value that is not bitwise-takable\n",type);
     return copy;
 }
+
+void *m27_swift_borrow_to_native(const void *type, const void *value) { return borrow_to_native(type,value,false); }
+void *m27_swift_borrow_shared_to_native(const void *type, const void *value) { return borrow_to_native(type,value,true); }
 
 /* swift_dynamicCast from guest code (an unspecialized `x as? T`): the native
  * runtime reads the source with its own witnesses and writes the destination
