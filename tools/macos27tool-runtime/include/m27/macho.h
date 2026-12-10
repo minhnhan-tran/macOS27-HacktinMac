@@ -140,6 +140,8 @@ struct m27_image {
 #define M27_ISLAND_SLOT 32
 #define M27_ISLAND_DYN_SLOTS 1024
 extern bool m27_island_reserve;
+/* Where the loader reports island room it had to place away from an image (the runtime sets its log) */
+extern void (*m27_island_note)(const char *fmt, ...) __attribute__((format(printf, 1, 2)));
 /* the bytes of island room for an image with nfstarts_bound function starts at most */
 uint64_t m27_island_room(uint64_t nfstarts_bound);
 

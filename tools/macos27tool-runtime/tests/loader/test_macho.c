@@ -1048,6 +1048,44 @@ int main(int argc, char **argv)
         }
     }
 
+    /* a PIE image with Swift metadata, loaded with island room reserved, gets that room right after its image (one
+     * MAP_JIT mapping, so a map that does not honour hints for MAP_JIT cannot move the room out of rel32 reach) */
+    FRESH();
+    {
+        size_t o = find_cmd(d, LC_SEGMENT_64, "__TEXT") + 72;
+        uint32_t ns = rd32(d, find_cmd(d, LC_SEGMENT_64, "__TEXT") + 64);
+        bool renamed = false;
+        for (uint32_t k = 0; k < ns && !renamed; k++, o += 80)
+            if (!strcmp((const char *)d + o, "__cstring")) { memset(d + o, 0, 16); memcpy(d + o, "__swift5_types", 14); renamed = true; }
+        char path[1100], err[512];
+        snprintf(path, sizeof path, "%s/case.bin", scratch);
+        int fd = open(path, O_WRONLY | O_CREAT | O_TRUNC, 0644);
+        if (write(fd, d, n) != (ssize_t)n) exit(2);
+        close(fd);
+        m27_island_reserve = true;
+        bool ok = renamed;
+        for (int rep = 0; rep < 8 && ok; rep++) {
+            /* other MAP_JIT mappings first: the room must still follow the image */
+            void *other = mmap(NULL, 1 << 20, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_JIT, -1, 0);
+            m27_image *img = m27_load_image(path, resolver, err, sizeof err);
+            ok = img && img->is_pie && img->isl_lo == img->base + img->vmsize && img->isl_hi > img->isl_lo &&
+                 img->isl_next == img->isl_lo;
+            if (ok) {
+                /* writable until its first entry; the image part is not */
+                *(volatile uint8_t *)(uintptr_t)img->isl_lo = 0xc3;
+                ok = *(volatile uint8_t *)(uintptr_t)img->isl_lo == 0xc3;
+            }
+            if (!ok) printf("  rep %d: img %p base %#llx vmsize %#llx isl [%#llx, %#llx) %s\n", rep, (void *)img,
+                            img ? (unsigned long long)img->base : 0, img ? (unsigned long long)img->vmsize : 0,
+                            img ? (unsigned long long)img->isl_lo : 0, img ? (unsigned long long)img->isl_hi : 0, img ? "" : err);
+            if (img) m27_unload_image(img);
+            if (other != MAP_FAILED) munmap(other, 1 << 20);
+        }
+        m27_island_reserve = false;
+        printf("%s Swift PIE image gets its island room right after it\n", ok ? "PASS" : "FAIL");
+        ok ? passes++ : fails++;
+    }
+
     /* the descriptor never leaks into children */
     FRESH();
     {

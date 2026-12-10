@@ -912,6 +912,7 @@ static int run_guest(const char *path, int fd, int entry, int argc, char **argv,
     m27_phase("jit");
     /* images with Swift metadata are mapped with room for their island entries (macho.c) */
     m27_island_reserve = !m27_opt.no_swift_thunks && m27_have_thunks();
+    m27_island_note = m27_log_line;
     /* generated thunk pairs: before the main image sets library validation */
     m27_thunks_init();
     m27_native_preload_init(path);  /* per-program native libraries, same constraint */

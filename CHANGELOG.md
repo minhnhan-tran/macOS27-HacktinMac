@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.39] - 2026-12-10
+
+### Fixed
+- `searchpartyuseragent` (and `findmylocateagent`) crashed around boot in `swift_unknownObjectRetain`, inside native
+  `FindMyServerInteraction` async code entered from a guest witness. When it crashed, the agent's main executable had no
+  islands ("no island within 2 GB … room not reserved at load"), so all of its Swift entries (16771) took the NX-fault path.
+  The loader reserved the island room as a separate hinted `MAP_JIT` mmap after the image, and in some processes at boot
+  that mapping landed far away (~2.5 GB below the image, out of rel32 reach). A Swift PIE image and its island room are
+  now one `MAP_JIT` mapping, with the image part turned back into an ordinary reservation (`src/macho.c`). If that fails,
+  `map_island_room` tries other in-reach addresses and logs where the room went (`m27_island_note`). New `test_macho`
+  case: a Swift PIE image gets its room right after it.
+  On m27pc, after a reboot, no agent logged a missing island or a host fault. In a 30-minute window with Find My open,
+  `searchpartyuseragent` kept one pid, with no crash reports and no ReportCrash lines.
+
 ## [0.6.38] - 2026-12-10
 
 ### Fixed

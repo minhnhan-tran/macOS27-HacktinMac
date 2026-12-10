@@ -948,6 +948,7 @@ bool m27_image_sealed_cas(uint64_t a, uint64_t expected, uint64_t desired)
 }
 
 bool m27_island_reserve;
+void (*m27_island_note)(const char *fmt, ...);
 
 uint64_t m27_island_room(uint64_t n)
 {
@@ -965,15 +966,41 @@ static bool island_reach(uint64_t a, uint64_t size, uint64_t lo, uint64_t hi)
 /* The island room of an image mapped at [base, base+vmsize): executable memory (MAP_JIT: x86_64 macOS gives
  * no MAP_FIXED with it, so the room is asked for by address, at the free range at its end that the caller
  * reserved or that follows a fixed image, and checked). Leaves img->isl_* zero when it gets none. */
+/* One try at island room near hint: read/write, not executable, until its first entry makes it a W^X
+ * region (jit.c m27_wx_region). 0 when the kernel gave none or gave it out of reach. */
+static uint64_t island_room_at(const m27_image *img, uint64_t hint, uint64_t room, int *err, uint64_t *got)
+{
+    void *p = mmap((void *)(uintptr_t)hint, room, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_JIT, -1, 0);
+    if (p == MAP_FAILED) { *err = errno; return 0; }
+    *got = (uint64_t)(uintptr_t)p;
+    if (!island_reach((uint64_t)(uintptr_t)p, room, img->base, img->base + img->vmsize)) { munmap(p, room); *err = 0; return 0; }
+    return (uint64_t)(uintptr_t)p;
+}
+
 static void map_island_room(m27_image *img, uint64_t room, bool reserved)
 {
-    uint64_t at = img->base + img->vmsize;
+    uint64_t at = img->base + img->vmsize, p, got = 0, first = 0;
+    int err = 0, err0;
     if (reserved) munmap((void *)(uintptr_t)at, room);
-    /* read/write, not executable, until its first entry makes it a W^X region (jit.c m27_wx_region) */
-    void *p = mmap((void *)(uintptr_t)at, room, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_JIT, -1, 0);
-    if (p == MAP_FAILED) return;
-    if (!island_reach((uint64_t)(uintptr_t)p, room, img->base, img->base + img->vmsize)) { munmap(p, room); return; }
-    img->isl_lo = img->isl_next = (uint64_t)(uintptr_t)p;
+    if ((p = island_room_at(img, at, room, &err, &got))) goto got;
+    err0 = err, first = got;
+    /* The range just released can be taken before the hinted mmap gets it (another thread maps memory in
+     * between; seen at boot, when searchpartyuseragent then sent all its Swift entries down the NX-fault
+     * path and crashed). Any room within reach of the image does: try further above it, then below. */
+    uint64_t step = room > (64ull << 20) ? room : 64ull << 20;
+    for (int k = 1; k <= 20 && !p; k++) {
+        p = island_room_at(img, at + (uint64_t)k * step, room, &err, &got);
+        if (!p && img->base > (uint64_t)k * step + room && img->base - (uint64_t)k * step - room >= 0x100000000ull)
+            p = island_room_at(img, img->base - (uint64_t)k * step - room, room, &err, &got);
+    }
+    if (m27_island_note)
+        m27_island_note("%s: island room (%#llx bytes) not at the image's end %#llx (%s%s%#llx); %s, last %s at %#llx\n",
+                        strrchr(img->path, '/') ? strrchr(img->path, '/') + 1 : img->path, (unsigned long long)room, (unsigned long long)at,
+                        err0 ? strerror(err0) : "given", err0 ? " " : " ", (unsigned long long)first,
+                        p ? "placed further away, within reach" : "none within reach", err ? strerror(err) : "given", (unsigned long long)got);
+    if (!p) return;
+got:
+    img->isl_lo = img->isl_next = p;
     img->isl_hi = img->isl_lo + room;
 }
 
@@ -1315,7 +1342,24 @@ static m27_image *load_image(const char *path, int fd, m27_resolver resolve, m27
     img->identity_ranges = calloc((size_t)nseg, sizeof *img->identity_ranges);
     if (!img->identity_ranges) ERR("%s: no memory for mapped segment ranges", path);
     uint64_t room = m27_island_reserve && swift && !map_only ? m27_island_room(fstarts_bound) : 0;
-    void *region = img->is_pie ? mmap(NULL, img->vmsize + room, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0) : MAP_FAILED;
+    /* The island room is MAP_JIT, and some processes' maps ignore an address hint for a MAP_JIT mapping
+     * (searchpartyuseragent and identityservicesd at boot got theirs ~2.5 GB below the image, out of rel32
+     * reach, so every Swift entry took the NX-fault path and searchpartyuseragent/findmylocateagent
+     * crashed). So take image and room as one MAP_JIT mapping wherever the kernel puts it and turn the image
+     * part back into an ordinary reservation; MAP_FIXED cannot be combined with MAP_JIT. */
+    void *region = MAP_FAILED;
+    bool room_mapped = false;
+    if (img->is_pie && room) {
+        region = mmap(NULL, img->vmsize + room, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANON | MAP_JIT, -1, 0);
+        if (region != MAP_FAILED &&
+            mmap(region, img->vmsize, PROT_NONE, MAP_PRIVATE | MAP_ANON | MAP_FIXED, -1, 0) != region) {
+            munmap(region, img->vmsize + room);
+            region = MAP_FAILED;
+        }
+        room_mapped = region != MAP_FAILED;
+    }
+    if (region == MAP_FAILED && img->is_pie)
+        region = mmap(NULL, img->vmsize + room, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
     if (region == MAP_FAILED && img->is_pie && room) {
         room = 0;
         region = mmap(NULL, img->vmsize, PROT_NONE, MAP_PRIVATE | MAP_ANON, -1, 0);
@@ -1332,7 +1376,11 @@ static m27_image *load_image(const char *path, int fd, m27_resolver resolve, m27
         img->identity_ranges[q][0] = segs[k].vmaddr + img->slide;
         img->identity_ranges[q][1] = img->identity_ranges[q][0] + segs[k].vmsize;
     }
-    if (room) map_island_room(img, room, img->is_pie);
+    if (room_mapped) {
+        img->isl_lo = img->isl_next = img->base + img->vmsize;
+        img->isl_hi = img->isl_lo + room;
+    } else if (room)
+        map_island_room(img, room, img->is_pie);
     /* M27_CODE_ALIAS: m27 reads the code segments from a second mapping of the file (m27/code.h) */
     if (m27_code_alias_wanted() && !m27_code_alias_reserve(img))
         ERR("%s: reserve %#llx bytes for the code alias: %s", path, (unsigned long long)img->vmsize, strerror(errno));
