@@ -7,7 +7,8 @@
 #    (AppSubscriptions UserSubscriptionContextData.init's shape: four constant Int32 zeros in one
 #    `stp xzr, xzr, [sp, #-32]!`, then an indirect Offer?, the values encoded by the native
 #    JSONEncoder inside a guest Codable value), and pair0, pair16, quad, whose constant Bools LLVM
-#    merges into one strh or str w, and method (
+#    merges into one strh or str w, pairodd (RemindersUICore ListInfo.init's shape: the merged pair at an
+#    odd offset, one sturh), and method (
 #    an open class's method through its dispatch thunk, which reads no stack itself; the
 #    implementation its method descriptor names does), with nil String? and [String]? arguments the compiler
 #    stores from a zeroed SIMD register (`stp q0, q0`, `stur q0`) among the merged Bool? stores.
@@ -115,6 +116,7 @@ sitepack spill take
 sitepack encode take
 sitepack pair0 take
 sitepack pair16 take
+sitepack pairodd take
 sitepack quad take
 sitepack method take
 stackpack mixed take

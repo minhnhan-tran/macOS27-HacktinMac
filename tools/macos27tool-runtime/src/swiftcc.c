@@ -3130,8 +3130,12 @@ static int sitepack_scan(uint64_t call, uint64_t native, uint16_t off[M27_SITEPA
     for (int s = 0; j < n; s++) {
         if (s == ns) REFUSE("fewer stores than the callee's stack arguments (a merged store?)");
         unsigned at = (unsigned)st[s].off, w = st[s].w;
-        if ((w != 1 && w != 2 && w != 4 && w != 8) || at % w) REFUSE("a store not naturally aligned");
+        if (w != 1 && w != 2 && w != 4 && w != 8) REFUSE("a store not naturally aligned");
         uint8_t r = shown ? u.width[j + 2] : 0;
+        /* A store of several narrower arguments need not be aligned to its own width: two Bools at an
+         * odd offset are one sturh (Reminders' ListInfo.init, [sp+0x11]). The split below places each
+         * piece at the callee's read width; any other misaligned store is refused. */
+        if (at % w && !(shown && r != M27_X86_WIDTH_UNKNOWN && r && r < w)) REFUSE("a store not naturally aligned");
         /* FP/SIMD data: an 8-byte word the callee reads as one 8-byte slot is placed like any other */
         if (st[s].fp && (w != 8 || r != 8)) REFUSE("an FP/SIMD store among the arguments");
         if (shown && !r) {

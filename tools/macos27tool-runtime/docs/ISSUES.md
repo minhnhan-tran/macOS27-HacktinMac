@@ -5387,3 +5387,11 @@ Limit: address-sensitive storage (an ObjC `weak` reference's side-table registra
 copy. A callee that loads such a reference reads the same object pointer (the words are the same), which is right for
 the call's duration; one that compares the value's address with the original sees a different address (inferred
 harmless: Swift does not expose a borrowed value's address).
+
+## A merged store at an odd offset is split, not refused (0.6.37)
+
+Reminders' call of native `ListInfo.init` (27 parameters) stores two constant Bools as one `sturh w,[sp,#0x11]`. The
+packed-stack-argument scan refused every store not aligned to its own width, so the call fell back to a word copy, which
+shifted every later argument by a slot: the callee's 7th stack slot read 0 and it faulted. A store is now refused for
+misalignment only when it is not one the merged-store split handles (a store wider than the callee's reads at that slot);
+the split places each piece at its read width. Test: `guest/sitepack pairodd`.

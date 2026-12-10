@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.37] - 2026-12-10
+
+### Fixed
+- Reminders crashed at launch (`SIGSEGV` at 0 in native `RemindersUICore`, `ListInfo.init(listType:name:color:…)`, 27
+  parameters). The guest call site stores two constant Bools as one `sturh` at the odd `[sp+0x11]`; the packed-stack-argument
+  scan (`swiftcc.c` sitepack) refused any store not aligned to its own width before the merged-store split could place
+  its pieces, so the call fell back to a word copy and every later argument moved: the callee read its 7th stack slot as 0.
+  A store wider than the callee's reads at that slot is now split even when it is misaligned; other misaligned stores are
+  still refused. `guest/sitepack` gains `pairodd` (the same shape), which fails without the fix (`n=0`) and passes with it
+  under jit, interp and aot. Verified on the PC: Reminders opens, takes three passes of menus, sidebar and list clicks, and
+  writes no crash report.
+- `docs/app-sweep-2026-12-10.md`, README: Reminders now passes (Freeform since 0.6.33/0.6.35).
+
 ## [0.6.36] - 2026-12-10
 
 ### Fixed

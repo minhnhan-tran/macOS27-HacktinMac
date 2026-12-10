@@ -70,7 +70,7 @@ struct Board: Codable {
 @main struct Main {
     static func main() {
         switch CommandLine.arguments.count > 1 ? CommandLine.arguments[1] : "" {
-        case "list": print("friend pair0 pair16 quad spill encode method")
+        case "list": print("friend pair0 pair16 pairodd quad spill encode method")
         case "friend": friends()
         case "pair0":
             for n in 0..<2 {
@@ -81,6 +81,11 @@ struct Board: Codable {
             for n in 0..<2 {
                 _ = dirty()
                 print("pair16: \(pairAt16(1, 2, 3, 4, 5, 6, 7, 8, flag(n), flag(n + 1), num(n), false, true, num(n + 7)))")
+            }
+        case "pairodd":
+            for n in 0..<2 {
+                _ = dirty()
+                print("pairodd: \(pairAtOdd(1, 2, 3, 4, 5, 6, 7, 8, flag(n), num(n), flag(n + 1), true, false, num(n + 7)))")
             }
         case "quad":
             for n in 0..<2 {
@@ -102,7 +107,7 @@ struct Board: Codable {
                 print("nils: \(o.nils(1, 2, 3, 4, 5, 6, 7, 8, nil, nil, nil, true, nil, false, nil, nil, true, num(n)))")
                 print("nils: \(o.nils(1, 2, 3, 4, 5, 6, 7, 8, flag(n), nil, flag(n) ? "q" : nil, nil, nil, true, nil, false, nil, num(n)))")
             }
-        default: print("usage: sitepack list|friend|pair0|pair16|quad|spill|encode|method")
+        default: print("usage: sitepack list|friend|pair0|pair16|pairodd|quad|spill|encode|method")
         }
     }
 

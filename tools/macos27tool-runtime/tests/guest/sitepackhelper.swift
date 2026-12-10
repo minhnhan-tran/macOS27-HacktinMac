@@ -64,6 +64,14 @@ public func pairAt0(_ x0: Int, _ x1: Int, _ x2: Int, _ x3: Int, _ x4: Int, _ x5:
     "x=\(x0),\(x1),\(x2),\(x3),\(x4),\(x5),\(x6),\(x7) a=\(a) b=\(b) c=\(c) n=\(n)"
 }
 
+// [sp] a, [sp+8] p, [sp+16] q, [sp+17] c, [sp+18] d, [sp+24] n: c and d constants, one sturh at the odd
+// [sp+17] (RemindersUICore ListInfo.init's shape: two Bools in one halfword at [sp+0x11])
+@inline(never)
+public func pairAtOdd(_ x0: Int, _ x1: Int, _ x2: Int, _ x3: Int, _ x4: Int, _ x5: Int, _ x6: Int, _ x7: Int,
+                      _ a: Bool, _ p: Int, _ q: Bool, _ c: Bool, _ d: Bool, _ n: Int) -> String {
+    "x=\(x0),\(x1),\(x2),\(x3),\(x4),\(x5),\(x6),\(x7) a=\(a) p=\(p) q=\(q) c=\(c) d=\(d) n=\(n)"
+}
+
 // [sp] a, [sp+1] b, [sp+8] p, [sp+16] c, [sp+17] d, [sp+24] n: c and d constants, one strh at [sp+16]
 @inline(never)
 public func pairAt16(_ x0: Int, _ x1: Int, _ x2: Int, _ x3: Int, _ x4: Int, _ x5: Int, _ x6: Int, _ x7: Int,
