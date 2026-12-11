@@ -193,6 +193,14 @@
    "result": "identical",
    "command": "pipeline/unpack/qemu-reference OUT --opencore --oclp-source --hfsplus --virtualsmc (the pinned rows)",
    "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "amd_media_gl": {
+   "artifact": "amd-media-gl-25G342-r3",
+   "repo": "m27-patcher",
+   "commit": "22ffc660",
+   "result": "identical",
+   "command": "patches/golden-gate-amd-media-gl/make OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
   }
  }
 }

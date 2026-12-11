@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.48] - 2026-12-11
+
+### Fixed
+- `pipeline/reproductions.json`: `amd_media_gl` (r3) was rebuilt from clean HEAD 22ffc660 and came out byte-identical
+  to the stored artifact (27 files), so release-cut counts it as reproducible.
+
 ## [0.6.47] - 2026-12-11
 
 ### Fixed
