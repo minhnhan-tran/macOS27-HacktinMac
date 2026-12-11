@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.45] - 2026-12-11
+
+### Changed
+- README Remaining Work: `searchpartyd`/`searchpartyuseragent` re-checked against the PC's 52 crash reports (12-07..12-11).
+  The `searchpartyuseragent` crashes stopped with 0.6.39, and `searchpartyd`'s 12-08/09 crashes have not come back. A new
+  `libsandbox` `Eval_Cycle` crash at boot (12-11 09:47) is a watch item. `amsengagementd` and the 12-09 `tcp_prr_update`
+  panic are watch items: there are no reports left on the PC, so re-check them on the next fresh install.
+- New `docs/release-waivers-macpro71.md`: the 22 macpro71 recipes that need validation or an owner waiver before
+  `"release": true`, with the waiver format and a suggested order. Linked from the Release promotion item.
+
 ## [0.6.44] - 2026-12-11
 
 ### Changed
