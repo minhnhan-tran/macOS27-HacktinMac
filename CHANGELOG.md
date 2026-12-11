@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.47] - 2026-12-11
+
+### Fixed
+- `pipeline/reproductions.json`: `native_metal_framebuffer`, `amd_metal_polaris` (r4), `applehda` and `qemu_reference_efi`
+  were rebuilt from clean HEAD 22ffc660 and came out byte-identical to the stored artifacts, so release-cut counts them
+  as reproducible.
+- `pipeline/inputs/common/python_arm64` and `python_x86_64` now point to `store/inputs/cpython-3.12.14-20260924/`, with
+  the upstream URL in a comment. Release-cut only recognises downloads under the store's download folders. The files
+  are the same: their sha256 matches the python-build-standalone release.
+
 ## [0.6.46] - 2026-12-11
 
 ### Fixed

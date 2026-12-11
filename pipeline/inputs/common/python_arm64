@@ -1,2 +1,3 @@
 # arm64 CPython 3.12.14 (python-build-standalone install_only) for OCLP in the builder VM.
-9763f43db2481a6af36af82ec40302aab7a73632f880129d07a6e81aec846277 store/cache/python/cpython-3.12.14+20260924-aarch64-apple-darwin-install_only.tar.gz
+# Upstream: https://github.com/astral-sh/python-build-standalone/releases/download/20260924/cpython-3.12.14%2B20260924-aarch64-apple-darwin-install_only.tar.gz (sha256 checked 2026-12-11).
+9763f43db2481a6af36af82ec40302aab7a73632f880129d07a6e81aec846277 store/inputs/cpython-3.12.14-20260924/cpython-3.12.14+20260924-aarch64-apple-darwin-install_only.tar.gz

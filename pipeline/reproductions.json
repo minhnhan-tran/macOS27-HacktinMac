@@ -161,6 +161,38 @@
    "result": "identical",
    "command": "patches/golden-gate-windowserver-filter/make STORE",
    "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "native_metal_framebuffer": {
+   "artifact": "native-metal-framebuffer-26B131-r18-p6",
+   "repo": "m27-patcher",
+   "commit": "22ffc660",
+   "result": "identical",
+   "command": "patches/golden-gate-native-metal-framebuffer/make OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "amd_metal_polaris": {
+   "artifact": "amd-metal-polaris-25G342-r4",
+   "repo": "m27-patcher",
+   "commit": "22ffc660",
+   "result": "identical",
+   "command": "patches/golden-gate-amd-metal-polaris/make OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "applehda": {
+   "artifact": "applehda-25A5279m-r1",
+   "repo": "m27-patcher",
+   "commit": "22ffc660",
+   "result": "identical",
+   "command": "patches/golden-gate-applehda/make OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "qemu_reference_efi": {
+   "artifact": "qemu-reference-efi-20261203",
+   "repo": "m27-patcher",
+   "commit": "22ffc660",
+   "result": "identical",
+   "command": "pipeline/unpack/qemu-reference OUT --opencore --oclp-source --hfsplus --virtualsmc (the pinned rows)",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
   }
  }
 }
