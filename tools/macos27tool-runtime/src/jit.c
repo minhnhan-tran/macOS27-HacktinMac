@@ -5669,6 +5669,58 @@ static bool aot_lazy_install(m27_image *im, const m27_aot_view *v, const uint8_t
 
 /* jit_lock held. The AOT block for pc, copied in and entered now if it was
  * not yet, or NULL when pc's image has no lazy blob or no block there. */
+/* parsec-fbf (2026-12): a lazily installed AOT block was found zero at its executable address. Each take
+ * compares the block's first bytes there (up to its first link site, which is patched later) with the file:
+ * after a copy, and when it was already filled. A mismatch is noted here under jit_lock and reported by
+ * find_or_translate once the lock is dropped (no I/O under it). */
+static struct {
+    uint64_t pc;
+    const void *code;
+    uintptr_t win_x, win_map, win_len;
+    uint32_t idx, len;
+    bool copied;               /* false: it was already filled */
+    uint8_t want[16], got[16], via_w[16];
+} lazy_bad;
+static int lazy_bad_pending, lazy_bad_reports;
+uint64_t m27_aot_lazy_bad;
+
+static void aot_lazy_check(uint64_t pc, uint32_t i, const uint8_t *code, const uint8_t *src, uint32_t n,
+                           const uint8_t *via_w, const m27_wx_win *win)
+{
+    if (!n || !memcmp(code, src, n)) return;
+    __atomic_add_fetch(&m27_aot_lazy_bad, 1, __ATOMIC_RELAXED);
+    if (__atomic_load_n(&lazy_bad_pending, __ATOMIC_RELAXED)) return;   /* one at a time */
+    memset(&lazy_bad, 0, sizeof lazy_bad);
+    lazy_bad.pc = pc; lazy_bad.code = code; lazy_bad.idx = i; lazy_bad.len = n; lazy_bad.copied = via_w != NULL;
+    memcpy(lazy_bad.want, src, n); memcpy(lazy_bad.got, code, n);
+    if (via_w) { memcpy(lazy_bad.via_w, via_w, n); lazy_bad.win_x = win->x; lazy_bad.win_map = win->map; lazy_bad.win_len = win->len; }
+    __atomic_store_n(&lazy_bad_pending, 1, __ATOMIC_RELEASE);
+}
+
+static void aot_lazy_report(void)
+{
+    /* the record is not written while pending is set: copy it, then claim it */
+    if (!__atomic_load_n(&lazy_bad_pending, __ATOMIC_ACQUIRE)) return;
+    __typeof__(lazy_bad) r = lazy_bad;
+    if (!__atomic_exchange_n(&lazy_bad_pending, 0, __ATOMIC_ACQ_REL)) return;   /* another thread reported it */
+    if (__atomic_fetch_add(&lazy_bad_reports, 1, __ATOMIC_RELAXED) >= 16) return;
+    m27_diag_prefix(M27_DIAG);
+    fprintf(M27_DIAG, "jit: lazy AOT block %u for pc %#llx at %p %s; %u bytes differ from the file (bad so far %llu):",
+            r.idx, (unsigned long long)r.pc, r.code,
+            r.copied ? "just copied" : "already filled", r.len,
+            (unsigned long long)__atomic_load_n(&m27_aot_lazy_bad, __ATOMIC_RELAXED));
+    fprintf(M27_DIAG, " file");
+    for (uint32_t k = 0; k < r.len; k++) fprintf(M27_DIAG, " %02x", r.want[k]);
+    fprintf(M27_DIAG, "; exec");
+    for (uint32_t k = 0; k < r.len; k++) fprintf(M27_DIAG, " %02x", r.got[k]);
+    if (r.copied) {
+        fprintf(M27_DIAG, "; write window %#lx (len %#lx, for %#lx)", (unsigned long)r.win_map,
+                (unsigned long)r.win_len, (unsigned long)r.win_x);
+        for (uint32_t k = 0; k < r.len; k++) fprintf(M27_DIAG, " %02x", r.via_w[k]);
+    }
+    fprintf(M27_DIAG, "\n");
+}
+
 static void *aot_lazy_take(uint64_t pc)
 {
     m27_image *im = m27_image_for_code(pc);
@@ -5683,12 +5735,15 @@ static void *aot_lazy_take(uint64_t pc)
     uint32_t i = z->by_guest[lo];
     uint32_t a = z->v.ents[i].code_off, e = i + 1 < z->nb ? z->v.ents[i + 1].code_off : (uint32_t)z->cs;
     uint8_t *code = z->dst + a;
-    if (!z->filled[i]) {
-        lo = 0, hi = z->nl;
-        while (lo < hi) {
-            uint32_t m = lo + (hi - lo) / 2;
-            if (z->v.links[m].site < a) lo = m + 1; else hi = m;
-        }
+    uint32_t l0 = 0, l1 = z->nl;   /* first link site at or after the block */
+    while (l0 < l1) {
+        uint32_t m = l0 + (l1 - l0) / 2;
+        if (z->v.links[m].site < a) l0 = m + 1; else l1 = m;
+    }
+    uint32_t cmp = e - a < 16 ? e - a : 16;
+    if (l0 < z->nl && z->v.links[l0].site < a + cmp) cmp = z->v.links[l0].site - a;
+    if (!__atomic_load_n(&z->filled[i], __ATOMIC_ACQUIRE)) {
+        lo = l0;
         uint64_t wend = e;   /* the block and its link sites (each within the blob: aot_lazy_ok) */
         for (uint32_t k = lo; k < z->nl && z->v.links[k].site < e; k++)
             if ((uint64_t)z->v.links[k].site + 4 > wend) wend = (uint64_t)z->v.links[k].site + 4;
@@ -5701,12 +5756,17 @@ static void *aot_lazy_take(uint64_t pc)
                 int32_t unlinked = 0;
                 memcpy(w + (z->v.links[k].site - a), &unlinked, 4);
             }
+        uint8_t via_w[16];
+        memcpy(via_w, w, cmp);
+        m27_wx_win seen = win;
         m27_wx_end(&win, wend - a);
+        aot_lazy_check(pc, i, code, z->v.code + a, cmp, via_w, &seen);
         /* complete only now: a fork child that sees it filled gets it with its links cut */
         __atomic_store_n(&z->filled[i], 1, __ATOMIC_RELEASE);
         st_aot_blocks++;
         st_aot_lazy_bytes += e - a;
     }
+    else aot_lazy_check(pc, i, code, z->v.code + a, cmp, NULL, NULL);
     if (!insert(pc, code)) { cache_exhausted(); return NULL; }
     return code;
 }
@@ -6756,6 +6816,7 @@ static void *find_or_translate(uint64_t pc)
     if (!code) { code = translate(pc); fresh = code != NULL; }
     pthread_mutex_unlock(&jit_lock);
     m27_crit_leave();
+    if (__atomic_load_n(&lazy_bad_pending, __ATOMIC_RELAXED)) aot_lazy_report();
     if (__atomic_load_n(&warn_pending, __ATOMIC_RELAXED)) jit_warn();
     if (fresh && m27_opt.aot_learn) {
         m27_image *im = m27_image_for_code(pc);
@@ -6797,9 +6858,50 @@ static void rt_bind(m27_cpu *c, uint64_t *jc, void *helper)
 #define SCRATCH_NEXT_PC   3
 #define SCRATCH_NEXT_CODE 4
 
+/* parsec-fbf (2026-12) entered cache blocks holding a copy of libm27's own m27_probe_read8 or zeros, and
+ * faulted on their first instruction. Until the writer is found, a block about to be entered is checked:
+ * inside the committed cache, not zero, not libm27's probe. A suspect one is reported (with how it was
+ * found) and the instruction interpreted instead. Two loads and compares on the dispatcher path. */
+enum { BLK_SCRATCH, BLK_JC, BLK_TABLE, BLK_TRANSLATE };
+static int bad_block_reports;
+uint64_t m27_jit_bad_blocks;
+
+static bool block_suspect(const void *code)
+{
+    const uint8_t *p = code;
+    if (p < cache + 4096 || p >= __atomic_load_n(&cache_ptr, __ATOMIC_ACQUIRE)) return true;
+    uint64_t w0, w1, r0, r1;
+    memcpy(&w0, p, 8); memcpy(&w1, p + 8, 8);
+    if (!w0 && !w1) return true;
+    /* m27_probe_read8 (bridge_x86_64.S): mov (%rdi),%rax; mov %rax,(%rsi); mov $1,%eax; ret; xor %eax,%eax; ret.
+     * Spelled out here, not read from the symbol, so jit.o links without the bridge (unit tests). */
+    static const uint8_t probe[16] = {0x48, 0x8b, 0x07, 0x48, 0x89, 0x06, 0xb8, 0x01,
+                                      0x00, 0x00, 0x00, 0xc3, 0x31, 0xc0, 0xc3, 0x00};
+    memcpy(&r0, probe, 8); memcpy(&r1, probe + 8, 8);
+    return w0 == r0 && (w1 & 0x00ffffffffffffffull) == (r1 & 0x00ffffffffffffffull);
+}
+
+static void block_report(m27_thread *th, const void *code, int how)
+{
+    __atomic_add_fetch(&m27_jit_bad_blocks, 1, __ATOMIC_RELAXED);
+    if (__atomic_fetch_add(&bad_block_reports, 1, __ATOMIC_RELAXED) >= 16) return;
+    static const char *const src[] = {"scratch", "jump-cache", "table", "translate"};
+    const uint8_t *p = code;
+    bool in = p >= cache + 4096 && p < cache_end;
+    const tentry *e = lookup_entry(th->cpu.pc);
+    m27_image *im = m27_image_for_code(th->cpu.pc);
+    m27_diag_prefix(M27_DIAG);
+    fprintf(M27_DIAG, "jit: suspect block %p for pc %#llx via %s (cache %p..%p..%p, table code %p, image %s, lazy %s):",
+            code, (unsigned long long)th->cpu.pc, src[how], (void *)cache, (void *)cache_ptr, (void *)cache_end,
+            e ? (void *)e->code : NULL, im ? im->path : "-", im && im->aot_lazy ? "yes" : "no");
+    if (in) for (int i = 0; i < 16; i++) fprintf(M27_DIAG, " %02x", p[i]);
+    fprintf(M27_DIAG, "; interpreting\n");
+}
+
 int m27_jit_run_block(m27_thread *th)
 {
     m27_cpu *c = &th->cpu;
+    int how = BLK_SCRATCH;
     void *code = c->host_scratch[SCRATCH_NEXT_PC] == c->pc && c->host_scratch[SCRATCH_NEXT_CODE]
                      ? (void *)(uintptr_t)c->host_scratch[SCRATCH_NEXT_CODE] : NULL;
     if (!code) {
@@ -6809,9 +6911,9 @@ int m27_jit_run_block(m27_thread *th)
          * probe stub does; a stale slot only costs the table probe. */
         uint64_t *slot = &th->jit_jc[(c->pc >> 2) & (M27_JIT_JC_SLOTS - 1)];
         const tentry *e = (const tentry *)(uintptr_t)__atomic_load_n(slot, __ATOMIC_RELAXED);
-        if (e && __atomic_load_n(&e->pc, __ATOMIC_ACQUIRE) == c->pc) code = __atomic_load_n(&e->code, __ATOMIC_ACQUIRE);
+        if (e && __atomic_load_n(&e->pc, __ATOMIC_ACQUIRE) == c->pc) { code = __atomic_load_n(&e->code, __ATOMIC_ACQUIRE); how = BLK_JC; }
         else if ((e = lookup_entry(c->pc))) {
-            code = __atomic_load_n(&e->code, __ATOMIC_ACQUIRE);
+            code = __atomic_load_n(&e->code, __ATOMIC_ACQUIRE); how = BLK_TABLE;
             if (__atomic_load_n(&th->jit_jc[0], __ATOMIC_RELAXED) && c->rt_jc == (uint64_t)(uintptr_t)th->jit_jc)
                 __atomic_store_n(slot, (uint64_t)(uintptr_t)e, __ATOMIC_RELAXED);
         }
@@ -6819,7 +6921,14 @@ int m27_jit_run_block(m27_thread *th)
     if (!code) {
         /* Once the cache is full, a miss is interpreted without the lock:
          * JIT exits leave NZCV materialised in m27_cpu, as a64_exec expects. */
-        if (!__atomic_load_n(&cache_full, __ATOMIC_ACQUIRE)) code = find_or_translate(c->pc);
+        if (!__atomic_load_n(&cache_full, __ATOMIC_ACQUIRE)) { code = find_or_translate(c->pc); how = BLK_TRANSLATE; }
+    }
+    if (code && block_suspect(code)) {
+        block_report(th, code, how);
+        c->host_scratch[SCRATCH_NEXT_CODE] = 0;
+        code = NULL;
+    }
+    {
         if (!code) {
             /* as run_loop's interpreter: a64_step advances cpu.pc before the instruction's memory accesses,
              * so a signal handler gets the instruction's pc from HELPER (and M27_CODE_ALIAS tells the
@@ -7181,4 +7290,5 @@ void m27_jit_alias(uint64_t entry, uint64_t guest)
     }
     pthread_mutex_unlock(&jit_lock);
     m27_crit_leave();
+    if (__atomic_load_n(&lazy_bad_pending, __ATOMIC_RELAXED)) aot_lazy_report();
 }

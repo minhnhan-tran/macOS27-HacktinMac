@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.44] - 2026-12-11
+
+### Changed
+- `tools/macos27tool-runtime` (`src/jit.c`): diagnostics for parsec-fbf's crashes (uncommitted live builds on m27pc since 12-11).
+  Before a cache block runs, `m27_jit_run_block` checks it lies in the used cache, is not all zeros and is not a copy of
+  `m27_probe_read8`; a suspect block is logged (`jit: suspect block`) and interpreted. `aot_lazy_take` compares each lazily
+  installed AOT block with its file and logs `jit: lazy AOT block … differs from the file` on a mismatch.
+- `tests/host/jitlock.sh`: the AOT cache path is quoted; the repo path contains a space, which made the `aot` sub-test exit 2.
+- README Remaining Work: `parsec-fbf` narrowed down (lazily installed AOT block copied wrong), still not fixed.
+
 ## [0.6.43] - 2026-12-11
 
 ### Changed
