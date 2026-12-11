@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.43] - 2026-12-11
+
+### Changed
+- README Remaining Work: new item for the background crashes found by the 12-10 release check on the PC: `parsec-fbf`
+  (fault via `m27_callback_entry`), `mediaanalysisd` (`MTLHeapDescriptorInternal validateWithDevice` abort from
+  `AMDMTLBronzeDriver`), `searchpartyd` (keychain `-25308` at boot), `amsengagementd` (JavaScriptCore `ParserArena`),
+  and the 12-09 `tcp_prr_update` divide-error kernel panic.
+
+### Fixed
+- `mediaanalysisd` aborted on the RX 580 (`Heap Descriptor Validation: Shared storage mode disallowed`): macOS 27's
+  MPSGraph allocates its memref heaps Shared and `AMDMTLBronzeDriver` reports no Shared-heap support. Recipe
+  `golden-gate-amd-metal-polaris` r4 (`src/shared_heaps.py`) makes `supportsSharedStorageHeapResources` return YES;
+  row `amd_metal_polaris` re-pinned to `amd-metal-polaris-25G342-r4`. Verified on the PC: Shared heaps, an MPSGraph
+  matmul and a Shared heap texture work, and `mediaanalysisd` stays up.
+
 ## [0.6.42] - 2026-12-10
 
 ### Fixed

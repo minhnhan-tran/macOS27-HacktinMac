@@ -137,7 +137,7 @@ Revision r3, status product. [Recipe](../patches/golden-gate-amd-media-gl/README
 
 ## golden-gate-amd-metal-polaris
 
-Revision r3, status product. [Recipe](../patches/golden-gate-amd-metal-polaris/README.md)
+Revision r4, status product. [Recipe](../patches/golden-gate-amd-metal-polaris/README.md)
 
 - `System/Library/Extensions/AMDMTLBronzeDriver.bundle/Contents/MacOS/AMDMTLBronzeDriver`: whole file from Tahoe donor (row amd_metal_polaris). New file over a Tahoe 25G342 dyld cache image: the Polaris (RX 470-590) Metal driver, cut by tools/cache-dylib, Managed buffers created Shared (src/managed_to_shared.py); 27 has no AMD Metal driver. Installed mode 0755, owner root:wheel, flags restricted.
 - `System/Library/Extensions/AMDShared.bundle/Contents/MacOS/AMDShared`: whole file from Tahoe donor (row amd_metal_polaris). New file over a Tahoe 25G342 dyld cache image: AMD's shared shader-compiler front end, loaded by AMDMTLBronzeDriver. Installed mode 0755, owner root:wheel, flags restricted.

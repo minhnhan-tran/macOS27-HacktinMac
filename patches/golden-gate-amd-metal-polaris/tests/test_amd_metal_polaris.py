@@ -90,6 +90,24 @@ class Sets(unittest.TestCase):
         with self.assertRaises(SystemExit):
             m2s.patch(blob + olds[0])   # refuses an ambiguous match
 
+    def test_shared_heaps_makes_the_getter_return_yes_once(self):
+        """r4: -[BronzeMtlDevice supportsSharedStorageHeapResources] answers YES, so MPSGraph's Shared memref heaps
+        (mediaanalysisd) pass -[MTLHeapDescriptorInternal validateWithDevice:]; same length, same frame."""
+        import importlib.util
+        spec = importlib.util.spec_from_file_location('sh', UNIT / 'src' / 'shared_heaps.py')
+        sh = importlib.util.module_from_spec(spec); spec.loader.exec_module(sh)
+        self.assertEqual(len(sh.OLD), len(sh.NEW))
+        self.assertEqual(sh.NEW[:4], sh.OLD[:4]); self.assertEqual(sh.NEW[-2:], sh.OLD[-2:])   # push rbp..pop rbp; ret
+        self.assertEqual(sh.NEW[4:9], bytes.fromhex('b801000000'))                              # mov eax, 1
+        blob = b'\x90' * 40 + sh.OLD + b'\xcc' * 24
+        out = sh.patch(blob)
+        self.assertEqual(len(out), len(blob)); self.assertEqual(out.count(sh.NEW), 1); self.assertEqual(out.count(sh.OLD), 0)
+        with self.assertRaises(SystemExit):
+            sh.patch(out)   # refuses to patch twice
+        with self.assertRaises(SystemExit):
+            sh.patch(blob + sh.OLD)   # refuses an ambiguous match
+        self.assertIn('src/shared_heaps.py "$W/$n"', (UNIT / 'make').read_text())
+
     def test_make_adds_the_weak_framebuffer_dependency_to_the_driver_only(self):
         """r3 (issue #19): AMDMTLBronzeDriver weak-links m27's native metal-framebuffer, so every Metal client on the
         RX 580 (native Safari included) gets the Liquid Glass fix; the other images are extracted unchanged."""

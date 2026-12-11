@@ -1,5 +1,5 @@
 {
- "revision": 3,
+ "revision": 4,
  "pack": "macpro71",
  "stage": "oclp-hook",
  "inputs": ["amd_metal_polaris"],
