@@ -129,6 +129,38 @@
    "result": "identical",
    "command": "patches/golden-gate-metal-framebuffer/build/metal-framebuffer build OUT",
    "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "ripatch": {
+   "artifact": "ripatch-9d111ed9",
+   "repo": "m27-patcher",
+   "commit": "81921fd1",
+   "result": "identical",
+   "command": "pipeline/unpack/build-tools ripatch OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "oclp_source": {
+   "artifact": "oclp-source-fd83bda09-9d111ed9",
+   "repo": "m27-patcher",
+   "commit": "81921fd1",
+   "result": "identical",
+   "command": "pipeline/unpack/build-tools oclp-source-rebuild OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "fl": {
+   "artifact": "fl-53815151",
+   "repo": "m27-patcher",
+   "commit": "81921fd1",
+   "result": "identical",
+   "command": "pipeline/unpack/pristine-tools/build-fl OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "windowserver_filter_shim": {
+   "artifact": "windowserver-filter-26B131-20261111-6cc11d3b15a9",
+   "repo": "m27-patcher",
+   "commit": "81921fd1",
+   "result": "identical",
+   "command": "patches/golden-gate-windowserver-filter/make STORE",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
   }
  }
 }

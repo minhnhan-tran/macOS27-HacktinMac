@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.46] - 2026-12-11
+
+### Fixed
+- `pipeline/release-classes.json`: `native_metal_framebuffer` gets a content class (`ours`, a tar of the two files the
+  recipe installs). Before this, release-cut reported the row as unclassified.
+- `pipeline/reproductions.json`: `ripatch`, `oclp_source`, `fl` and `windowserver_filter_shim` were rebuilt from clean
+  HEAD 81921fd1 and came out byte-identical to the stored artifacts, so release-cut now counts them as reproducible.
+
 ## [0.6.45] - 2026-12-11
 
 ### Changed
