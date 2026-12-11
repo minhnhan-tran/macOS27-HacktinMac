@@ -506,6 +506,12 @@ bool m27_guest_exec_mapped(uint64_t a)
 bool m27_guest_vm_guarded(uint64_t a, uint64_t n, int prot, bool map)
 {
     if (!n || a + n < a) return false;
+    if (m27_aot_lazy_covers(a, n)) {
+        /* always reported: guest code holding a stale pointer into memory m27 now uses */
+        m27_log_line("guest %s of [%#llx, %#llx) refused: a mapped AOT cache file of m27's\n",
+                map ? "mapping change" : "protection change", (unsigned long long)a, (unsigned long long)(a + n));
+        return true;
+    }
     bool r = m27_wx_covers(a, n) || (m27_image_sealed_overlap(a, n) && (map || (prot & (PROT_WRITE | PROT_EXEC))));
     if (r) M27_LOG(1, "guest %s of [%#llx, %#llx) refused: m27's executable memory or sealed constant data\n",
                    map ? "mapping change" : "protection change", (unsigned long long)a, (unsigned long long)(a + n));

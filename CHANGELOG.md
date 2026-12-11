@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.49] - 2026-12-11
+
+### Fixed
+- `tools/macos27tool-runtime`: parsec-fbf crashed after jumping into code-cache blocks that held zeros or a copy of
+  `m27_probe_read8`. The bad blocks came from lazily installed AOT blocks copied out of a lazy install's mapped AOT file
+  after that mapping had been unmapped or replaced. The file on disk was whole. `m27_guest_vm_guarded` now refuses
+  guest mapping and protection changes on those mappings (`m27_aot_lazy_covers`) and logs each refusal. On the PC it
+  ran clean for 2h08m, past both earlier hits; confirm on the next fresh install.
+
+### Changed
+- The `jit: suspect block` report says whether the table, lazy AOT or a fresh translation made the block. It also
+  shows the same 16 bytes through the write mapping and the page's `mach_vm_page_query` state.
+- README Remaining Work: parsec-fbf marked mitigated, with the cause and the evidence.
+
 ## [0.6.48] - 2026-12-11
 
 ### Fixed

@@ -5771,6 +5771,21 @@ static void *aot_lazy_take(uint64_t pc)
     return code;
 }
 
+/* The lazy installs' AOT file mappings (aot_map_file) stay for the life of the process, and aot_lazy_take copies
+ * blocks out of them on first use. parsec-fbf (2026-12) copied zeros from one, though its file was whole: guest
+ * code had unmapped or mapped over that range (a stale pointer into memory the kernel then gave to m27). Guest
+ * mapping and protection changes there are refused (m27_guest_vm_guarded). Lock-free: lazy_recs only grows. */
+bool m27_aot_lazy_covers(uint64_t a, uint64_t n)
+{
+    uint32_t cnt = __atomic_load_n(&lazy_n, __ATOMIC_ACQUIRE);
+    for (uint32_t r = 0; r < cnt; r++) {
+        const aot_lazy *z = lazy_recs[r];
+        uint64_t lo = (uint64_t)(uintptr_t)z->file, hi = lo + z->file_size;
+        if (a < hi && a + n > lo) return true;
+    }
+    return false;
+}
+
 /* For m27_jit_locate, without locks: the copied AOT block holding host pc a. */
 static bool aot_lazy_locate(uint64_t a, uint64_t *code, uint64_t *pc)
 {
@@ -6806,14 +6821,25 @@ static int jit_helper(m27_cpu *c, uint64_t descriptor, uint64_t pc, unsigned dec
 
 /* Translate the block at pc unless another thread just did; NULL if it
  * has to be interpreted. */
+static void *find_or_translate_src(uint64_t pc, int *src);
 static void *find_or_translate(uint64_t pc)
 {
+    int src;
+    return find_or_translate_src(pc, &src);
+}
+
+/* src: 0 found in the table, 1 lazily installed AOT block, 2 translated now (block_report). */
+static void *find_or_translate_src(uint64_t pc, int *src)
+{
+    int ft_src;
     bool fresh = false;
     m27_crit_enter();
     pthread_mutex_lock(&jit_lock);
     void *code = lookup(pc);
-    if (!code) code = aot_lazy_take(pc);
-    if (!code) { code = translate(pc); fresh = code != NULL; }
+    ft_src = 0;
+    if (!code) { code = aot_lazy_take(pc); if (code) ft_src = 1; }
+    if (!code) { code = translate(pc); fresh = code != NULL; if (code) ft_src = 2; }
+    *src = ft_src;
     pthread_mutex_unlock(&jit_lock);
     m27_crit_leave();
     if (__atomic_load_n(&lazy_bad_pending, __ATOMIC_RELAXED)) aot_lazy_report();
@@ -6881,13 +6907,14 @@ static bool block_suspect(const void *code)
     return w0 == r0 && (w1 & 0x00ffffffffffffffull) == (r1 & 0x00ffffffffffffffull);
 }
 
-static void block_report(m27_thread *th, const void *code, int how)
+static void block_report(m27_thread *th, const void *code, int how, int ft_src)
 {
     __atomic_add_fetch(&m27_jit_bad_blocks, 1, __ATOMIC_RELAXED);
     if (__atomic_fetch_add(&bad_block_reports, 1, __ATOMIC_RELAXED) >= 16) return;
     static const char *const src[] = {"scratch", "jump-cache", "table", "translate"};
     const uint8_t *p = code;
-    bool in = p >= cache + 4096 && p < cache_end;
+    /* all 16 bytes inside: they are dumped, and read through a write mapping (wx_find fails hard outside) */
+    bool in = p >= cache + 4096 && p + 16 <= cache_end;
     const tentry *e = lookup_entry(th->cpu.pc);
     m27_image *im = m27_image_for_code(th->cpu.pc);
     m27_diag_prefix(M27_DIAG);
@@ -6895,13 +6922,35 @@ static void block_report(m27_thread *th, const void *code, int how)
             code, (unsigned long long)th->cpu.pc, src[how], (void *)cache, (void *)cache_ptr, (void *)cache_end,
             e ? (void *)e->code : NULL, im ? im->path : "-", im && im->aot_lazy ? "yes" : "no");
     if (in) for (int i = 0; i < 16; i++) fprintf(M27_DIAG, " %02x", p[i]);
+    if (how == BLK_TRANSLATE) fprintf(M27_DIAG, "; made by %s", ft_src == 1 ? "lazy AOT" : ft_src == 2 ? "translate" : "table");
+    /* the same bytes through a write mapping of the region's memory entry: differing from the
+     * executable mapping means the two no longer share their pages */
+    if (in) {
+        uint8_t via[16];
+        bool got = false;
+        m27_crit_enter();
+        pthread_mutex_lock(&jit_lock);
+        m27_wx_win win;
+        uint8_t *w = m27_wx_begin((void *)p, 16, &win);
+        if (w) { memcpy(via, w, 16); m27_wx_end(&win, 0); got = true; }
+        pthread_mutex_unlock(&jit_lock);
+        m27_crit_leave();
+        if (got) {
+            fprintf(M27_DIAG, "; via write mapping");
+            for (int i = 0; i < 16; i++) fprintf(M27_DIAG, " %02x", via[i]);
+            fprintf(M27_DIAG, memcmp(via, p, 16) ? " (DIFFERS from executable)" : " (same)");
+        } else fprintf(M27_DIAG, "; no write mapping (frozen)");
+        integer_t disp = 0, refs = 0;
+        kern_return_t qk = mach_vm_page_query(mach_task_self(), (mach_vm_address_t)(uintptr_t)p, &disp, &refs);
+        fprintf(M27_DIAG, "; page query kr %d disposition %#x refs %d", qk, disp, refs);
+    }
     fprintf(M27_DIAG, "; interpreting\n");
 }
 
 int m27_jit_run_block(m27_thread *th)
 {
     m27_cpu *c = &th->cpu;
-    int how = BLK_SCRATCH;
+    int how = BLK_SCRATCH, ft_src = 0;
     void *code = c->host_scratch[SCRATCH_NEXT_PC] == c->pc && c->host_scratch[SCRATCH_NEXT_CODE]
                      ? (void *)(uintptr_t)c->host_scratch[SCRATCH_NEXT_CODE] : NULL;
     if (!code) {
@@ -6921,10 +6970,10 @@ int m27_jit_run_block(m27_thread *th)
     if (!code) {
         /* Once the cache is full, a miss is interpreted without the lock:
          * JIT exits leave NZCV materialised in m27_cpu, as a64_exec expects. */
-        if (!__atomic_load_n(&cache_full, __ATOMIC_ACQUIRE)) { code = find_or_translate(c->pc); how = BLK_TRANSLATE; }
+        if (!__atomic_load_n(&cache_full, __ATOMIC_ACQUIRE)) { code = find_or_translate_src(c->pc, &ft_src); how = BLK_TRANSLATE; }
     }
     if (code && block_suspect(code)) {
-        block_report(th, code, how);
+        block_report(th, code, how, ft_src);
         c->host_scratch[SCRATCH_NEXT_CODE] = 0;
         code = NULL;
     }

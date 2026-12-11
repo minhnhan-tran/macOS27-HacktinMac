@@ -523,6 +523,7 @@ void m27_jit_fork_child(void);         /* fork child: re-initialise the module's
 typedef struct { uintptr_t x, map, len; } m27_wx_win;
 bool m27_wx_region(void *x, size_t size);
 bool m27_wx_covers(uint64_t a, uint64_t n);
+bool m27_aot_lazy_covers(uint64_t a, uint64_t n);   /* a lazy install's mapped AOT file */
 /* interpose.c: a guest call that would change the mapping (map: map over, unmap) or the protection
  * (prot) of [a, a+n) where it overlaps m27's executable memory, the thunks' table or (map, or prot with
  * write or execute) an image's sealed constant data: refused (EACCES / KERN_PROTECTION_FAILURE) */
