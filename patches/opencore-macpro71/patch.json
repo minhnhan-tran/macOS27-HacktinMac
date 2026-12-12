@@ -1,17 +1,9 @@
 {
- "revision": 9,
+ "revision": 10,
  "pack": "macpro71",
  "stage": "post",
  "inputs": [
-  "qemu_reference_efi",
-  "oclp_source",
-  "appleac_release",
-  "rtl8111_release",
-  "itlwm_release",
-  "intelbt_release",
-  "bluetoolfixup_release",
-  "usbtoolbox_release",
-  "whatevergreen_release"
+  "macpro71_stick_efi"
  ],
  "status": "product",
  "validated": false,

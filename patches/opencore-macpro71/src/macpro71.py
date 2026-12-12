@@ -1,6 +1,12 @@
 """The macpro71 model's part of an image's OpenCore: a non-Apple Intel PC started as a MacPro7,1.
 
-  macpro71.py ESP REFERENCE OCLP_SOURCE
+  macpro71.py ESP STICK_EFI_TAR          (r10, what apply.sh runs)
+  macpro71.py ESP REFERENCE OCLP_SOURCE INPUTS   (r9 and earlier: assembled from the QEMU reference)
+
+r10 installs the pinned row macpro71_stick_efi, the stick's EFI that boots m27pc, verbatim (install_stick_efi), and gives
+it this image's own identity (platform). r9's assembly booted into a bluetoothd panic loop on m27pc (IntelBTPatcher 2.4.0,
+"IOGMD: not wired for the IODMACommand", 2026-12-12); the stick carries fork-built Bluetooth kexts that have no release.
+The r9 assembly below is kept for reference and its tests; main() no longer calls it.
 
 ESP is the image's EFI partition (EFI/OC/config.plist as pipeline/stages/build-efi.py made it for the macpro71 target).
 REFERENCE is the row qemu_reference_efi: the OpenCore tree tested on OVMF (QEMU's UEFI), the base of
@@ -313,7 +319,44 @@ def platform(config):
     return fresh
 
 
+STICK_IDENTITY = ('SystemSerialNumber', 'MLB', 'SystemUUID', 'ROM')
+
+
+def install_stick_efi(esp, tar_path):
+    """Replace ESP/EFI with the pinned stick tree; return the build-efi config it replaced (for its identity)."""
+    old_path = esp/'EFI/OC/config.plist'
+    old = plistlib.loads(old_path.read_bytes()) if old_path.is_file() else {}
+    with tarfile.open(tar_path) as t:
+        members = t.getmembers()
+        bad = [m.name for m in members if not (m.isfile() or m.isdir()) or not m.name.startswith('EFI/')
+               or '..' in Path(m.name).parts]
+        if bad:
+            raise SystemExit('opencore-macpro71: %s: unexpected members %s' % (tar_path, bad[:5]))
+        if 'EFI/OC/config.plist' not in {m.name for m in members}:
+            raise SystemExit('opencore-macpro71: %s has no EFI/OC/config.plist' % tar_path)
+        if (esp/'EFI').exists():
+            shutil.rmtree(esp/'EFI')
+        t.extractall(esp, filter='data')
+    return old
+
+
 def main(argv):
+    if len(argv) == 3:
+        esp = Path(argv[1])
+        old = install_stick_efi(esp, Path(argv[2]))
+        path = esp/'EFI/OC/config.plist'
+        config = plistlib.loads(path.read_bytes())
+        generic = config.setdefault('PlatformInfo', {}).setdefault('Generic', {})
+        kept = old.get('PlatformInfo', {}).get('Generic', {})
+        if kept.get('SystemProductName') == PRODUCT and all(kept.get(k) for k in STICK_IDENTITY):
+            generic.update({k: kept[k] for k in STICK_IDENTITY})      # a rerun on this image keeps its identity
+        fresh = platform(config)
+        nvram_settings(config)                                        # idempotent: the stick already has them
+        path.write_bytes(plistlib.dumps(config))
+        n = sum(1 for p in esp.rglob('*') if p.is_file())
+        print('opencore-macpro71: stick EFI (%s, %d files), SMBIOS %s (%s)' % (
+            Path(argv[2]).name, n, PRODUCT, 'new identity' if fresh else 'identity kept'))
+        return 0
     esp, reference_root, oclp_tar, inputs = Path(argv[1]), Path(argv[2]), Path(argv[3]), Path(argv[4])
     path = esp/'EFI/OC/config.plist'
     config = plistlib.loads(path.read_bytes())

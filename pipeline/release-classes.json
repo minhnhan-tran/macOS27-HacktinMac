@@ -538,6 +538,10 @@
    "class": "pending",
    "reason": "shared-cache fold-in family B+catalog: Apple's x86_64 cache rebuilt with the image's providers and runtime-perf's Swift record catalog (Apple-derived, never published); dev fold sets only, until the fold-in has a user-side producer"
   },
+  "macpro71_stick_efi": {
+   "class": "harvested",
+   "reason": "OpenCore EFI captured from the macpro71 USB stick that boots m27pc (fork-built Bluetooth kexts with no release)"
+  },
   "font_registry_golden_gate": {
    "class": "harvested",
    "reason": "fontd registries harvested from the running laptop"

@@ -251,5 +251,63 @@ class Generic(unittest.TestCase):
         self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
 
 
+def stick_tar(path, generic=None, extra=()):
+    """A tiny stand-in for the pinned stick EFI row (tests must not need store/)."""
+    cfg = {'PlatformInfo': {'Generic': dict(generic or {'SystemProductName': 'MacPro7,1'})},
+           'NVRAM': {'Add': {}, 'Delete': {}}, 'Kernel': {'Add': [], 'Patch': []}}
+    files = {'EFI/OC/config.plist': plistlib.dumps(cfg), 'EFI/OC/OpenCore.efi': b'oc', 'EFI/BOOT/BOOTx64.efi': b'boot'}
+    files.update(dict(extra))
+    with tarfile.open(path, 'w') as t:
+        for name, data in files.items():
+            ti = tarfile.TarInfo(name); ti.size = len(data); t.addfile(ti, io.BytesIO(data))
+    return files
+
+
+class StickEfi(unittest.TestCase):
+    """r10: the stick's EFI that boots m27pc, installed verbatim with the image's own identity."""
+
+    def setUp(self):
+        self.tmp = Path(tempfile.mkdtemp()); self.addCleanup(shutil.rmtree, self.tmp)
+        self.esp = self.tmp/'esp'; (self.esp/'EFI/OC').mkdir(parents=True)
+        (self.esp/'EFI/OC/stale.efi').write_bytes(b'x')
+
+    def run_main(self, tar):
+        self.assertEqual(G['main'](['macpro71.py', str(self.esp), str(tar)]), 0)
+        return plistlib.loads((self.esp/'EFI/OC/config.plist').read_bytes())
+
+    def test_replaces_the_efi_tree_and_gives_a_fresh_identity(self):
+        stick_tar(self.tmp/'EFI.tar')
+        config = self.run_main(self.tmp/'EFI.tar')
+        self.assertFalse((self.esp/'EFI/OC/stale.efi').exists())
+        self.assertEqual((self.esp/'EFI/OC/OpenCore.efi').read_bytes(), b'oc')
+        g = config['PlatformInfo']['Generic']
+        self.assertEqual(g['SystemProductName'], 'MacPro7,1')
+        for k in G['STICK_IDENTITY']:
+            self.assertTrue(g.get(k), k)
+        self.assertEqual(config['NVRAM']['Add'][G['APPLE_NVRAM']]['prev-lang:kbd'], 'en-US:0')
+
+    def test_a_rerun_keeps_the_identity(self):
+        stick_tar(self.tmp/'EFI.tar')
+        first = self.run_main(self.tmp/'EFI.tar')['PlatformInfo']['Generic']
+        second = self.run_main(self.tmp/'EFI.tar')['PlatformInfo']['Generic']
+        self.assertEqual({k: first[k] for k in G['STICK_IDENTITY']}, {k: second[k] for k in G['STICK_IDENTITY']})
+
+    def test_refuses_members_outside_efi(self):
+        stick_tar(self.tmp/'EFI.tar', extra=[('../evil', b'x')])
+        with self.assertRaises(SystemExit):
+            G['main'](['macpro71.py', str(self.esp), str(self.tmp/'EFI.tar')])
+        self.assertTrue((self.esp/'EFI/OC/stale.efi').exists())
+
+    def test_apply_uses_only_the_stick_row(self):
+        patch = json.loads((PATCH/'patch.json').read_text())
+        self.assertEqual(patch['inputs'], ['macpro71_stick_efi'])
+        self.assertIn('"$P/inputs/macpro71_stick_efi"', (PATCH/'apply.sh').read_text())
+        lines = [l.split() for l in (TOP/'pipeline/inputs/common/macpro71_stick_efi').read_text().splitlines()
+                 if l and not l.startswith('#')]
+        self.assertEqual([l[1:] for l in lines], [['store/inputs/macpro71-stick-efi-20261212/EFI.tar']])
+        classes = json.loads((TOP/'pipeline/release-classes.json').read_text())['rows']
+        self.assertEqual(classes['macpro71_stick_efi']['class'], 'harvested')
+
+
 if __name__ == '__main__':
     unittest.main()

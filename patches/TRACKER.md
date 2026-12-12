@@ -64,7 +64,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | metal-metalold | r4 | oclp-hook | unfinished |  |  |  |  |  | **needs** | r4 2026-11-17 `requires`: os 26B131, donor 25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces |
 | metalold-selectors | r10 | oclp-hook | product |  | x | x |  |  | ok | r10 2026-11-18 Row metalold_selectors hashes and publishes only libmetalold-selectors.dylib (`# hash: release- |
 | opencore-generic | r6 | post | experiment |  |  |  |  |  | **needs** | r6 2026-11-18 Test only: macos27tool-opencore knows the generic config from the generic target's `platform_dat |
-| opencore-macpro71 | r9 | post | product |  |  |  |  |  | **needs** | r9 2026-12-12 `prev-lang:kbd` = `en-US:0` in NVRAM Add and Delete (7C436110): the fix for Setup Assistant's fi |
+| opencore-macpro71 | r10 | post | product |  |  |  |  |  | **needs** | r10 2026-12-12 installs the stick's EFI that boots m27pc verbatim (pinned row `macpro71_stick_efi`, class harv |
 | opencore-mbp92 | r5 | post | product |  | x | x |  |  | **needs** | r5 2026-11-17 HIDProxyKernelMatch.kext removed (r4): on hardware the Bluetooth HID-proxy devices stay stuck te |
 | rec-audio | r5 | recovery | product |  |  |  | x |  | **needs** | r5 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |
 | rec-bluetooth-input | r5 | recovery | product |  |  |  | x |  | **needs** | r5 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |

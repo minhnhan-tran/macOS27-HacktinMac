@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.57] - 2026-12-12
+
+### Fixed
+- macpro71: `opencore-macpro71` r10 installs the stick's EFI that boots m27pc verbatim, with the image's own
+  SystemSerialNumber/MLB/SystemUUID/ROM. r9's assembled EFI boot-looped on m27pc: `bluetoothd` panicked with "IOGMD: not
+  wired for the IODMACommand", caused by IntelBTPatcher 2.4.0, the newest release. The stick runs IntelBTPatcher 2.6.4,
+  IntelBluetoothFirmware 2.5.0 and BlueToolFixup 2.7.7, built from the owner's forks, which have no releases.
+  - New harvested row `pipeline/inputs/common/macpro71_stick_efi`: the stick EFI as 49 files, without its identity,
+    config backups and `kexts-removed-*`.
+  - `pipeline/targets/macpro71.json` records why the stick's extra elements are there (netrec progress-bar patch,
+    AirportItlwm, NVMeFix, DmgLoading Any) and `user-supplied` provenance with file hashes for its 6 kexts that differ
+    from the releases.
+
 ## [0.6.56] - 2026-12-12
 
 ### Changed
