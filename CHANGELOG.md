@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.50] - 2026-12-12
+
+### Fixed
+- `display_state_shim` re-pinned to `dss-shim-26B131-20261211-2ad65dc5b1b0`, rebuilt from clean HEAD 22ffc660. The
+  old copy (`187c53cd08ac`) predated the hao -> m27 rename and could not be rebuilt. In the same change,
+  `patches/golden-gate-windowserver-filter/edits/dss-shim.json` gets the new input's expected output (`66ede04f…`).
+  The old entry stays, so older images still check. `test_edits` passes against the new shim, and release-cut now
+  counts the row as reproducible.
+
 ## [0.6.49] - 2026-12-11
 
 ### Fixed

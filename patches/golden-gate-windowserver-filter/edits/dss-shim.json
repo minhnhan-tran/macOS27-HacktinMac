@@ -25,6 +25,7 @@
  ],
  "sign": {"mode": "adhoc", "preserve": ["identifier", "entitlements", "flags", "runtime"]},
  "expect": {
-  "187c53cd08ac6ab27ece99fb1fdd8d154e7153b5d85f7e0dffdc0ba876c8d636": "4aaff013f45156a37e3408ae5f2d7f44a3deeebf587af8fc227274db37d2e719"
+  "187c53cd08ac6ab27ece99fb1fdd8d154e7153b5d85f7e0dffdc0ba876c8d636": "4aaff013f45156a37e3408ae5f2d7f44a3deeebf587af8fc227274db37d2e719",
+  "2ad65dc5b1b04660c2f6c4053ba93266c958bd9d948344b127ac7ddbb96119a5": "66ede04f35379c6155a535b08d457f1fcaa581d4f7eabd78251d4dca9e67cf4b"
  }
 }
