@@ -12,9 +12,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   - `patches/TRACKER.md` was regenerated; 0.6.54 changed recipes' validation without regenerating it.
   - `tools/recovery-spikes/inputs.lock`: `python_x86_64` points at `store/inputs/cpython-3.12.14-20260924/`, which
     `pipeline/inputs/common` has used since 0.6.47. The hash is unchanged.
-  - `pipeline/tests/test_private_references.py`: allows the made-up `/Users/a/...` hdiutil mount path in
+  - `pipeline/tests/test_private_references.py`: allows the made-up home-folder hdiutil mount path in
     `test_progress.py`'s attach-line test.
   - `docs/PATCHES.md` regenerated; 0.6.51 moved `golden-gate-userspace` to r102 without regenerating it.
+  - `docs/MANIFEST.md` regenerated; it was missing the rows rebuilt and re-pinned in 0.6.50 to 0.6.52.
 
 ## [0.6.54] - 2026-12-12
 
