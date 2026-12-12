@@ -20,6 +20,7 @@ ALLOWED = {
     'tools/qemu-vm/qemu-vm': ({'private evidence folder'},
                               "the repository's own git-ignored store/ folder, where QEMU runs keep their evidence"),
     'cache/seeds/tests/test_seeds.py': ({'home folder'}, 'fixture paths of the harvest account'),
+    'tools/macOS27Tool/tests/test_progress.py': ({'home folder'}, 'a made-up hdiutil mount path the attach-line parser must accept'),
     'cache/seeds/tests/test_template.py': ({'home folder'}, 'fixture paths of the harvest account, which the template rule must strip'),
     'tools/macos27tool-runtime/tests/aot/policy.c': ({'home folder'}, 'a placeholder user in an AOT policy test fixture'),
     'patches/golden-gate-font-registry/README.md': ({'home folder'}, 'a /Users/ path of the harvest account'),

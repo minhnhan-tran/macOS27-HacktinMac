@@ -8,7 +8,7 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 
 | Patch | Rev | Stage | Status | Optional | golden-gate-26B131 | golden-gate | recovery | stock | Validation | Newest revision |
 |---|---|---|---|---|---|---|---|---|---|---|
-| darwin27-kernel | r16 | oclp-hook | product |  | x | x |  |  | **needs** | r16 2026-11-21 The hook loads Tahoe's libKernelCollectionBuilder on every host, not only an Intel one: the arm |
+| darwin27-kernel | r16 | oclp-hook | product |  | x | x |  |  | ok | r16 2026-11-21 The hook loads Tahoe's libKernelCollectionBuilder on every host, not only an Intel one: the arm |
 | darwin27-sandbox-disk-space | r5 | oclp-hook | experiment |  |  | x |  |  | **needs** | r5 2026-11-17 Declares its scope (`requires`, docs/requires.md): only 26A428 lacks the rule; 27.2 ships it. No |
 | dev-access | r8 | post | dev |  |  |  |  |  | **needs** | r8 2026-11-17 Every path in apply.sh is quoted: the user's install runs posts from the installer volume ("/Vol |
 | dev-capture | r5 | post | dev |  |  |  |  |  | **needs** | r5 2026-11-22 m27_crash=1 left out: with it a dev image's first boot stalls before sandboxd (QEMU, ab855d51; w |
@@ -16,13 +16,13 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | dev-keepawake | r3 | post | dev |  |  |  |  |  | **needs** | r3 2026-11-17 Declares its scope (`requires`, docs/requires.md): power settings and a launchd job: no build or |
 | dev-session | r2 | post | dev |  |  |  |  |  | **needs** | r2 2026-11-18 The test account's Setup Assistant record is complete, so the per-user Setup Assistant does not  |
 | golden-gate-amd-media-gl | r3 | oclp-hook | product |  |  |  |  |  | **needs** | r3 2026-12-03 Restores OpenCL GPU compute on AMD Polaris (`AMD Radeon RX 580 Compute Engine`): adds 23 Tahoe 2 |
-| golden-gate-amd-metal-polaris | r4 | oclp-hook | product |  |  |  |  |  | **needs** | r4 2026-12-11 Shared-storage heaps allowed (src/shared_heaps.py): `-[BronzeMtlDevice supportsSharedStorageHeap |
-| golden-gate-applehda | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-12-05 Initial (product, not validated): Apple's AppleHDA.kext 600.2 from KDK 25A5279m (rows kdk_25a527 |
+| golden-gate-amd-metal-polaris | r4 | oclp-hook | product |  |  |  |  |  | ok | r4 2026-12-11 Shared-storage heaps allowed (src/shared_heaps.py): `-[BronzeMtlDevice supportsSharedStorageHeap |
+| golden-gate-applehda | r1 | oclp-hook | product |  |  |  |  |  | ok | r1 2026-12-05 Initial (product, not validated): Apple's AppleHDA.kext 600.2 from KDK 25A5279m (rows kdk_25a527 |
 | golden-gate-appstore-slices | r6 | post | diagnostic |  |  | x |  |  | **needs** | r6 2026-11-17 Every path in apply.sh is quoted: an install runs recipe scripts from the installer volume, whos |
 | golden-gate-av1-encoder-x86 | r4 | oclp-hook | product |  | x |  |  |  | **needs** | r4 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
 | golden-gate-corespotlight-compat | r9 | oclp-hook | product |  | x | x |  |  | ok (r4) | r9 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
-| golden-gate-deep-sleep-off | r2 | post | product |  | x |  |  |  | **needs** | r2 2026-11-18 Validated r1 on hardware (Validation); nothing it installs changes. |
-| golden-gate-dyld-internal | r4 | oclp-hook | product |  | x |  |  |  | **needs** | r4 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
+| golden-gate-deep-sleep-off | r2 | post | product |  | x |  |  |  | ok | r2 2026-11-18 Validated r1 on hardware (Validation); nothing it installs changes. |
+| golden-gate-dyld-internal | r4 | oclp-hook | product |  | x |  |  |  | ok | r4 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
 | golden-gate-fat-kext-mount | r1 | post | product |  |  |  |  |  | **needs** | r1 2026-12-02 New: DiskArbitration mounts FAT and exFAT with the kernel's kexts, not through FSKit's `lifs`, w |
 | golden-gate-font-registry | r11 | post | product | caches | x |  |  |  | **needs** | r11 2026-11-19 Setup's fontregistry.user marked `"content": "seed"` in patch.json (fontd rewrites it at first  |
 | golden-gate-hd4000-planes | r7 | oclp-hook | product |  | x |  |  |  | **needs** | r7 2026-11-17 The mode argument in src/kc-hook.sh is quoted, like its paths, so no expansion in an install-tim |
@@ -39,25 +39,25 @@ Optional: the patch's optional group (skipped when its inputs are missing or the
 | golden-gate-metal27 | r6 | oclp-hook | dev |  |  |  |  |  | **needs** | r6 2026-11-17 `requires`: os 26B131, donor 25G342, gpu intel-ivb (the HD 4000), cpu and firmware any; replaces |
 | golden-gate-model-gates-mbp92 | r1 | oclp-hook | product |  | x |  |  |  | **needs** | r1 2026-11-17 New (GEN1): golden-gate-userspace's model-gates edit, declared for pack mbp92; the 9,2 and its n |
 | golden-gate-native-identities | r14 | oclp-hook | product |  | x | x |  |  | **needs** | r14 2026-12-05 Also write the list to `usr/lib/hao/native-identities` (its own file, not a link) for shared ca |
-| golden-gate-native-metal-framebuffer | r6 | oclp-hook | product |  |  |  |  |  | **needs** | r6 2026-12-04 Adds every arm64e app in /System/Applications and /System/Applications/Utilities on 26B131 (64 a |
-| golden-gate-ntfs-noauto | r1 | oclp-hook | product |  |  |  |  |  | **needs** | r1 2026-12-07 New: NTFS volumes are not auto-mounted (`autodiskmount = false` on ntfs.fs's media types), so |
+| golden-gate-native-metal-framebuffer | r6 | oclp-hook | product |  |  |  |  |  | ok | r6 2026-12-04 Adds every arm64e app in /System/Applications and /System/Applications/Utilities on 26B131 (64 a |
+| golden-gate-ntfs-noauto | r1 | oclp-hook | product |  |  |  |  |  | ok | r1 2026-12-07 New: NTFS volumes are not auto-mounted (`autodiskmount = false` on ntfs.fs's media types), so |
 | golden-gate-root-launchservices | r5 | post | experiment | boot-seeds |  |  |  |  | **needs** | r5 2026-11-17 A comment names the test laptop by role, not by model (GEN1, S15). Nothing it installs changes. |
 | golden-gate-shader-caches | r17 | post | product | caches | x |  |  |  | **needs** | r17 2026-11-17 The system accounts' Metal cache files (46, under private/var/folders) are declared `"content": |
 | golden-gate-shared-cache | r11 | oclp-hook | product |  |  |  |  |  | **needs** | r11 2026-11-19 The folded OS cryptex is copied into an image sized to what it holds before it is sealed |
 | golden-gate-shared-cache-catalog | r5 | oclp-hook | experiment |  |  |  |  |  | **needs** | r5 2026-11-18 Row `rebuilt_cache_catalog`: rebuilt-cache-fold-in-catalog-26B131-20261118-5aacad92 (cache UUID |
 | golden-gate-shared-cache-install | r2 | oclp-hook | product |  |  |  |  |  | **needs** | r2 2026-11-22 Validated r1 upstream; ported to `m27` (`NEEDS VALIDATION` in fork until hardware/image proof). |
 | golden-gate-store | r7 | oclp-hook | product |  |  |  |  |  | **needs** | r7 2026-11-18 The policy library is installed as usr/lib/m27/m27-appstore-policy.dylib, and the three specs lo |
-| golden-gate-unsupported-daemons | r3 | post | product |  | x |  |  |  | **needs** | r3 2026-11-18 com.apple.prngseedd disabled: it needs a Secure Enclave and respawned every ~10 s (CB1). |
+| golden-gate-unsupported-daemons | r3 | post | product |  | x |  |  |  | ok | r3 2026-11-18 com.apple.prngseedd disabled: it needs a Secure Enclave and respawned every ~10 s (CB1). |
 | golden-gate-update-policy | r3 | post | product |  | x |  |  |  | ok (r2) | r3 2026-11-18 Validated r2 on hardware (Validation); nothing it installs changes. |
 | golden-gate-user-seed | r15 | post | product | caches | x |  |  |  | **needs** | r15 2026-11-18 seed.zsh takes the LaunchServices store's name from the payload instead of Tahoe's hard-coded ` |
 | golden-gate-user-template | r11 | post | product | caches | x |  |  |  | **needs** | r11 2026-11-17 Leaves out Mail's containers (8 of 336), fixes #47: a schema-0 Mail container was migrated unde |
-| golden-gate-userspace | r102 | oclp-hook | product |  | x | x |  |  | **needs** | r102 2026-12-12 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime d48bfddc |
+| golden-gate-userspace | r102 | oclp-hook | product |  | x | x |  |  | ok | r102 2026-12-12 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime d48bfddc |
 | golden-gate-wallpaper-export | r1 | post | product | caches | x |  |  |  | **needs** | r1 2026-11-18 New: the default wallpaper's export for 26B131, so each new account skips WallpaperAgent's 64 s  |
 | golden-gate-wifi-compat | r3 | oclp-hook | product |  | x | x |  |  | **needs** | r3 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` |
 | golden-gate-windowserver-filter | r10 | oclp-hook | product |  | x | x |  |  | ok (r5) | r10 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated |
-| macos27tool-command | r13 | post | product |  | x |  |  |  | **needs** | r13 2026-11-22 make.sh stages tools/acquire/acquire alongside tools/macOS27Tool so `m27 cache-rebuild` has its |
+| macos27tool-command | r13 | post | product |  | x |  |  |  | ok | r13 2026-11-22 make.sh stages tools/acquire/acquire alongside tools/macOS27Tool so `m27 cache-rebuild` has its |
 | macos27tool-opencore | r92 | post | product |  | x | x |  |  | **needs** | r92 2026-12-12 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime d48bfddc  |
-| macos27tool-runtime | r100 | oclp-hook | product |  | x | x |  |  | **needs** | r100 2026-12-12 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime d48bfddc |
+| macos27tool-runtime | r100 | oclp-hook | product |  | x | x |  |  | ok | r100 2026-12-12 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime d48bfddc |
 | macos27tool-runtime-fold | r13 | oclp-hook | product |  |  |  |  |  | **needs** | r13 2026-11-25 `src/kc-hook.sh`: stage `TMPDIR` on `$(dirname "$1")/preboot` (or `$(dirname "$1")/data` root)  |
 | macos27tool-runtime-fold-catalog | r4 | oclp-hook | experiment |  |  |  |  |  | **needs** | r4 2026-11-25 `src/kc-hook.sh`: stage `TMPDIR` on `$(dirname "$1")/preboot` (or `$(dirname "$1")/data` root) r |
 | metal-compiler-compat | r12 | oclp-hook | product |  | x |  |  |  | **needs** | r12 2026-11-18 Row metal_compiler_compat is the same tools/live-text build at 46289f6d: build.json records com |
