@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.58] - 2026-12-12
+
+### Fixed
+- `patches/opencore-macpro71/README.md`: the Validation section now describes r10: r9's boot loop, what r10 installs,
+  and how to validate it on m27pc's SSD ESP. It still described r9.
+
 ## [0.6.57] - 2026-12-12
 
 ### Fixed
