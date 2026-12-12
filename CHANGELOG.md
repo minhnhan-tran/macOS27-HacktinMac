@@ -5,6 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.53] - 2026-12-12
+
+### Changed
+- Golden image `macpro71g-20261212` built in the builder VM from clean HEAD d52976d3 (run
+  `golden-26B131-20261212-110732-0ce5a9`), with the 0.6.51 runtime (`m27-runtime-26B131-20261212-d48bfdd`).
+  `release-cut --dry-run pipeline/assemblies/macpro71-26B131.json` exits 0. `patches.py check`, `test_release_cut`,
+  `test_lock` and `test_inputs_stage` pass.
+
+### Known
+- The optional `caches` group (font registry, icon caches, user template, wallpaper export, user seed) was skipped:
+  their four harvested artifacts are no longer in the store, and neither are the harvests they were made from
+  (`harvest-26B131-4d1c48c-20261111-1627.tar`, `template-harvest-26B131-3b2291a-20261113-105926.cpio`). The golden
+  run does not recreate them. Re-harvest on a fresh install (`cache/seeds/collect.sh`, `collect-template.sh`) and
+  remake them with `cache/seeds/make`. Release-cut reports them as `harvested missing` without failing.
+
 ## [0.6.52] - 2026-12-12
 
 ### Fixed
