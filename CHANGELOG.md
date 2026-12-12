@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `pipeline/inputs/common` has used since 0.6.47. The hash is unchanged.
   - `pipeline/tests/test_private_references.py`: allows the made-up `/Users/a/...` hdiutil mount path in
     `test_progress.py`'s attach-line test.
+  - `docs/PATCHES.md` regenerated; 0.6.51 moved `golden-gate-userspace` to r102 without regenerating it.
 
 ## [0.6.54] - 2026-12-12
 
