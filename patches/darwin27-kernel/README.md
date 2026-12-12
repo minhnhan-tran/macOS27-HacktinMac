@@ -45,7 +45,8 @@ the Mac, `uname -v` reports the build's Darwin 27 version and `kmutil showloaded
 display drivers.
 
 ## Validation
-NEEDS VALIDATION: r8's Intel-host path (Tahoe's builder) linked this image's BootKC on the MBP9,2 running a macOS27Tool image (029c216f..., 67 MB; it differs from the VM's, so macos27tool-opencore binds its repairs from it), but no image built that way has booted. r16 takes Tahoe's builder on the arm64 builder VM too (27.2.1's refuses x86_64 there) and installs Rosetta when the VM lacks it: the dev-26B131-bootstrap run linked BootKC c53244dd... that way (it differs from c8ae8b05); no image built from it has booted.
+
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r16, kit golden-26B131-20261212-110732-0ce5a9): the Darwin 27.2.0 kernel and BootKC boot the PC to a logged-in desktop (`uname -r` 27.2.0, IntelCommpage loaded).
 
 Laptop 2026-11-11, image 4d1c48c (26B131): boots to Setup, the desktop and apps over three boots.
 Earlier: the collection recipe reproduces BootKC 6494d8e3 (26A428) and c8ae8b05 (26B131 bootstrap), and the

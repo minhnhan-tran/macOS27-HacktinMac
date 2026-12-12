@@ -31,7 +31,8 @@ On the laptop: `sysctl kern.bootargs` has no `ic_csr_internal`; OCLP's Metal sti
 Terminal as its top hit.
 
 ## Validation
-NEEDS VALIDATION: host tests (script and spec agree on macos27tool-runtime's dyld); not built into an image or booted.
+
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r4, kit golden-26B131-20261212-110732-0ce5a9): the internal dyld paths the image needs resolve: all ARM programs launched by the app sweep load through it with no dyld crash report.
 
 ## Revisions
 - r4 2026-11-17 Status product (was experiment): it ships in the release profiles. Declaration only; `validated` stays false until a boot proves the re-cut. Nothing it installs changes.

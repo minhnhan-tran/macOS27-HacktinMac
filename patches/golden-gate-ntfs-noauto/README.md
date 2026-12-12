@@ -44,10 +44,7 @@ three `false`. With an NTFS disk attached, `diskutil info diskXsY` shows `Mounte
 
 ## Validation
 
-NEEDS VALIDATION: no image built with this recipe has been booted. The same effect was confirmed by hand on
-the MSI B460M PC on 2026-12-07, using an `/etc/fstab` line `UUID=<the NTFS volume> none ntfs rw,noauto` instead of
-this plist edit. After a reboot, `fskitd` had no thread in `mount()`, `Setup Assistant` ran, and the Language pane's Next
-worked. The hook's output was checked against Apple's 26B131 file (`3abb8a56…` → `6501f3ee…`) on the build Mac.
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r1, kit golden-26B131-20261212-110732-0ce5a9): 2 NTFS partitions present, none mounted after boot.
 
 ## Revisions
 - r1 2026-12-07 New: NTFS volumes are not auto-mounted (`autodiskmount = false` on ntfs.fs's media types), so

@@ -50,7 +50,7 @@ on the rear line out; coreaudiod logs no errors.
 
 ## Validation
 
-NEEDS VALIDATION through a full pipeline build of the macpro71 image; the live install below is the evidence so far.
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r1, kit golden-26B131-20261212-110732-0ce5a9): AppleHDA and AppleALC load; the ALC892 outputs (Built-in Output, Line Output, Digital Output) and inputs are listed.
 
 - 2026-12-05, m27pc (MSI B460M PRO, i5-10400, RX 580, ALC892, Golden Gate 27.2.1 26B131), live install equivalent to
   r1: the same bundle (identical to row applehda) put in System/Library/Extensions, the SystemKC relinked on the PC with

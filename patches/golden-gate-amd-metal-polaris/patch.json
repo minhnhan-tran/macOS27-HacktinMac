@@ -4,7 +4,7 @@
  "stage": "oclp-hook",
  "inputs": ["amd_metal_polaris"],
  "status": "product",
- "validated": false,
+ "validated": true,
  "files": [
   {"path": "System/Library/Extensions/AMDMTLBronzeDriver.bundle/Contents/MacOS/AMDMTLBronzeDriver", "origin": {"kind": "tahoe", "row": "amd_metal_polaris", "note": "new file over a Tahoe 25G342 dyld cache image: the Polaris (RX 470-590) Metal driver, cut by tools/cache-dylib, Managed buffers created Shared (src/managed_to_shared.py); 27 has no AMD Metal driver"}, "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}},
   {"path": "System/Library/Extensions/AMDShared.bundle/Contents/MacOS/AMDShared", "origin": {"kind": "tahoe", "row": "amd_metal_polaris", "note": "new file over a Tahoe 25G342 dyld cache image: AMD's shared shader-compiler front end, loaded by AMDMTLBronzeDriver"}, "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}},

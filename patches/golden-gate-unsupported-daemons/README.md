@@ -33,7 +33,7 @@ A label is added here only with evidence that the service is inert or failing on
 
 ## Validation
 
-NEEDS VALIDATION (r3: prngseedd). r1's labels:
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r3, kit golden-26B131-20261212-110732-0ce5a9): com.apple.modelmanagerd, modelcatalogd and prngseedd are disabled and not loaded.
 
 Laptop 2026-11-18, a MacBookPro9,2 with a fresh install of the v0.0.1 candidate C4 (26B131): both labels disabled; no
 modelmanagerd or modelcatalogd instance and 0 spawns in 10 minutes; their callers (runningboardd, gamepolicyd) quiet,

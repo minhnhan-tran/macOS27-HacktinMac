@@ -20,7 +20,7 @@ On the installed Mac: `m27`, `m27 status`, `m27 --help`.
 
 ## Validation
 
-NEEDS VALIDATION: not yet run in an image build, a QEMU install or on a laptop.
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r13, kit golden-26B131-20261212-110732-0ce5a9): `/usr/local/bin/m27` installed and runs (prints its usage).
 
 ## Revisions
 - r13 2026-11-22 make.sh stages tools/acquire/acquire alongside tools/macOS27Tool so `m27 cache-rebuild` has its pinned download consumer on the installed Mac.

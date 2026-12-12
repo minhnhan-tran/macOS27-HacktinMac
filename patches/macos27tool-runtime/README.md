@@ -41,7 +41,8 @@ boot the image in [QEMU](../../tools/qemu-vm/README.md) before installing it on 
 macos27tool-runtime and do not replace image boot and application checks.
 
 ## Validation
-NEEDS VALIDATION: the m27_runtime row moved to payload 273ba98 (units u4.1) on 2026-11-12; r65 was proven on the earlier payload. The baseline image and its laptop boot re-validate it. Earlier evidence:
+
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r100, kit golden-26B131-20261212-110732-0ce5a9): runtime payload `m27-runtime-26B131-20261212-d48bfdd` (libm27 7201d328) runs the image's ARM programs; 40 minutes with the app sweep, no `refused`/`suspect block`/`differs` line and no parsec-fbf, searchpartyd, amsengagementd or findmylocateagent crash report.
 
 Laptop 2026-11-12, image d131d5b (26B131): macOS27Tool d9ea9bd runs the image's ARM programs to a logged-in desktop; the 1-byte Swift enum that aborted Weather.app on 7d0b612 (macOS27Tool 4e68804) now passes.
 Laptop 2026-11-11, image 4d1c48c (26B131): the 7415a0b payload (r59) runs the image's ARM programs; macOS27Tool 790720d (this revision's payload) fixes rapportd's and Control Center's crash loops, and its AOT caches load. Not yet exercised: the u3 units' Weather/Photos cases.

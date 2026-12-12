@@ -6,7 +6,7 @@
   "m27_runtime"
  ],
  "status": "product",
- "validated": false,
+ "validated": true,
  "files": [
   {
    "path": "usr/libexec/m27",

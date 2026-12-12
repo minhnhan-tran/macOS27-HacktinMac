@@ -8,7 +8,7 @@
     "tahoe_kc_builder"
   ],
   "status": "product",
-  "validated": false,
+  "validated": true,
   "files": [
     {
       "path": "System/Library/Kernels/kernel",

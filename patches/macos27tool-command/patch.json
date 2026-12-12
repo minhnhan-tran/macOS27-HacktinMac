@@ -6,7 +6,7 @@
   "python_x86_64"
  ],
  "status": "product",
- "validated": false,
+ "validated": true,
  "files": [
   {
    "path": "usr/local/bin/m27",

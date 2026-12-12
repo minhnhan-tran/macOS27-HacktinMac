@@ -3,7 +3,7 @@
  "pack": "macpro71",
  "stage": "oclp-hook",
  "status": "product",
- "validated": false,
+ "validated": true,
  "files": [
   {
    "path": "System/Library/Filesystems/ntfs.fs/Contents/Info.plist",

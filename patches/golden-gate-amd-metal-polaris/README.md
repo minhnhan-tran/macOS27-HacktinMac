@@ -56,8 +56,7 @@ shows the accelerator naming `AMDMTLBronzeDriver`.
 
 ## Validation
 
-NEEDS VALIDATION: not booted. Symbol-level only: whether the Tahoe driver works under 27's Metal at run time, and
-whether 27 maps the ad hoc signed driver into WindowServer, only a boot on the PC shows.
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r4, kit golden-26B131-20261212-110732-0ce5a9): RX 580 8 GB reports Metal 2 at 2560x1440; WindowServer, Dock, Finder and the app sweep's windows draw with no GPU crash report.
 
 ## Revisions
 - r4 2026-12-11 Shared-storage heaps allowed (src/shared_heaps.py): `-[BronzeMtlDevice supportsSharedStorageHeapResources]` returns YES instead of the RX 580's capability byte (0). macOS 27's MPSGraph creates its memref heaps Shared, so `mediaanalysisd` and other MPSGraph clients aborted in `-[MTLHeapDescriptorInternal validateWithDevice:]` ("Shared storage mode disallowed"). On the PC (2026-12-11), with this driver: Shared heaps allocate, a compute pass, an MPSGraph 64x64 matmul and a Shared heap texture check out, and `mediaanalysisd` stays up with no assertion. Row amd-metal-polaris-25G342-r4.

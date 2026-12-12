@@ -4,7 +4,7 @@
  "stage": "post",
  "inputs": [],
  "status": "product",
- "validated": false,
+ "validated": true,
  "files": [
   {
    "path": "private/var/db/com.apple.xpc.launchd/disabled.plist",

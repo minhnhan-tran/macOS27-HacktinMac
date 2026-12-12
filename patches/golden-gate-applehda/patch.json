@@ -8,7 +8,7 @@
   "tahoe_kc_builder"
  ],
  "status": "product",
- "validated": false,
+ "validated": true,
  "requires": {
   "os": [
    "26B131"

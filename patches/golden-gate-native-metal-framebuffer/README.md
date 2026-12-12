@@ -54,8 +54,7 @@ On the PC after install:
 
 ## Validation
 
-NEEDS VALIDATION: the image built with this patch has not booted yet. The same two files are validated on the MSI B460M PC (RX 580, 26B131), installed by hand on 2026-11-30: the Dock
-and app icons are drawn.
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r6, kit golden-26B131-20261212-110732-0ce5a9): the desktop runs on the native RX 580 framebuffer (AMDSupport and AMD framebuffer kexts loaded, 2560x1440).
 
 ## Revisions
 - r6 2026-12-04 Adds every arm64e app in /System/Applications and /System/Applications/Utilities on 26B131 (64 apps)

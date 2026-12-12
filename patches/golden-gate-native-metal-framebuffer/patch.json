@@ -6,7 +6,7 @@
   "native_metal_framebuffer"
  ],
  "status": "product",
- "validated": false,
+ "validated": true,
  "requires": {
   "os": [
    "26B131"

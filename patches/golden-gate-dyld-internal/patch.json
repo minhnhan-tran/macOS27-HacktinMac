@@ -4,7 +4,7 @@
  "stage": "oclp-hook",
  "inputs": [],
  "status": "product",
- "validated": false,
+ "validated": true,
  "files": [
   {"path": "usr/lib/dyld", "edits": "edits/dyld.json", "install": {"mode": "0755", "owner": "root:wheel", "flags": ["restricted"]}}
  ],

@@ -362,12 +362,8 @@ creation logs in automatically (authd accepts loginwindow's `FUSAutologinDataKey
 unlisted ad hoc one.
 
 ## Validation
-NEEDS VALIDATION: r77 (model gates) has only host tests: on the pristine 26B131 x86_64 cache the declared sites equal the planner's and the engine applies them; no image has been built with it, and whether Sidecar, AirPlay Receiver and Continuity Camera then appear is not shown. r75 (Swift prespecialization edits and gate) has only host tests: on the pristine 26B131 caches the declared sites equal the planner and the engine applies them; no image has been built with it. Before that, r64 moves the image code into `src/cryptex.py` and adds the cryptex cache; the images it builds are
-made by the same code as r63, and a reused one equals the stored one (host tests, including a 26 GB image from a
-built 26B131 image). VM build 2026-11-13 (dev-26B131, from-overlays, empty cache): a miss, built and stored in 18 s
-(guest copy) plus 9 s (host sha256 check); the hook took 318 s (340 s before). The hit path has run only in host
-tests; a second VM build (warm cache) and a boot of an image with reused cryptexes are the open checks. Before that,
-the m27_runtime row moved to payload 273ba98 (units u4.1) on 2026-11-12; r58 was proven on the earlier payload. The baseline image and its laptop boot re-validate it. Earlier evidence:
+
+m27pc 2026-12-12, fresh install from image macpro71g-20261212 (r102, kit golden-26B131-20261212-110732-0ce5a9): Golden Gate 27.2.1 26B131 userspace runs to a logged-in desktop; 60 of 65 apps in /System/Applications stay open, 4 are UI agents that exit by design, 1 skipped.
 
 Laptop 2026-11-12, image d131d5b (26B131): r58 boots to a logged-in desktop (automatic login); Stocks, News, Photos and Podcasts run. Image 7d0b612 (r57) booted the same way on 2026-11-11.
 Laptop 2026-11-11, image 4d1c48c (26B131): r46 Setup's own Wi-Fi join, r47 Spotlight without the Swift SIGBUS, r48 automatic login, r49 Safari; r51's Tahoe CoreWiFi auto-joins live and at boot; r52's macOS27Tool 790720d fixes rapportd and Control Center live. Not yet exercised: the u3 units' Weather/Photos cases, SearchHelper's own identity.

@@ -44,6 +44,34 @@ other bugs are not recipes, so they cannot be waived. They are tracked in the RE
 | `golden-gate-fat-kext-mount` | 1 | validated false | FAT and exFAT mount through kexts, not FSKit | |
 | `macos27tool-command` | 13 | validated false | The `/usr/local/bin/m27` command | |
 
+## Fresh install 2026-12-12
+
+m27pc was installed fresh from the stick (image `macpro71g-20261212`, kit `golden-26B131-20261212-110732-0ce5a9`,
+runtime `m27-runtime-26B131-20261212-d48bfdd`). An app sweep opened each of the 65 apps in /System/Applications for 10 s:
+60 stayed open, 4 exited by design (Apps, Mission Control, Screenshot, Time Machine) and 1 was skipped.
+
+**Validated** (`"validated": true` in `patch.json`, with the evidence in each README's Validation section):
+`darwin27-kernel`, `golden-gate-userspace`, `macos27tool-runtime`, `golden-gate-dyld-internal`,
+`golden-gate-amd-metal-polaris`, `golden-gate-applehda`, `golden-gate-native-metal-framebuffer`,
+`golden-gate-ntfs-noauto`, `golden-gate-deep-sleep-off`, `golden-gate-unsupported-daemons`, `macos27tool-command`.
+
+**Still open** (validate on the next install, or waive):
+
+| Recipe | Why not validated |
+|---|---|
+| `golden-gate-launchd-warm` | Nothing on this install shows its effect separately from a normal boot. |
+| `golden-gate-amd-media-gl` | Hardware video decode/encode was not exercised. |
+| `golden-gate-native-identities` | App Store sign-in and the identities it serves were not exercised. |
+| `opencore-macpro71` | Still `status: experiment`; needs the owner's decision. |
+| `macos27tool-opencore` | The PC boots through the stick's kept EFI; the recipe's own output was not compared. |
+| `golden-gate-fat-kext-mount` | msdosfs.kext and exfat.kext are present, but no FAT or exFAT volume was mounted. |
+| `golden-gate-user-seed`, `golden-gate-user-template`, `golden-gate-font-registry`, `golden-gate-icon-caches`, `golden-gate-wallpaper-export` | Not in this image: the optional `caches` group was skipped because its harvested artifacts are missing (0.6.53). |
+
+Other findings, not recipes: 30 `ExcUserFault_bluetoothd` reports (EXC_GUARD, LIBSYSTEM namespace, "Application
+Triggered Fault"), 6 `sshd-session` reports during the first SSH logins, and 1 JetsamEvent. None of these has been
+analysed yet. There were no parsec-fbf, searchpartyd, amsengagementd or findmylocateagent crash reports and no
+panic, and the m27 logs had no `refused`, `suspect block` or `differs` line.
+
 ## Suggested order
 
 1. Build the stick from committed HEAD (`docs/stick-update.md`) and fresh-install the PC. Validate every

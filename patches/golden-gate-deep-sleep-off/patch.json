@@ -4,7 +4,7 @@
  "stage": "post",
  "inputs": [],
  "status": "product",
- "validated": false,
+ "validated": true,
  "files": [
   {
    "path": "Library/LaunchDaemons/local.m27.deep-sleep-off.plist",

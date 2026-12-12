@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.54] - 2026-12-12
+
+### Changed
+- m27pc fresh install from `macpro71g-20261212`: 11 recipes are now `"validated": true`, with the evidence recorded in
+  each README's Validation section. The earlier `validated_revision`/`validated_digest` pairs are dropped now that the
+  current revisions are proven. `docs/release-waivers-macpro71.md` lists the 11 still open (5 of them are not in
+  this image) and the unanalysed bluetoothd, sshd-session and Jetsam reports.
+
 ## [0.6.53] - 2026-12-12
 
 ### Changed
