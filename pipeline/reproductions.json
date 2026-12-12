@@ -201,6 +201,22 @@
    "result": "identical",
    "command": "patches/golden-gate-amd-media-gl/make OUT",
    "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "corewifi_compat": {
+   "artifact": "corewifi-compat-26B131-20261111-ce944f715e31",
+   "repo": "m27-patcher",
+   "commit": "4b229939",
+   "result": "identical",
+   "command": "tools/asset-build/asset-build corewifi_compat OUT",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
+  },
+  "intel_commpage_abi": {
+   "artifact": "commpage-26B131-r42",
+   "repo": "m27-patcher",
+   "commit": "4b229939",
+   "result": "identical",
+   "command": "tools/kernel-fixes/kernel-fixes sandbox-layout + iosurface-layout (donors from the 26.7.2 KDK 25G330), then commpage-kext with the pinned rows and profiles/26B131 layouts, --fixed-beyond-max 0x2000000001 --map-jit-flag 0x4000000000, --dyld-cache rosetta.dmg x86_64 cache",
+   "toolchain": "Xcode 27.2 (27B52), python3.14 -I"
   }
  }
 }

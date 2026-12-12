@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.52] - 2026-12-12
+
+### Fixed
+- `pipeline/reproductions.json`: `corewifi_compat` (`tools/asset-build/asset-build corewifi_compat`) and
+  `intel_commpage_abi` (r42, `kernel-fixes commpage-kext`) were rebuilt from clean HEAD 4b229939 and came out
+  byte-identical to the pinned artifacts, so release-cut counts both as reproducible. The 26.7.2 KDK (25G330) was
+  downloaded again (sha256 matches `pipeline/inputs/25G332/kdk`), and its AMFI and Sandbox donors were re-extracted to
+  `store/inputs/` (both x86_64 slices match their pins).
+
 ## [0.6.51] - 2026-12-12
 
 ### Changed
