@@ -245,6 +245,10 @@ BT_INFO = b'\x00' * 14
 # bluetoothinternalControllerinfo, which nothing reads; it stays in Delete so OpenCore clears it from NVRAM.
 BT_KEYS = {'bluetoothExternalDongleFailed': BT_FAILED, 'bluetoothInternalControllerInfo': BT_INFO}
 BT_STALE = 'bluetoothinternalControllerinfo'
+# Setup Assistant's first-boot Language pane (#20): the stick EFI of 2026-12-08 sets prev-lang:kbd to en-US:0 (language
+# en-US, keyboard layout 0 = U.S.) and the owner confirmed the pane works on the 2026-12-12 fresh install. It is in
+# Delete too, because OpenCore's Add never overwrites a variable that exists (the installer leaves en:252 behind).
+PREV_LANG = {'prev-lang:kbd': 'en-US:0'}
 
 
 def force_avx(config):
@@ -257,7 +261,7 @@ def force_avx(config):
 
 
 def nvram_settings(config):
-    """Sync RestrictEvents revpatch and BlueToolFixup Bluetooth NVRAM defaults from the PC's OC 1.0.8 EFI."""
+    """Sync RestrictEvents revpatch, BlueToolFixup Bluetooth and prev-lang:kbd NVRAM defaults from the PC's EFI."""
     nvram = config.setdefault('NVRAM', {})
     add = nvram.setdefault('Add', {})
     oc = add.setdefault(OC_NVRAM_GUID, {})
@@ -268,8 +272,9 @@ def nvram_settings(config):
     apple = add.setdefault(APPLE_NVRAM, {})
     apple.pop(BT_STALE, None)
     apple.update(BT_KEYS)
+    apple.update(PREV_LANG)
     apple_delete = nvram['Delete'].setdefault(APPLE_NVRAM, [])
-    for key in (*BT_KEYS, BT_STALE):
+    for key in (*BT_KEYS, BT_STALE, *PREV_LANG):
         if key not in apple_delete:
             apple_delete.append(key)
 

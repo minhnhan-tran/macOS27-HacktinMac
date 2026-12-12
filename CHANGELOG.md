@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.56] - 2026-12-12
+
+### Changed
+- `opencore-macpro71` r9 is promoted to `product` at the owner's decision. It writes `prev-lang:kbd` = `en-US:0` in
+  NVRAM Add and Delete (7C436110), the fix for Setup Assistant's first-boot Language pane (#20). The fix was only in the
+  stick's hand-edited EFI, so the recipe's own output would have shipped without it. It is in Delete too because
+  OpenCore Add never overwrites the installer's value (`en:252` on m27pc). Reasons are recorded in
+  `pipeline/targets/macpro71.json`. The recipe stays `validated: false` until r9's own EFI boots on m27pc.
+
 ## [0.6.55] - 2026-12-12
 
 ### Fixed

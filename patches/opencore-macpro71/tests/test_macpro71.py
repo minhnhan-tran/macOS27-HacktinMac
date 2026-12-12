@@ -226,6 +226,9 @@ class Generic(unittest.TestCase):
         # in Delete too, so OpenCore resets them every boot: a 01 bluetoothd left behind would stick otherwise
         self.assertLessEqual({'bluetoothExternalDongleFailed', 'bluetoothInternalControllerInfo',
                               'bluetoothinternalControllerinfo'}, set(config['NVRAM']['Delete'][G['APPLE_NVRAM']]))
+        # #20: Setup Assistant's Language pane; reset every boot, since Add never overwrites the installer's value
+        self.assertEqual(apple['prev-lang:kbd'], 'en-US:0')
+        self.assertIn('prev-lang:kbd', config['NVRAM']['Delete'][G['APPLE_NVRAM']])
 
     @unittest.skipUnless((TOP/'store/inputs/opencore-release-1.0.8/OpenCore-1.0.8-RELEASE.zip').is_file(),
                          'needs OpenCore 1.0.8 archive in store/')

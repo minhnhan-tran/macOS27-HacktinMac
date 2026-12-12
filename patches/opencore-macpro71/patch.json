@@ -1,5 +1,5 @@
 {
- "revision": 8,
+ "revision": 9,
  "pack": "macpro71",
  "stage": "post",
  "inputs": [
@@ -13,7 +13,7 @@
   "usbtoolbox_release",
   "whatevergreen_release"
  ],
- "status": "experiment",
+ "status": "product",
  "validated": false,
  "requires": {
   "os": [
