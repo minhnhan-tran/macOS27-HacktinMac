@@ -5,6 +5,14 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.6.51] - 2026-12-12
+
+### Changed
+- `m27_runtime` (26B131) re-pinned to `m27-runtime-26B131-20261212-d48bfdd`. It was built in embed mode from clean HEAD
+  d48bfddc (0.6.49, with the lazy AOT mapping guard) using `--require-dyld-fix --x86-cache --cryptex OS= --cryptex App=`;
+  `build.json` records `m27_dirty: false`. `pipeline/latest` bumped macos27tool-runtime to r100 and
+  macos27tool-opencore to r92, and regenerated TRACKER.
+
 ## [0.6.50] - 2026-12-12
 
 ### Fixed

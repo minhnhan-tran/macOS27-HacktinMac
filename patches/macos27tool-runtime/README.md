@@ -49,6 +49,7 @@ Earlier: earlier payloads booted Golden Gate through translated launchd to the d
 Gate-first image booted with its network services up; the current profile needs a fresh image and application pass.
 
 ## Revisions
+- r100 2026-12-12 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime d48bfddc (m27-runtime-26B131-20261212-d48bfdd). No recipe change.
 - r99 2026-12-08 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime bd441624 (m27-runtime-26B131-20261208-bd44162). No recipe change.
 - r98 2026-12-07 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 7efe6110 (m27-runtime-26B131-20261207-7efe611). No recipe change.
 - r97 2026-12-07 Input row `m27_runtime` (26B131) now names the payload built with macos27tool-runtime 76c9feda (m27-runtime-26B131-20261207-76c9fed). No recipe change.

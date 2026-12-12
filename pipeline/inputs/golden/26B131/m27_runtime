@@ -4,5 +4,5 @@
 # App 2), no AOT; dyld fixed. Built by m27-image-payload --require-dyld-fix --x86-cache <rosetta.dmg>/System/Library/dyld
 # --cryptex OS=<os.dmg> --cryptex App=<app.dmg> --source <clean HEAD worktree> from filesystem.dmg (owners off).
 # hash: without root/usr/lib/m27/aot  # made on the user's Mac after the first boot (made_on_mac_files)
-# check: payload os_build=26B131 layout_version=1 manifest_sha256=1d0b06b619f9f22d4471d0da2e2e7134220bf611013a00e45a4debeb9908f282
-b1ff555c8e1a1c26c27aab7bdb34cdcdd7dc1d369349b5138f625642bd77ac5c store/artifacts/m27-runtime-26B131-20261208-bd44162/payload
+# check: payload os_build=26B131 layout_version=1 manifest_sha256=5ada507d834c696aaca227d3753ce96fda7979f5303d3d27b2c3a0fedbccb7cb
+d769e8238bfd63a9d8738e39f17e881970047c4760aa972eafb8c00da0eb90c1 store/artifacts/m27-runtime-26B131-20261212-d48bfdd/payload
