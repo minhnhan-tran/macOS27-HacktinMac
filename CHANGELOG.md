@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
     `test_progress.py`'s attach-line test.
   - `docs/PATCHES.md` regenerated; 0.6.51 moved `golden-gate-userspace` to r102 without regenerating it.
   - `docs/MANIFEST.md` regenerated; it was missing the rows rebuilt and re-pinned in 0.6.50 to 0.6.52.
+  - `contract.json`: the hygiene check allows the same `test_progress.py` fixture path.
 
 ## [0.6.54] - 2026-12-12
 

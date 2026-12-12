@@ -23,6 +23,9 @@
     "tools/first-boot-seeds/tests/test_rootls.py": [
      "home folder"
     ],
+    "tools/macOS27Tool/tests/test_progress.py": [
+     "home folder"
+    ],
     "tools/macos27tool-runtime/tests/aot/policy.c": [
       "home folder"
     ]
